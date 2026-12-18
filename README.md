@@ -144,7 +144,7 @@ Distributed under the [MIT License](LICENSE).
 ### Home Assistant Marketplace (fka HACS) (Recommended)
 
 1. Open **Home Assistant Marketplace** (or **HACS**) in Home Assistant.
-2. Search for **ha-issue-reporter** (or add `https://github.com/FaserF/ha-sentinel` as a custom repository).
+2. Search for **repo** (or add `https://github.com/FaserF/ha-sentinel` as a custom repository).
 3. Download the integration and restart Home Assistant.
 4. Add the integration via **Settings → Devices & Services → Add Integration** (`ha_sentinel`).
 
