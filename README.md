@@ -114,21 +114,6 @@ Private repositories are supported **only for repositories you own**:
 ---
 
 <!-- ha-marketplace:exclude-start -->
-## Installation
-
-### Via Home Assistant Marketplace (fka HACS) (Recommended)
-
-1. Open Home Assistant Marketplace (fka HACS) -> **Integrations** -> 3-dot menu -> **Custom repositories**.
-2. Add `https://github.com/FaserF/ha-sentinel` with category **Integration**.
-3. Install **HA Sentinel** and restart Home Assistant.
-
-### Manual Installation
-
-1. Download `ha_sentinel.zip` from [Releases](https://github.com/FaserF/ha-sentinel/releases).
-2. Extract into `<config>/custom_components/ha_sentinel/`.
-3. Restart Home Assistant.
-<!-- ha-marketplace:exclude-end -->
-
 ## Removal
 
 1. Go to **Settings -> Devices & services -> HA Sentinel** -> 3-dot menu -> **Delete**.
@@ -145,10 +130,6 @@ Private repositories are supported **only for repositories you own**:
 - **Pending Drafts not posting:** Check if **Global Dry-Run** or `approval` mode is active (see **Settings -> System -> Repairs** or the **HA Sentinel** sidebar panel).
 - **Leak Guard blocked a report:** Run `ha_sentinel.test_redaction` to inspect unmasked tokens and add custom redaction rules in Options if needed.
 - **Untested 3rd-party repo will not enable:** Confirm the untested-repository warning checkbox inside the repository's Config Subentry or target options.
-
-## License
-
-Distributed under the [MIT License](LICENSE).
 <!-- readme:custom-end -->
 
 <!-- readme:install-start -->
