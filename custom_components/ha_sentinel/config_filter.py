@@ -177,7 +177,9 @@ def _is_allowed_by_rules(
             if _matches_pattern(rel_posix, pat):
                 allowed = is_allow
     else:
-        allowed = any(_matches_pattern(rel_posix, pat) for pat in DEFAULT_ALLOW_PATTERNS)
+        allowed = any(
+            _matches_pattern(rel_posix, pat) for pat in DEFAULT_ALLOW_PATTERNS
+        )
 
     if any(_matches_pattern(rel_posix, pat) for pat in extra_include):
         allowed = True
@@ -200,9 +202,7 @@ def collect_sanitized_config_files(
     if not config_dir.is_dir():
         return result
 
-    gi_rules = (
-        _parse_gitignore(config_dir / ".gitignore") if use_gitignore else []
-    )
+    gi_rules = _parse_gitignore(config_dir / ".gitignore") if use_gitignore else []
     inc = [p.strip() for p in (extra_include or []) if p.strip()]
     exc = [p.strip() for p in (extra_exclude or []) if p.strip()]
     blocked_findings: list[str] = []

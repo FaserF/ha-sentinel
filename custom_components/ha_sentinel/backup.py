@@ -96,7 +96,9 @@ class HaSentinelBackupAgent(BackupAgent):
                 reason="ha_backup_agent",
                 backup_id=backup.backup_id,
             )
-            self._coordinator.async_set_updated_data(self._coordinator._build_snapshot())
+            self._coordinator.async_set_updated_data(
+                self._coordinator._build_snapshot()
+            )
         except Exception as err:
             raise BackupAgentError(
                 f"HA Sentinel config-only backup failed for {backup.backup_id}: {err}"
@@ -110,7 +112,9 @@ class HaSentinelBackupAgent(BackupAgent):
                 limit=20
             )
         except Exception as err:
-            raise BackupAgentError(f"Failed listing GitHub config backups: {err}") from err
+            raise BackupAgentError(
+                f"Failed listing GitHub config backups: {err}"
+            ) from err
 
         ha_version = getattr(self._coordinator.hass.config, "version", "unknown")
         backups: list[AgentBackup] = []
@@ -163,7 +167,9 @@ class HaSentinelBackupAgent(BackupAgent):
                 sha
             )
         except Exception as err:
-            raise BackupAgentError(f"Failed downloading config backup {sha}: {err}") from err
+            raise BackupAgentError(
+                f"Failed downloading config backup {sha}: {err}"
+            ) from err
 
         async def _iter_bytes() -> AsyncIterator[bytes]:
             chunk_size = 64 * 1024

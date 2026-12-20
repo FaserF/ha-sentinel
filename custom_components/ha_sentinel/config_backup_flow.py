@@ -84,7 +84,8 @@ def build_config_backup_schema(merged: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_BACKUP_SECRET_ACTION,
                 default=str(
-                    merged.get(CONF_BACKUP_SECRET_ACTION) or DEFAULT_BACKUP_SECRET_ACTION
+                    merged.get(CONF_BACKUP_SECRET_ACTION)
+                    or DEFAULT_BACKUP_SECRET_ACTION
                 ),
             ): SelectSelector(
                 SelectSelectorConfig(

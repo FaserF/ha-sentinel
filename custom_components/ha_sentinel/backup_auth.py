@@ -36,7 +36,10 @@ def _get_device_flow_token(auth_manager: GitHubAuthManager) -> tuple[str, str] |
     """Return (token, actor_label) strictly from an authenticated Device Flow account."""
     for acct in auth_manager.accounts.values():
         if acct.method == AUTH_DEVICE_FLOW and acct.token.strip():
-            return acct.token.strip(), f"{AUTH_DEVICE_FLOW}:{acct.user or acct.account_id}"
+            return (
+                acct.token.strip(),
+                f"{AUTH_DEVICE_FLOW}:{acct.user or acct.account_id}",
+            )
     return None
 
 

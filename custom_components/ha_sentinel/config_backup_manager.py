@@ -95,7 +95,9 @@ def _split_repo(full_repo: str) -> tuple[str, str]:
         clean = clean[19:].strip("/")
     parts = [p for p in clean.split("/") if p]
     if len(parts) != 2:
-        raise ValueError(f"Invalid GitHub repository '{full_repo}'; expected owner/repo")
+        raise ValueError(
+            f"Invalid GitHub repository '{full_repo}'; expected owner/repo"
+        )
     return parts[0], parts[1].removesuffix(".git")
 
 
@@ -169,10 +171,9 @@ class ConfigBackupManager:
     @property
     def is_enabled(self) -> bool:
         """Return True when config_backup profile is active and repo is configured."""
-        return (
-            PROFILE_CONFIG_BACKUP in (self.coordinator.active_profiles or [])
-            and bool(str(self.coordinator.config.get(CONF_BACKUP_REPO) or "").strip())
-        )
+        return PROFILE_CONFIG_BACKUP in (
+            self.coordinator.active_profiles or []
+        ) and bool(str(self.coordinator.config.get(CONF_BACKUP_REPO) or "").strip())
 
     def _cfg(self) -> dict[str, Any]:
         return dict(self.coordinator.config or {})
@@ -207,7 +208,9 @@ class ConfigBackupManager:
             data = await resp.json(content_type=None)
             if resp.status >= 400:
                 msg = data.get("message") if isinstance(data, dict) else str(data)
-                raise RuntimeError(f"GitHub API {method} {path} failed ({resp.status}): {msg}")
+                raise RuntimeError(
+                    f"GitHub API {method} {path} failed ({resp.status}): {msg}"
+                )
             return resp.status, data, new_etag
 
     async def async_backup_config(
@@ -233,7 +236,9 @@ class ConfigBackupManager:
         collection = await self.hass.async_add_executor_job(
             lambda: collect_sanitized_config_files(
                 Path(self.hass.config.config_dir),
-                use_gitignore=bool(cfg.get(CONF_BACKUP_USE_GITIGNORE, DEFAULT_BACKUP_USE_GITIGNORE)),
+                use_gitignore=bool(
+                    cfg.get(CONF_BACKUP_USE_GITIGNORE, DEFAULT_BACKUP_USE_GITIGNORE)
+                ),
                 extra_include=list(cfg.get(CONF_BACKUP_INCLUDE_PATTERNS) or []),
                 extra_exclude=list(cfg.get(CONF_BACKUP_EXCLUDE_PATTERNS) or []),
                 redactor=self.coordinator.redactor,

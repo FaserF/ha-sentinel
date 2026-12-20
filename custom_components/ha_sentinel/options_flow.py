@@ -123,11 +123,21 @@ class HaSentinelOptionsFlow(OptionsFlow):
             ],
         )
 
-    async def async_step_config_backup(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_config_backup(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Configure sanitized GitHub Config Backup & Auto-Sync settings."""
         if user_input is not None:
-            return self.async_create_entry(title="", data=apply_config_backup_options(self.config_entry.options, user_input, split_csv_or_lines))
-        return self.async_show_form(step_id="config_backup", data_schema=build_config_backup_schema(self._merged()))
+            return self.async_create_entry(
+                title="",
+                data=apply_config_backup_options(
+                    self.config_entry.options, user_input, split_csv_or_lines
+                ),
+            )
+        return self.async_show_form(
+            step_id="config_backup",
+            data_schema=build_config_backup_schema(self._merged()),
+        )
 
     async def async_step_profiles(
         self, user_input: dict[str, Any] | None = None

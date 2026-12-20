@@ -33,9 +33,7 @@ async def async_setup_entry(
     async_add_entities([HaSentinelAutoPullSwitch(coordinator, entry)])
 
 
-class HaSentinelAutoPullSwitch(
-    CoordinatorEntity[HaSentinelCoordinator], SwitchEntity
-):
+class HaSentinelAutoPullSwitch(CoordinatorEntity[HaSentinelCoordinator], SwitchEntity):
     """Toggle automatic pulling of validated GitHub config updates into HA."""
 
     _attr_has_entity_name = True
