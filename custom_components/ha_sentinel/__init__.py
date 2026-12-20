@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
+from .backup import async_notify_backup_listeners
 from .const import DOMAIN
 from .coordinator import HaSentinelCoordinator
 from .frontend import async_setup_frontend
@@ -17,7 +18,12 @@ from .services import async_register_services
 from .ws_api import async_setup_ws_api
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
+PLATFORMS: list[Platform] = [
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.SWITCH,
+]
 
 type HaSentinelConfigEntry = ConfigEntry[HaSentinelCoordinator]
 
@@ -45,6 +51,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaSentinelConfigEntry) -
         entry.async_on_unload(remove_llm)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    async_notify_backup_listeners(hass)
     entry.async_create_background_task(
         hass,
         coordinator.async_refresh(),
@@ -59,6 +66,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaSentinelConfigEntry) 
     coordinator: HaSentinelCoordinator | None = getattr(entry, "runtime_data", None)
     if coordinator is not None:
         await coordinator.async_shutdown()
+    async_notify_backup_listeners(hass)
     return unload_ok
 
 

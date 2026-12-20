@@ -169,7 +169,24 @@
           "integrations": "Manage Custom Integrations",
           "addons": "Manage Supervisor Add-ons",
           "accounts": "Add Secondary GitHub Account",
-          "auth": "Update GitHub Tokens"
+          "auth": "Update GitHub Tokens",
+          "config_backup": "Config-Backup & Auto-Sync"
+        }
+      },
+      "config_backup": {
+        "title": "Config-Backup & Auto-Sync",
+        "description": "Nur bereinigte Home-Assistant-Konfigurationsdateien nach GitHub sichern (ausschließlich via Device Flow oder offizieller HA GitHub-Integration).",
+        "data": {
+          "backup_repo": "Ziel-GitHub-Repository (owner/repo)",
+          "backup_branch": "Ziel-Branch",
+          "backup_auth_source": "Backup-Authentifizierungsquelle",
+          "backup_private_repo": "Repository ist privat (erfordert repo-Scope)",
+          "backup_use_gitignore": "/config/.gitignore Allowlist/Denylist beachten",
+          "backup_secret_action": "Aktion bei erkanntem Secret",
+          "backup_pull_mode": "Remote-Config-Pull-Modus",
+          "backup_auto_reload": "Sichere YAML-Domains nach Pull automatisch neu laden",
+          "backup_include_patterns": "Zusätzliche Include-Muster (eins pro Zeile)",
+          "backup_exclude_patterns": "Zusätzliche Exclude-Muster (eins pro Zeile)"
         }
       },
       "profiles": {
@@ -315,6 +332,12 @@
       },
       "github_api_remaining": {
         "name": "GitHub API remaining"
+      },
+      "last_config_backup": {
+        "name": "Letztes Config-Backup"
+      },
+      "config_sync_status": {
+        "name": "Config-Sync-Status"
       }
     },
     "button": {
@@ -329,6 +352,17 @@
       },
       "clear_cooldowns": {
         "name": "Clear cooldowns"
+      },
+      "backup_config_now": {
+        "name": "Config jetzt sichern"
+      },
+      "pull_config_now": {
+        "name": "Config jetzt pullen"
+      }
+    },
+    "switch": {
+      "config_auto_pull": {
+        "name": "Config Auto-Pull"
       }
     }
   },
@@ -369,6 +403,14 @@
           "action_failed": "Could not publish the draft to GitHub. Check logs and credentials."
         }
       }
+    },
+    "config_pull_available": {
+      "title": "GitHub-Config-Update verfügbar ({sha})",
+      "description": "Neuer Commit `{sha}` ist auf `{repo}` (`{branch}`) verfügbar. Rufe `ha_sentinel.pull_config` auf oder drücke **Config jetzt pullen**, um ihn zu validieren und anzuwenden."
+    },
+    "config_pull_failed": {
+      "title": "GitHub-Config-Pull zurückgerollt ({sha})",
+      "description": "Commit `{sha}` von `{repo}` hat die Home-Assistant-Config-Validierung nicht bestanden und wurde automatisch zurückgerollt.\n\nFehler: `{error}`"
     },
     "leak_guard_blocked": {
       "title": "Pre-Flight Leak Guard blocked report for {target}",

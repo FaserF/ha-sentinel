@@ -169,7 +169,24 @@
           "integrations": "Manage Custom Integrations",
           "addons": "Manage Supervisor Add-ons",
           "accounts": "Add Secondary GitHub Account",
-          "auth": "Update GitHub Tokens"
+          "auth": "Update GitHub Tokens",
+          "config_backup": "Config Backup & Auto-Sync"
+        }
+      },
+      "config_backup": {
+        "title": "Config Backup & Auto-Sync",
+        "description": "Configure sanitized Home Assistant config-only backup to GitHub (Device Flow or Official HA GitHub integration only).",
+        "data": {
+          "backup_repo": "Target GitHub Repository (owner/repo)",
+          "backup_branch": "Target Branch",
+          "backup_auth_source": "Backup Authentication Source",
+          "backup_private_repo": "Repository is private (requires repo scope)",
+          "backup_use_gitignore": "Respect /config/.gitignore allowlist/denylist",
+          "backup_secret_action": "Action when secret is detected",
+          "backup_pull_mode": "Remote config pull mode",
+          "backup_auto_reload": "Auto-reload safe YAML domains after pull",
+          "backup_include_patterns": "Extra include patterns (one per line)",
+          "backup_exclude_patterns": "Extra exclude patterns (one per line)"
         }
       },
       "profiles": {
@@ -315,6 +332,12 @@
       },
       "github_api_remaining": {
         "name": "GitHub API remaining"
+      },
+      "last_config_backup": {
+        "name": "Last config backup"
+      },
+      "config_sync_status": {
+        "name": "Config sync status"
       }
     },
     "button": {
@@ -329,6 +352,17 @@
       },
       "clear_cooldowns": {
         "name": "Clear cooldowns"
+      },
+      "backup_config_now": {
+        "name": "Backup config now"
+      },
+      "pull_config_now": {
+        "name": "Pull config now"
+      }
+    },
+    "switch": {
+      "config_auto_pull": {
+        "name": "Config auto-pull"
       }
     }
   },
@@ -369,6 +403,14 @@
           "action_failed": "Could not publish the draft to GitHub. Check logs and credentials."
         }
       }
+    },
+    "config_pull_available": {
+      "title": "GitHub config update available ({sha})",
+      "description": "New commit `{sha}` is available on `{repo}` (`{branch}`). Call `ha_sentinel.pull_config` or press **Pull config now** to validate and apply it."
+    },
+    "config_pull_failed": {
+      "title": "GitHub config pull rolled back ({sha})",
+      "description": "Applying commit `{sha}` from `{repo}` failed Home Assistant config validation and was automatically rolled back.\n\nError: `{error}`"
     },
     "leak_guard_blocked": {
       "title": "Pre-Flight Leak Guard blocked report for {target}",

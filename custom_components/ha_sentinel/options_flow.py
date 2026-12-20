@@ -20,6 +20,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .auth import GitHubAuthError, async_validate_pat, extract_accounts_from_config
+from .config_backup_flow import apply_config_backup_options, build_config_backup_schema
 from .const import (
     AUTH_PAT,
     CONF_ACCOUNTS,
@@ -118,8 +119,15 @@ class HaSentinelOptionsFlow(OptionsFlow):
                 "addons",
                 "accounts",
                 "auth",
+                "config_backup",
             ],
         )
+
+    async def async_step_config_backup(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Configure sanitized GitHub Config Backup & Auto-Sync settings."""
+        if user_input is not None:
+            return self.async_create_entry(title="", data=apply_config_backup_options(self.config_entry.options, user_input, split_csv_or_lines))
+        return self.async_show_form(step_id="config_backup", data_schema=build_config_backup_schema(self._merged()))
 
     async def async_step_profiles(
         self, user_input: dict[str, Any] | None = None

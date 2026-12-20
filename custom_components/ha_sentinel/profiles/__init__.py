@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .base import ProfileMetadata, SentinelProfile
+from .config_backup import PROFILE_CONFIG_BACKUP, ConfigBackupProfile
 from .data_analytics import (
     PROFILE_AUTOMATED_DATA_ANALYTICS,
     AutomatedDataAnalyticsProfile,
@@ -23,6 +24,7 @@ def create_default_profile_registry() -> ProfileRegistry:
     registry.register(AutomatedErrorReportingProfile())
     registry.register(AutomatedDataAnalyticsProfile())
     registry.register(DeveloperProfile())
+    registry.register(ConfigBackupProfile())
     return registry
 
 
@@ -31,10 +33,12 @@ PROFILE_REGISTRY = create_default_profile_registry()
 __all__ = [
     "AutomatedDataAnalyticsProfile",
     "AutomatedErrorReportingProfile",
+    "ConfigBackupProfile",
     "DEFAULT_PROFILES",
     "DeveloperProfile",
     "PROFILE_AUTOMATED_DATA_ANALYTICS",
     "PROFILE_AUTOMATED_ERROR_REPORTING",
+    "PROFILE_CONFIG_BACKUP",
     "PROFILE_DEVELOPER",
     "PROFILE_REGISTRY",
     "ProfileMetadata",

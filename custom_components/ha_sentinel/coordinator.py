@@ -18,6 +18,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .analytics import GitHubAnalyticsReporter
 from .auth import GitHubAuthError, GitHubAuthManager, GitHubReauthRequiredError
+from .config_backup_manager import ConfigBackupManager
 from .catalog_loader import CatalogLoader
 from .const import (
     CONF_ADDON_POLL_MINUTES,
@@ -105,6 +106,7 @@ class HaSentinelCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.security_analyzer = DynamicSecurityAnalyzer(
             session, self.github, self.config
         )
+        self.config_backup = ConfigBackupManager(hass, self)
 
         self.instance_id: str = ""
         self.targets: dict[str, TargetInfo] = {}
@@ -511,6 +513,9 @@ class HaSentinelCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         if self.github.rate_limit_remaining is None:
             await self.github.async_refresh_rate_limit()
+
+        if self.config_backup.is_enabled:
+            await self.config_backup.async_check_remote_updates()
 
         self.stats.api_circuit_open = self.github.is_circuit_open
         self.stats.retry_queue_size = len(self.store.retry_queue)

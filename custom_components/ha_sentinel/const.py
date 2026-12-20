@@ -31,6 +31,7 @@ DOCS_DISCOVERY_URL: Final = (
 
 # Authentication methods (Device Code Flow is the out-of-the-box default)
 AUTH_DEVICE_FLOW: Final = "device_flow"
+AUTH_OFFICIAL_GITHUB: Final = "official_github"
 AUTH_PAT: Final = "pat"
 AUTH_GITHUB_APP: Final = "github_app"
 AUTH_NONE: Final = "none"
@@ -211,3 +212,24 @@ SERVICE_DISMISS_DRAFT: Final = "dismiss_draft"
 SERVICE_CLEAR_COOLDOWNS: Final = "clear_cooldowns"
 SERVICE_RUN_SECURITY_SCAN: Final = "run_security_scan"
 SERVICE_REPORT_ANALYTICS: Final = "report_analytics"
+SERVICE_BACKUP_CONFIG: Final = "backup_config"
+SERVICE_PULL_CONFIG: Final = "pull_config"
+
+# Config Backup & Auto-Sync (GitHub Git Data API)
+DATA_BACKUP_AGENT_LISTENERS: Final = f"{DOMAIN}_backup_agent_listeners"
+CONF_BACKUP_REPO: Final = "backup_repo"
+CONF_BACKUP_BRANCH: Final = "backup_branch"
+CONF_BACKUP_AUTH_SOURCE: Final = "backup_auth_source"
+CONF_BACKUP_PRIVATE_REPO: Final = "backup_private_repo"
+CONF_BACKUP_USE_GITIGNORE: Final = "backup_use_gitignore"
+CONF_BACKUP_INCLUDE_PATTERNS: Final = "backup_include_patterns"
+CONF_BACKUP_EXCLUDE_PATTERNS: Final = "backup_exclude_patterns"
+CONF_BACKUP_SECRET_ACTION: Final = "backup_secret_action"
+CONF_BACKUP_PULL_MODE: Final = "backup_pull_mode"
+CONF_BACKUP_AUTO_RELOAD: Final = "backup_auto_reload"
+
+DEFAULT_BACKUP_BRANCH: Final = "main"
+DEFAULT_BACKUP_USE_GITIGNORE: Final = True
+DEFAULT_BACKUP_SECRET_ACTION: Final = "block"
+DEFAULT_BACKUP_PULL_MODE: Final = "approval"
+DEFAULT_BACKUP_AUTO_RELOAD: Final = True
