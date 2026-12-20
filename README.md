@@ -32,7 +32,7 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 
 > Browse the interactive documentation UI at **[https://faserf.github.io/ha-sentinel/](https://faserf.github.io/ha-sentinel/)** — featuring full-text search, dark/light mode, configuration guides, and FAQ.
 
-[🛡️ Security](https://faserf.github.io/ha-sentinel/security/) · [📄 Integration Discovery](https://faserf.github.io/ha-sentinel/integration-discovery/) · [📄 Privacy And Redaction](https://faserf.github.io/ha-sentinel/privacy-and-redaction/)
+[🛡️ Security](https://faserf.github.io/ha-sentinel/security/) · [📄 Integration Discovery](https://faserf.github.io/ha-sentinel/integration_discovery/) · [📄 Privacy And Redaction](https://faserf.github.io/ha-sentinel/privacy_and_redaction/)
 <!-- readme:docs-end -->
 
 <!-- readme:custom-start -->
@@ -160,7 +160,7 @@ Private repositories are supported **only for repositories you own**:
 
 </div>
 
-More sponsorship options: [https://fabiseitz.de/sponsor.html](https://fabiseitz.de/sponsor.html)
+More sponsorship options: [https://github.com/sponsors/FaserF](https://github.com/sponsors/FaserF)
 <!-- readme:support-end -->
 
 <!-- readme:footer-start -->
