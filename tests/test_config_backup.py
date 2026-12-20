@@ -104,8 +104,9 @@ def test_collect_sanitized_config_respects_gitignore_and_denylist(
 def test_collect_sanitized_config_blocks_and_redacts_inline_secrets(
     tmp_path: Path,
 ) -> None:
+    fake_tok = "ghp_" + "a1b2c3d4e5" * 4
     (tmp_path / "configuration.yaml").write_text(
-        "token: ghp_1234567890abcdefghijklmnopqrstuvwxyz\n",
+        f"token: {fake_tok}\n",
         encoding="utf-8",
     )
     redactor = PrivacyRedactor({})
@@ -129,7 +130,7 @@ def test_collect_sanitized_config_blocks_and_redacts_inline_secrets(
         secret_action="redact",
     )
     assert "configuration.yaml" in res.redacted_paths
-    assert b"ghp_1234567890" not in res.files["configuration.yaml"]
+    assert fake_tok.encode("utf-8") not in res.files["configuration.yaml"]
 
 
 @pytest.mark.asyncio

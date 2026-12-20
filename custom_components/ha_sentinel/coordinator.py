@@ -18,8 +18,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .analytics import GitHubAnalyticsReporter
 from .auth import GitHubAuthError, GitHubAuthManager, GitHubReauthRequiredError
-from .config_backup_manager import ConfigBackupManager
 from .catalog_loader import CatalogLoader
+from .config_backup_manager import ConfigBackupManager
 from .const import (
     CONF_ADDON_POLL_MINUTES,
     CONF_INCLUDE_CORE_ADDONS,
