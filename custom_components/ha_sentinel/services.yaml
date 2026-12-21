@@ -97,3 +97,26 @@ report_analytics:
       default: false
       selector:
         boolean:
+
+backup_config:
+  name: Backup Home Assistant config to GitHub
+  description: Collect and push ONLY sanitized Home Assistant configuration files to GitHub via Device Flow or Official HA GitHub integration.
+  fields:
+    reason:
+      name: Reason
+      description: Optional label recorded in the commit message.
+      required: false
+      default: service
+      selector:
+        text:
+
+pull_config:
+  name: Pull Home Assistant config from GitHub
+  description: Pull remote config files (remote wins), validate via check_config, auto-rollback on error, and optionally reload YAML domains.
+  fields:
+    commit_sha:
+      name: Commit SHA
+      description: Optional commit SHA to restore; omit to pull the latest commit on the configured branch.
+      required: false
+      selector:
+        text:

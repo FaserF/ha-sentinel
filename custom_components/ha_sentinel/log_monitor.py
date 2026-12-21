@@ -612,7 +612,7 @@ async def async_poll_addon_logs(
                 msg = (
                     f"Supervisor reports add-on '{target.name}' ({target.identifier}) is in error state"
                     if state == "error"
-                    else f"Supervisor reports add-on '{target.name}' ({target.identifier}) stuck in 'startup' state across {startup_counts[target.identifier]} consecutive checks"
+                    else f"Supervisor reports add-on '{target.name}' ({target.identifier}) stuck in 'startup' state across {(startup_counts or {}).get(target.identifier, 0)} consecutive checks"
                 )
                 collected.append(
                     LogEvent(

@@ -1,0 +1,10 @@
+eco: ha
+branch: main
+type: ha-integration
+site:
+  title: HA Sentinel
+features:
+  search: true
+  edit_link: true
+  last_updated: true
+  github_alerts: true

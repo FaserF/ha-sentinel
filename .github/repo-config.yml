@@ -1,53 +1,64 @@
-# FaserF Fleet Repository Configuration
-# Schema version: 1.0
-
-# Repository Type: ha-integration | ha-addon | go | python | generic
 type: ha-integration
-
 ha_integration:
   domain: ha_sentinel
   categories:
-    - computers_network.cloud_developer_tools
-    - computers_network.monitoring
-
-# Profile: full (all workflows, deep testing, OpenHands solver) | minimal (lightweight linter, basic CI)
+  - computers_network.cloud_developer_tools
+  - computers_network.monitoring
 profile: full
-
-# Autonomous AI Agent & OpenHands Integration
 openhands:
   enabled: true
   auto_triage: true
   auto_solve_labels:
-    - bug
-    - "openhands:ready"
+  - bug
+  - openhands:ready
   interactive_commands: true
-
-# Automated Code Review (FaserF Hermes Agent Bot)
 code_review:
   enabled: true
   pr_opened: true
   inline_comments: true
-
-# Release Automation
 releases:
   enabled: true
   semantic: true
   draft: false
-
-# Role-Based Access Control (RBAC) & Interactive Bot Permissions
 permissions:
   admins:
-    - FaserF
-    - Eidolf
+  - FaserF
+  - Eidolf
   allow_collaborators: true
   public_actions:
-    - review
-    - help
+  - review
+  - help
   restricted_actions:
-    - resolve
-    - autofix
-    - pause
-
+  - resolve
+  - autofix
+  - pause
 frontend:
   enabled: true
   mode: ha-panel
+keep_local_workflows:
+- analytics-cross-repo-pr.yml
+- analytics-merge-gate.yml
+- catalog-intake.yml
+- catalog-validate.yml
+- pr-auto-rebase.yml
+deprecated: false
+pages:
+  enabled: true
+sponsors:
+  enabled: true
+  github: FaserF
+  paypal: FaserF
+readme:
+  managed: true
+  owner: FaserF
+  repo_name: ha-sentinel
+  title: HA Sentinel
+  tagline: 'HA Sentinel: Home Assistant guardian for automated deduplicated issue
+    & diagnostic reporting, privacy-first redaction, opt-in GitHub analytics, and
+    dynamic custom integration security analysis.'
+  docs_url: https://faserf.github.io/ha-sentinel/
+  banner:
+    mode: capsule
+  quick_links: true
+  show_support: true
+  show_agent_commands: true

@@ -12,9 +12,11 @@ from homeassistant.helpers import config_validation as cv
 from .const import (
     DOMAIN,
     SERVICE_APPROVE_DRAFT,
+    SERVICE_BACKUP_CONFIG,
     SERVICE_CLEAR_COOLDOWNS,
     SERVICE_DISMISS_DRAFT,
     SERVICE_PREVIEW_DRAFT,
+    SERVICE_PULL_CONFIG,
     SERVICE_REPORT_ANALYTICS,
     SERVICE_RUN_SECURITY_SCAN,
     SERVICE_SCAN_NOW,
@@ -104,6 +106,40 @@ def async_register_services(hass: HomeAssistant) -> None:
         sent = await coordinator.async_report_analytics(force=force)
         return {"reports_sent": sent}
 
+    async def handle_backup_config(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _get_coordinator(hass)
+        reason = str(call.data.get("reason", "service"))
+        try:
+            res = await coordinator.config_backup.async_backup_config(reason=reason)
+        except Exception as err:
+            raise HomeAssistantError(f"Config backup failed: {err}") from err
+        coordinator.async_set_updated_data(coordinator._build_snapshot())
+        return {
+            "changed": res.changed,
+            "commit_sha": res.commit_sha,
+            "files_count": res.files_count,
+            "uploaded_blobs": res.uploaded_blobs,
+            "message": res.message,
+        }
+
+    async def handle_pull_config(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _get_coordinator(hass)
+        commit_sha = call.data.get("commit_sha")
+        try:
+            res = await coordinator.config_backup.async_pull_config(
+                commit_sha=str(commit_sha) if commit_sha else None
+            )
+        except Exception as err:
+            raise HomeAssistantError(f"Config pull failed: {err}") from err
+        coordinator.async_set_updated_data(coordinator._build_snapshot())
+        return {
+            "applied": res.applied,
+            "rolled_back": res.rolled_back,
+            "commit_sha": res.commit_sha,
+            "files_updated": res.files_updated,
+            "error": res.error,
+        }
+
     hass.services.async_register(DOMAIN, SERVICE_SCAN_NOW, handle_scan_now)
     hass.services.async_register(
         DOMAIN,
@@ -155,5 +191,19 @@ def async_register_services(hass: HomeAssistant) -> None:
         SERVICE_REPORT_ANALYTICS,
         handle_report_analytics,
         schema=vol.Schema({vol.Optional("force", default=False): cv.boolean}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_BACKUP_CONFIG,
+        handle_backup_config,
+        schema=vol.Schema({vol.Optional("reason", default="service"): cv.string}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_PULL_CONFIG,
+        handle_pull_config,
+        schema=vol.Schema({vol.Optional("commit_sha"): cv.string}),
         supports_response=SupportsResponse.OPTIONAL,
     )

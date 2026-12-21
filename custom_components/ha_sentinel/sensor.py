@@ -19,8 +19,11 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import HaSentinelConfigEntry
 from .const import (
+    CONF_BACKUP_BRANCH,
+    CONF_BACKUP_REPO,
     CONF_DRY_RUN,
     CONF_OWNER_FILTER_MODE,
+    DEFAULT_BACKUP_BRANCH,
     DEFAULT_DRY_RUN,
     DOMAIN,
     INTEGRATION_NAME,
@@ -97,6 +100,18 @@ def _security_attrs(coord: HaSentinelCoordinator) -> dict[str, Any]:
     }
 
 
+def _backup_attrs(coord: HaSentinelCoordinator) -> dict[str, Any]:
+    bm = coord.config_backup
+    return {
+        "repo": str(coord.config.get(CONF_BACKUP_REPO) or ""),
+        "branch": str(coord.config.get(CONF_BACKUP_BRANCH) or DEFAULT_BACKUP_BRANCH),
+        "commit_sha": bm.last_backup_sha,
+        "synced_sha": bm.last_synced_sha,
+        "files_count": bm.last_backup_files,
+        "last_error": bm.last_error,
+    }
+
+
 SENSORS: tuple[SentinelSensorDescription, ...] = (
     SentinelSensorDescription(
         key="monitored_targets",
@@ -159,6 +174,22 @@ SENSORS: tuple[SentinelSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         entity_registry_enabled_default=False,
         value_fn=lambda c: c.github.rate_limit_remaining,
+    ),
+    SentinelSensorDescription(
+        key="last_config_backup",
+        translation_key="last_config_backup",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:backup-restore",
+        value_fn=lambda c: c.config_backup.last_backup_at or "never",
+        attrs_fn=_backup_attrs,
+    ),
+    SentinelSensorDescription(
+        key="config_sync_status",
+        translation_key="config_sync_status",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:source-branch-sync",
+        value_fn=lambda c: c.config_backup.sync_status,
+        attrs_fn=_backup_attrs,
     ),
 )
 

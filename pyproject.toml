@@ -19,12 +19,7 @@ test = [
 ]
 
 [tool.ruff]
-target-version = "py313"
-line-length = 88
-
-[tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "C4"]
-ignore = ["E501", "B008", "SIM102", "SIM105", "SIM117", "E402", "B017", "B904", "ARG001", "RUF012", "BLE001"]
+extend = ".github/faserf/ruff.toml"
 
 [tool.mypy]
 explicit_package_bases = true

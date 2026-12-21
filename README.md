@@ -1,5 +1,11 @@
 <!-- readme:header-start -->
-# ha-sentinel
+<!-- ha-marketplace:exclude-start -->
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=03a9f4&height=200&section=header&text=HA%20Sentinel&fontSize=44&fontColor=ffffff&fontAlignY=40&desc=HA%20Sentinel%3A%20Home%20Assistant%20guardian%20for%20automated%20deduplicated%20issue%20%26%20diagnostic%20repo...&descAlignY=68&descSize=18" alt="HA Sentinel Banner" width="100%">
+</p>
+<!-- ha-marketplace:exclude-end -->
+
+# HA Sentinel
 
 <!-- ha-marketplace:exclude-start -->
 [![CI](https://github.com/FaserF/ha-sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/FaserF/ha-sentinel/actions/workflows/ci.yml)
@@ -8,20 +14,28 @@
 [![License](https://img.shields.io/github/license/FaserF/ha-sentinel.svg?style=flat-square)](LICENSE)
 [![Home Assistant Marketplace (fka HACS)](https://img.shields.io/badge/HA-Marketplace-blue.svg?style=flat-square)](https://my.home-assistant.io/redirect/marketplace_repository/?repository=FaserF/ha-sentinel&category=integration)
 [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ha_sentinel)
+[![Documentation](https://img.shields.io/badge/docs-Astro_Starlight-blue.svg?style=flat-square)](https://faserf.github.io/ha-sentinel/)
 <!-- ha-marketplace:exclude-end -->
+
+HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnostic reporting, privacy-first redaction, opt-in GitHub analytics, and dynamic custom integration security analysis.
 
 ## 🧭 Quick Links
 
 | | | | |
 | :--- | :--- | :--- | :--- |
-| [📖 Repository](https://github.com/FaserF/ha-sentinel) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/ha-sentinel/issues) |
-| [🛡️ Security](SECURITY.md) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+| [📖 Docs](https://faserf.github.io/ha-sentinel/) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/ha-sentinel/issues) |
+| [🏠 All HA Projects](https://fabiseitz.de/ha) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
 <!-- readme:header-end -->
 
-<!-- readme:custom-start -->
-<!-- ha-marketplace:exclude-start -->
-<!-- ha-marketplace:exclude-end -->
+<!-- readme:docs-start -->
+## 📖 Documentation & Guides
 
+> Browse the interactive documentation UI at **[https://faserf.github.io/ha-sentinel/](https://faserf.github.io/ha-sentinel/)** — featuring full-text search, dark/light mode, configuration guides, and FAQ.
+
+[🛡️ Security](https://faserf.github.io/ha-sentinel/security/) · [📄 Integration Discovery](https://faserf.github.io/ha-sentinel/integration_discovery/) · [📄 Privacy And Redaction](https://faserf.github.io/ha-sentinel/privacy_and_redaction/)
+<!-- readme:docs-end -->
+
+<!-- readme:custom-start -->
 **HA Sentinel** is a Home Assistant 2026.12+ guardian integration providing **automated deduplicated issue & diagnostic reporting**, **4-layer fail-closed privacy redaction**, **anonymous opt-in GitHub Discussions analytics**, and **100% dynamic custom integration security & compatibility analysis** (OSV.dev + GitHub Advisory Database + release freshness + HA hygiene).
 
 ---
@@ -100,21 +114,6 @@ Private repositories are supported **only for repositories you own**:
 ---
 
 <!-- ha-marketplace:exclude-start -->
-## Installation
-
-### Via Home Assistant Marketplace (fka HACS) (Recommended)
-
-1. Open Home Assistant Marketplace (fka HACS) -> **Integrations** -> 3-dot menu -> **Custom repositories**.
-2. Add `https://github.com/FaserF/ha-sentinel` with category **Integration**.
-3. Install **HA Sentinel** and restart Home Assistant.
-
-### Manual Installation
-
-1. Download `ha_sentinel.zip` from [Releases](https://github.com/FaserF/ha-sentinel/releases).
-2. Extract into `<config>/custom_components/ha_sentinel/`.
-3. Restart Home Assistant.
-<!-- ha-marketplace:exclude-end -->
-
 ## Removal
 
 1. Go to **Settings -> Devices & services -> HA Sentinel** -> 3-dot menu -> **Delete**.
@@ -131,10 +130,6 @@ Private repositories are supported **only for repositories you own**:
 - **Pending Drafts not posting:** Check if **Global Dry-Run** or `approval` mode is active (see **Settings -> System -> Repairs** or the **HA Sentinel** sidebar panel).
 - **Leak Guard blocked a report:** Run `ha_sentinel.test_redaction` to inspect unmasked tokens and add custom redaction rules in Options if needed.
 - **Untested 3rd-party repo will not enable:** Confirm the untested-repository warning checkbox inside the repository's Config Subentry or target options.
-
-## License
-
-Distributed under the [MIT License](LICENSE).
 <!-- readme:custom-end -->
 
 <!-- readme:install-start -->
@@ -144,9 +139,11 @@ Distributed under the [MIT License](LICENSE).
 ### Home Assistant Marketplace (fka HACS) (Recommended)
 
 1. Open **Home Assistant Marketplace** (or **HACS**) in Home Assistant.
-2. Search for **ha-issue-reporter** (or add `https://github.com/FaserF/ha-sentinel` as a custom repository).
+2. Search for **ha-sentinel** (or add `https://github.com/FaserF/ha-sentinel` as a custom repository).
 3. Download the integration and restart Home Assistant.
 4. Add the integration via **Settings → Devices & Services → Add Integration** (`ha_sentinel`).
+
+> 💡 **Browse all FaserF Home Assistant integrations & add-ons:** [https://fabiseitz.de/ha](https://fabiseitz.de/ha)
 
 <!-- ha-marketplace:exclude-end -->
 <!-- readme:install-end -->
@@ -162,6 +159,8 @@ Distributed under the [MIT License](LICENSE).
 [![PayPal](https://img.shields.io/badge/Donate%20via-PayPal-%2300457C?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/FaserF)
 
 </div>
+
+More sponsorship options: [https://github.com/sponsors/FaserF](https://github.com/sponsors/FaserF)
 <!-- readme:support-end -->
 
 <!-- readme:footer-start -->

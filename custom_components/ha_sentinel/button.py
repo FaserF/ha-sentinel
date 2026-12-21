@@ -51,6 +51,18 @@ async def _clear_cooldowns(coord: HaSentinelCoordinator) -> None:
     await coord.async_clear_cooldowns()
 
 
+async def _backup_config_now(coord: HaSentinelCoordinator) -> None:
+    """Push sanitized HA configuration backup to GitHub immediately."""
+    await coord.config_backup.async_backup_config(reason="button")
+    coord.async_set_updated_data(coord._build_snapshot())
+
+
+async def _pull_config_now(coord: HaSentinelCoordinator) -> None:
+    """Pull validated HA configuration from GitHub immediately."""
+    await coord.config_backup.async_pull_config()
+    coord.async_set_updated_data(coord._build_snapshot())
+
+
 BUTTONS: tuple[ReporterButtonDescription, ...] = (
     ReporterButtonDescription(
         key="approve_latest_draft",
@@ -77,6 +89,20 @@ BUTTONS: tuple[ReporterButtonDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         icon="mdi:broom",
         press_fn=_clear_cooldowns,
+    ),
+    ReporterButtonDescription(
+        key="backup_config_now",
+        translation_key="backup_config_now",
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:cloud-upload",
+        press_fn=_backup_config_now,
+    ),
+    ReporterButtonDescription(
+        key="pull_config_now",
+        translation_key="pull_config_now",
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:cloud-download",
+        press_fn=_pull_config_now,
     ),
 )
 

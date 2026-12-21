@@ -21,7 +21,7 @@
     "panel_custom",
     "repairs"
   ],
-  "documentation": "https://github.com/FaserF/ha-sentinel",
+  "documentation": "https://faserf.github.io/ha-sentinel/",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/FaserF/ha-sentinel/issues",
