@@ -107,7 +107,7 @@ jobs:
         if: steps.meta.outputs.already_opened != 'true'
         uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: "3.15"
 
       - name: Install Ruff for Target Code Check
         if: steps.meta.outputs.already_opened != 'true'
