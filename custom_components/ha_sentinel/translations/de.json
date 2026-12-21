@@ -78,7 +78,7 @@
       },
       "privacy": {
         "title": "Datenverarbeitung & Datenschutz",
-        "description": "**{integration_name}** — Transparenz-Übersicht:\n\n- **Verarbeitete Daten:** {data_scope}\n- **Ziel:** {destination}\n- **Aktualisierung:** {frequency}\n- **Lokale Speicherung:** {storage}",
+        "description": "**{integration_name}** — Transparenz-Übersicht:\n\n- **Verarbeitete Daten:** {data_scope}\n- **Externe APIs / Datenquellen:** {external_apis}\n- **Ziel:** {destination}\n- **Aktualisierung:** {frequency}\n- **Lokale Speicherung:** {storage}",
         "data": {
           "privacy_accepted": "Ich habe die Datenverarbeitung verstanden und akzeptiere sie"
         }
@@ -86,7 +86,12 @@
     },
     "progress": {
       "wait_device_flow": "Waiting for GitHub Device Flow authorization at {verification_uri} with code {user_code}...",
-      "connecting": "Verbindung wird hergestellt und Konfiguration wird geprüft..."
+      "connecting": "Verbindung wird hergestellt und Konfiguration wird geprüft...",
+      "discovering": "Suche nach lokalen Diensten und Geräten...",
+      "searching": "Suche verfügbare Einträge...",
+      "validating": "Zugangsdaten werden geprüft und Metadaten geladen...",
+      "authenticating": "Authentifizierung läuft...",
+      "loading": "Optionen und Dienstfunktionen werden geladen..."
     },
     "error": {
       "invalid_auth": "GitHub rejected the provided token.",
@@ -95,7 +100,10 @@
       "untested_repo_confirmation_required": "You must explicitly confirm the untested-repository risk warning before enabling automated reporting for an unlisted repository.",
       "privacy_required": "Bitte bestätige den Datenschutzhinweis, um fortzufahren.",
       "cannot_connect": "Verbindung fehlgeschlagen. Bitte Host, Netzwerk oder Dienst prüfen.",
-      "unknown": "Ein unerwarteter Fehler ist aufgetreten."
+      "unknown": "Ein unerwarteter Fehler ist aufgetreten.",
+      "timeout": "Zeitüberschreitung bei der Verbindung. Bitte erneut versuchen.",
+      "invalid_url": "Ungültiges URL-Format.",
+      "no_results": "Keine passenden Ergebnisse gefunden. Bitte Suche anpassen."
     },
     "abort": {
       "already_configured": "HA Sentinel is already configured.",
@@ -104,7 +112,10 @@
       "reauth_successful": "Re-authentication succeeded.",
       "device_flow_error": "GitHub Device Flow authorization failed.",
       "expired_token": "GitHub Device Flow code expired before authorization completed.",
-      "access_denied": "GitHub Device Flow authorization was denied."
+      "access_denied": "GitHub Device Flow authorization was denied.",
+      "reconfigure_successful": "Konfiguration erfolgreich aktualisiert.",
+      "single_instance_allowed": "Es wird nur eine Instanz unterstützt.",
+      "unknown": "Ein unerwarteter Fehler ist aufgetreten."
     }
   },
   "config_subentries": {
