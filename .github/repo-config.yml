@@ -35,6 +35,12 @@ permissions:
 frontend:
   enabled: true
   mode: ha-panel
+keep_local_workflows:
+- analytics-cross-repo-pr.yml
+- analytics-merge-gate.yml
+- catalog-intake.yml
+- catalog-validate.yml
+- pr-auto-rebase.yml
 deprecated: false
 pages:
   enabled: true
