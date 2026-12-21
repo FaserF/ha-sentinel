@@ -16,7 +16,9 @@ import {
   haPanelShellStyles,
   haUiPrimitiveStyles,
   haUiTokens,
+  isFlowDirty,
   loadIntegrationOptionsFlow,
+  navigateToHaPath,
   renderAboutView,
   renderConfigView,
   renderEmptyState,
@@ -28,6 +30,7 @@ import {
   renderStatusPill,
   renderToast,
   submitIntegrationOptionsFlow,
+  syncPanelUrl,
 } from "@faserf/ha-ui";
 import type { HassLike, LearnedRule, PendingDraft, SecurityFinding, SentinelSnapshot } from "../../shared/types";
 import "./report-issue-tab";
@@ -369,9 +372,13 @@ export class HaSentinelPanel extends LitElement {
                               <button class="ha-subtab ${this._sysTab === "about" ? "active" : ""}" @click=${() => this._openSystem("about")}>About & README</button>
                             </div>
                             ${this._sysTab === "config"
-                              ? renderConfigView(repoMeta.domain, this._cfg, (k, v) => (this._cfg = { ...this._cfg, values: { ...this._cfg.values, [k]: v } }), () => void this._saveConfig(), (eid) => void this._loadConfig(eid), this, {
+                              ? renderConfigView(repoMeta.domain, this._cfg, (k, v) => {
+                                  const nextValues = { ...this._cfg.values, [k]: v };
+                                  this._cfg = { ...this._cfg, values: nextValues, dirty: isFlowDirty(this._cfg.initialValues, nextValues) };
+                                }, () => void this._saveConfig(), (eid) => void this._loadConfig(eid), this, {
                         meta: repoMeta,
                         hass: this.hass as any,
+                        locale: (this.hass as any)?.locale?.language?.toLowerCase().startsWith("de") || (this.hass as any)?.language?.toLowerCase().startsWith("de") ? "de" : "en",
                         onToggleInfo: (key) =>
                           (this._cfg = {
                             ...this._cfg,
@@ -383,16 +390,25 @@ export class HaSentinelPanel extends LitElement {
                             revealedSecrets: { ...this._cfg.revealedSecrets, [key]: !this._cfg.revealedSecrets?.[key] },
                           }),
                         onSelectMenu: (nextStepId) => void this._saveConfig({ next_step_id: nextStepId }),
+                        onBackStep: () => void this._loadConfig(this._cfg.selectedEntryId),
                         onOpenReadme: (sectionId) => {
                           this._about = { ...this._about, subTab: "readme", readmeSectionId: sectionId };
                           this._openSystem("about");
                         },
                         onReloadEntry: (eid) => void this._reloadEntry(eid),
+                        onNavigateHa: (path) => navigateToHaPath(path),
+                        onCopyDeepLink: (url) => { void navigator.clipboard?.writeText(url); },
                       })
                               : renderAboutView(repoMeta, this._about, (patch) => {
                                   this._about = { ...this._about, ...patch };
+                                  syncPanelUrl({ tab: "system", sysTab: "about", aboutSubTab: this._about.subTab, readmeSectionId: this._about.readmeSectionId });
                                   if (patch.subTab === "issues" && !this._about.issues && !this._about.issuesLoading) void this._loadIssues();
-                                }, () => void this._loadIssues())}
+                                }, () => void this._loadIssues(), {
+                                  locale: (this.hass as any)?.locale?.language?.toLowerCase().startsWith("de") || (this.hass as any)?.language?.toLowerCase().startsWith("de") ? "de" : "en",
+                                  onNavigateHa: (path) => navigateToHaPath(path),
+                                  onCopyText: (text) => { void navigator.clipboard?.writeText(text); },
+                                  onOpenSettings: () => this._openSystem("config"),
+                                })}
                           `}
             `}
       </div>
