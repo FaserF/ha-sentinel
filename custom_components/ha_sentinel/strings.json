@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "HA Sentinel Setup",
-        "description": "Choose how HA Sentinel should authenticate with GitHub. GitHub OAuth Device Flow is recommended and works out of the box for any public repository.",
+        "description": "{start_banner}\n\nChoose how HA Sentinel should authenticate with GitHub. GitHub OAuth Device Flow is recommended and works out of the box for any public repository.",
         "data": {
           "auth_method": "Primary Authentication Method"
         }
@@ -78,7 +78,7 @@
       },
       "privacy": {
         "title": "Data Processing & Privacy",
-        "description": "**{integration_name}** — Transparency Summary:\n\n- **Data processed:** {data_scope}\n- **Destination:** {destination}\n- **Update frequency:** {frequency}\n- **Local storage:** {storage}",
+        "description": "**{integration_name}** — Transparency Summary:\n\n- **Data processed:** {data_scope}\n- **External APIs / Data sources:** {external_apis}\n- **Destination:** {destination}\n- **Update frequency:** {frequency}\n- **Local storage:** {storage}",
         "data": {
           "privacy_accepted": "I understand and accept this data processing"
         }
@@ -86,7 +86,12 @@
     },
     "progress": {
       "wait_device_flow": "Waiting for GitHub Device Flow authorization at {verification_uri} with code {user_code}...",
-      "connecting": "Connecting and validating configuration..."
+      "connecting": "Connecting and validating configuration...",
+      "discovering": "Searching for local services and devices...",
+      "searching": "Searching available entries...",
+      "validating": "Validating credentials and fetching metadata...",
+      "authenticating": "Authenticating with service...",
+      "loading": "Loading options and service capabilities..."
     },
     "error": {
       "invalid_auth": "GitHub rejected the provided token.",
@@ -95,7 +100,10 @@
       "untested_repo_confirmation_required": "You must explicitly confirm the untested-repository risk warning before enabling automated reporting for an unlisted repository.",
       "privacy_required": "Please confirm the data processing notice to continue.",
       "cannot_connect": "Failed to connect. Please check host, network, or service availability.",
-      "unknown": "Unexpected error occurred."
+      "unknown": "Unexpected error occurred.",
+      "timeout": "Connection timed out. Please try again.",
+      "invalid_url": "Invalid URL format.",
+      "no_results": "No matching results found. Please adjust your search."
     },
     "abort": {
       "already_configured": "HA Sentinel is already configured.",
@@ -104,7 +112,10 @@
       "reauth_successful": "Re-authentication succeeded.",
       "device_flow_error": "GitHub Device Flow authorization failed.",
       "expired_token": "GitHub Device Flow code expired before authorization completed.",
-      "access_denied": "GitHub Device Flow authorization was denied."
+      "access_denied": "GitHub Device Flow authorization was denied.",
+      "reconfigure_successful": "Configuration updated successfully.",
+      "single_instance_allowed": "Only a single instance is supported.",
+      "unknown": "Unexpected error occurred."
     }
   },
   "config_subentries": {

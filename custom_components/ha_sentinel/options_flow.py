@@ -1,11 +1,8 @@
 """Global Options Flow for HA Sentinel (profiles, filters, analytics, security, accounts)."""
-
 from __future__ import annotations
-
 import re
 import uuid
 from typing import Any
-
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlowResult, OptionsFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -18,7 +15,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
-
+from .config_flow_base import BaseOptionsFlow
 from .auth import GitHubAuthError, async_validate_pat, extract_accounts_from_config
 from .config_backup_flow import apply_config_backup_options, build_config_backup_schema
 from .const import (
@@ -82,8 +79,6 @@ from .flow_schemas import (
 )
 from .models import GitHubAccount, TargetOverride
 from .profiles import DEFAULT_PROFILES
-
-
 def split_csv_or_lines(raw: Any) -> list[str]:
     """Split comma or newline separated entries into clean non-empty strings."""
     if isinstance(raw, list):
@@ -92,8 +87,7 @@ def split_csv_or_lines(raw: Any) -> list[str]:
         return [x.strip() for x in re.split(r"[,\n]+", raw) if x.strip()]
     return []
 
-
-class HaSentinelOptionsFlow(OptionsFlow):
+class HaSentinelOptionsFlow(BaseOptionsFlow):
     """Menu-based Global Options Flow for HA Sentinel."""
 
     def __init__(self) -> None:
