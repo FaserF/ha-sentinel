@@ -8,4 +8,4 @@ ruff>=0.6.0
 mypy>=1.11.0
 packaging>=24.0
 pyyaml>=6.0.1
-faserf-ha-templates@https://github.com/FaserF/repo-template/releases/download/v2.8.1/faserf_ha_templates-2.4.0-py3-none-any.whl
+faserf-ha-templates@https://github.com/FaserF/repo-template/releases/download/v5.0.2/faserf_ha_templates-2.4.0-py3-none-any.whl
