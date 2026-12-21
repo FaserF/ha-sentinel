@@ -16,7 +16,7 @@
     "@faserf/ha-ui": "^5.0.1"
   },
   "devDependencies": {
-    "@types/node": "^22.10.0",
+    "@types/node": "^26.0.0",
     "happy-dom": "^21.0.4",
     "typescript": "^5.7.2",
     "vite": "^6.2.0",
