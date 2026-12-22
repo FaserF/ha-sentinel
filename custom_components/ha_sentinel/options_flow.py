@@ -1,4 +1,5 @@
 """Global Options Flow for HA Sentinel (profiles, filters, analytics, security, accounts)."""
+
 from __future__ import annotations
 import re
 import uuid
@@ -79,6 +80,8 @@ from .flow_schemas import (
 )
 from .models import GitHubAccount, TargetOverride
 from .profiles import DEFAULT_PROFILES
+
+
 def split_csv_or_lines(raw: Any) -> list[str]:
     """Split comma or newline separated entries into clean non-empty strings."""
     if isinstance(raw, list):
@@ -86,6 +89,7 @@ def split_csv_or_lines(raw: Any) -> list[str]:
     if isinstance(raw, str):
         return [x.strip() for x in re.split(r"[,\n]+", raw) if x.strip()]
     return []
+
 
 class HaSentinelOptionsFlow(BaseOptionsFlow):
     """Menu-based Global Options Flow for HA Sentinel."""
