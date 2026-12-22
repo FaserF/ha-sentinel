@@ -149,7 +149,7 @@ async def test_config_flow_github_app_and_reauth(hass) -> None:
     assert reauth_done["reason"] == "reauth_successful"
 
 
-async def test_options_flow_menu_steps(hass) -> None:
+async def test_options_flow_menu_steps(hass, monkeypatch) -> None:
     """Test OptionsFlow general, filters, redaction, and per-target edits."""
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -183,6 +183,11 @@ async def test_options_flow_menu_steps(hass) -> None:
         },
     )()
 
+    monkeypatch.setattr(
+        hass.config_entries,
+        "async_reload",
+        lambda *_a, **_kw: __import__("asyncio").sleep(0),
+    )
     # Filters step
     opt1 = await hass.config_entries.options.async_init(entry.entry_id)
     assert opt1["type"] is FlowResultType.MENU
