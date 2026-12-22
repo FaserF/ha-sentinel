@@ -1,0 +1,40 @@
+line_limit:
+  exclude:
+  - path: custom_components/ha_sentinel/github_client.py
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/log_monitor.py
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/coordinator.py
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/options_flow.py
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/config_flow.py
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/config_flow_introspection.py
+    reason: legacy pre-v8 file pending modular split
+  - path: frontend/shared/ha-ui/overview-view.ts
+    reason: legacy pre-v8 file pending modular split
+  - path: frontend/shared/ha-ui/chat.ts
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/config_flow_helpers.py
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/config_flow_base.py
+    reason: legacy pre-v8 file pending modular split
+  - path: frontend/shared/ha-ui/panel-shell/styles.ts
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/config_backup_manager.py
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/template_engine.py
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/auth.py
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/manual_reporter.py
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/state_store.py
+    reason: legacy pre-v8 file pending modular split
+  - path: tests/test_sentinel_features.py
+    reason: legacy pre-v8 file pending modular split
+  - path: tests/test_edge_cases_and_flows.py
+    reason: legacy pre-v8 file pending modular split
+  - path: custom_components/ha_sentinel/discovery.py
+    reason: legacy pre-v8 file pending modular split

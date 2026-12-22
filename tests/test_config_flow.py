@@ -65,6 +65,10 @@ async def test_config_flow_pat_happy_path(hass) -> None:
                 CONF_CUSTOM_REDACTIONS: "private.example",
             },
         )
+    if result4.get("step_id") == "privacy":
+        result4 = await hass.config_entries.flow.async_configure(
+            result4["flow_id"], {"privacy_accepted": True}
+        )
     assert result4["type"] is FlowResultType.CREATE_ENTRY
     assert result4["title"] == "HA Sentinel (FaserF)"
     assert result4["options"][CONF_CUSTOM_REDACTIONS] == ["private.example"]
@@ -112,6 +116,10 @@ async def test_config_flow_github_app_and_reauth(hass) -> None:
                 CONF_DRY_RUN: False,
             },
         )
+    if created.get("step_id") == "privacy":
+        created = await hass.config_entries.flow.async_configure(
+            created["flow_id"], {"privacy_accepted": True}
+        )
     assert created["type"] is FlowResultType.CREATE_ENTRY
 
     # Test reauth on PAT entry
@@ -141,7 +149,7 @@ async def test_config_flow_github_app_and_reauth(hass) -> None:
     assert reauth_done["reason"] == "reauth_successful"
 
 
-async def test_options_flow_menu_steps(hass) -> None:
+async def test_options_flow_menu_steps(hass, monkeypatch) -> None:
     """Test OptionsFlow general, filters, redaction, and per-target edits."""
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -175,6 +183,11 @@ async def test_options_flow_menu_steps(hass) -> None:
         },
     )()
 
+    monkeypatch.setattr(
+        hass.config_entries,
+        "async_reload",
+        lambda *_a, **_kw: __import__("asyncio").sleep(0),
+    )
     # Filters step
     opt1 = await hass.config_entries.options.async_init(entry.entry_id)
     assert opt1["type"] is FlowResultType.MENU

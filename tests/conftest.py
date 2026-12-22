@@ -297,3 +297,11 @@ def patch_hassio_unavailable():
     """Patch is_hassio to False when testing non-HAOS discovery."""
     with patch("custom_components.ha_sentinel.discovery.is_hassio", return_value=False):
         yield
+
+
+@pytest.fixture(autouse=True)
+def stub_panel_custom_dependency(hass):
+    """Mark frontend/panel_custom as loaded in headless unit tests."""
+    hass.config.components.add("frontend")
+    hass.config.components.add("panel_custom")
+    yield

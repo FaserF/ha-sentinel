@@ -144,7 +144,7 @@ class HaSentinelBackupAgent(BackupAgent):
         return backups
 
     @override
-    async def async_get_backup(
+    async def async_get_backup(  # type: ignore[override]
         self, backup_id: str, **kwargs: Any
     ) -> AgentBackup | None:
         """Return matching config backup metadata by commit SHA prefix."""

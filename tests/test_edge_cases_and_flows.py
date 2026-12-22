@@ -192,8 +192,13 @@ async def test_addon_poller_error_state_fallback(hass) -> None:
     assert events[0].exception_type == "AddonStateError"
 
 
-async def test_device_flow_and_remaining_options_steps(hass) -> None:
+async def test_device_flow_and_remaining_options_steps(hass, monkeypatch) -> None:
     """Test OAuth Device Flow config step and remaining OptionsFlow steps."""
+    monkeypatch.setattr(
+        hass.config_entries,
+        "async_reload",
+        lambda *_a, **_kw: __import__("asyncio").sleep(0),
+    )
     res = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import aiohttp
 from homeassistant.core import HomeAssistant
 
@@ -24,7 +26,7 @@ async def async_get_official_github_token(
 ) -> tuple[str, str] | None:
     """Return (access_token, actor_label) from the official HA github integration."""
     for entry in hass.config_entries.async_entries("github"):
-        data = entry.data or {}
+        data: dict[str, Any] = dict(entry.data or {})
         token = str(data.get("access_token") or data.get("token") or "").strip()
         if token:
             label = str(entry.title or "github").strip()

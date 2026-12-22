@@ -337,6 +337,9 @@ async def test_async_poll_addon_logs_detects_stuck_startup(
         name="DBF (DB-Infoscreen)",
         version="1.1.16",
         enabled=True,
+        repo_owner="FaserF",
+        repo_name="hassio-addons",
+        repo_url="https://github.com/FaserF/hassio-addons",
     )
     targets = {target.target_key: target}
     seen_map: dict[str, deque[str]] = {}
