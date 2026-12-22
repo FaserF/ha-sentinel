@@ -166,6 +166,8 @@ class LogEvent:
     location: str = ""
     timestamp: str = ""
     context_lines: list[str] = field(default_factory=list)
+    origin: str = "backend"
+    trace_id: str = ""
 
 
 @dataclass

@@ -257,6 +257,10 @@ class IntegrationLogHandler(logging.Handler):
             else _extract_exception_type(message, raw_tb)
         )
         location = f"{record.pathname}:{record.lineno}" if record.pathname else ""
+        rec_origin = getattr(record, "origin", None)
+        if rec_origin not in ("backend", "frontend"):
+            rec_origin = "frontend" if record.name.endswith(".frontend") else "backend"
+        rec_trace_id = str(getattr(record, "trace_id", "") or "")
         event = LogEvent(
             target_key=target_key,
             kind=TARGET_INTEGRATION,
@@ -268,6 +272,8 @@ class IntegrationLogHandler(logging.Handler):
             exception_type=exc_type,
             location=location,
             timestamp=datetime.now(UTC).isoformat(),
+            origin=rec_origin,
+            trace_id=rec_trace_id,
         )
         self.queue.append(event)
         line = f"[{event.timestamp}] [{event.severity}] [{event.logger_name}] {event.message}"
@@ -359,7 +365,18 @@ def parse_core_log_lines(
 
 
 def _parse_json_log_line(clean: str) -> tuple[int, str, str, str] | None:
-    """Parse structured JSON log (slog/zerolog/Pino) into (levelno, sev, msg, tb)."""
+    """Parse structured JSON log (slog/zerolog/Pino/FaserF JSONL) into (levelno, sev, msg, tb)."""
+    parsed = _parse_json_log_meta(clean)
+    if parsed is None:
+        return None
+    lvl, sev_str, msg, stack, _meta = parsed
+    return lvl, sev_str, msg, stack
+
+
+def _parse_json_log_meta(
+    clean: str,
+) -> tuple[int, str, str, str, dict[str, str]] | None:
+    """Parse structured JSON log preserving FaserF unified metadata fields."""
     try:
         obj = json.loads(clean)
     except ValueError:
@@ -388,7 +405,16 @@ def _parse_json_log_line(clean: str) -> tuple[int, str, str, str] | None:
         msg = f"{msg}: {err_detail}" if msg else err_detail
     if not msg:
         msg = clean[:300]
-    return levelno, sev_str, msg, _trim_traceback(stack)
+    raw_origin = str(obj.get("origin") or "backend").strip().lower()
+    origin = raw_origin if raw_origin in ("backend", "frontend") else "backend"
+    meta = {
+        "origin": origin,
+        "trace_id": str(obj.get("trace_id") or "")[:64],
+        "error_type": str(obj.get("error_type") or "")[:120],
+        "source": str(obj.get("source") or "")[:120],
+        "ts": str(obj.get("ts") or "")[:64],
+    }
+    return levelno, sev_str, msg, _trim_traceback(stack), meta
 
 
 def parse_addon_log_lines(
@@ -460,22 +486,31 @@ def parse_addon_log_lines(
 
         if stripped.startswith("{"):
             _flush_pending()
-            parsed_json = _parse_json_log_line(stripped)
+            parsed_json = _parse_json_log_meta(stripped)
             if parsed_json is not None:
-                lvl, sev_str, msg, stack = parsed_json
+                lvl, sev_str, msg, stack, meta = parsed_json
                 if lvl >= min_levelno:
+                    origin = meta["origin"]
+                    logger_name = (
+                        f"addon.{target.short_name}.frontend"
+                        if origin == "frontend"
+                        else f"addon.{target.short_name}"
+                    )
+                    exc_type = meta["error_type"] or _extract_exception_type(msg, stack)
                     events.append(
                         LogEvent(
                             target_key=target.target_key,
                             kind=TARGET_ADDON,
-                            logger_name=f"addon.{target.short_name}",
+                            logger_name=logger_name,
                             severity=sev_str,
                             levelno=lvl,
                             message=msg[:MAX_LOG_CHARS],
                             traceback=stack,
-                            exception_type=_extract_exception_type(msg, stack),
-                            timestamp=datetime.now(UTC).isoformat(),
+                            exception_type=exc_type,
+                            timestamp=meta["ts"] or datetime.now(UTC).isoformat(),
                             context_lines=_context_slice(line_idx),
+                            origin=origin,
+                            trace_id=meta["trace_id"],
                         )
                     )
             continue

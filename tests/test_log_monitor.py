@@ -368,3 +368,32 @@ async def test_async_poll_addon_logs_detects_stuck_startup(
     assert len(second) == 1
     assert second[0].exception_type == "AddonStartupStuckError"
     assert "stuck in 'startup' state" in second[0].message
+
+
+def test_addon_log_unified_jsonl_preserves_origin_trace_and_error_type() -> None:
+    """Ensure FaserF unified JSONL fields (origin, trace_id, error_type, ts) are preserved."""
+    target = TargetInfo(
+        target_key="addon:edfe50eb_demo",
+        kind="addon",
+        identifier="edfe50eb_demo",
+        short_name="demo",
+        name="Demo",
+        version="1.0.0",
+        repo_owner="FaserF",
+        repo_name="hassio-addons",
+        repo_url="https://github.com/FaserF/hassio-addons",
+    )
+    line = (
+        '{"ts":"2026-12-22T05:00:00+00:00","level":"error","origin":"frontend",'
+        '"source":"ErrorBoundary:Main","message":"Render crash",'
+        '"error_type":"TypeError","trace_id":"tr-99","stack":"at App.tsx:12"}'
+    )
+    events = parse_addon_log_lines(target, line, logging.ERROR, deque(maxlen=10))
+    assert len(events) == 1
+    ev = events[0]
+    assert ev.origin == "frontend"
+    assert ev.trace_id == "tr-99"
+    assert ev.exception_type == "TypeError"
+    assert ev.logger_name == "addon.demo.frontend"
+    assert ev.timestamp == "2026-12-22T05:00:00+00:00"
+    assert "App.tsx:12" in ev.traceback
