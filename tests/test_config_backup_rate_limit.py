@@ -8,7 +8,6 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from custom_components.ha_sentinel.privacy_redactor import PrivacyRedactor
 
 from custom_components.ha_sentinel.config_backup_git import compute_local_digest
 from custom_components.ha_sentinel.config_backup_manager import ConfigBackupManager
@@ -20,6 +19,7 @@ from custom_components.ha_sentinel.const import (
     PROFILE_CONFIG_BACKUP,
 )
 from custom_components.ha_sentinel.github_client_cache import GitHubRateLimitError
+from custom_components.ha_sentinel.redactor import PrivacyRedactor
 
 
 def _make_coord(store: SimpleNamespace) -> SimpleNamespace:
