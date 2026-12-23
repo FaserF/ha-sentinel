@@ -32,8 +32,10 @@ from .const import (
     CONF_REQUIRE_APPROVAL,
     CONF_SECURITY_SCAN_ENABLED,
     CONF_SECURITY_SCAN_INTERVAL_HOURS,
+    CONF_SHARE_GITHUB_API,
     CONF_SKIP_OUTDATED,
     DEFAULT_DRAFT_NOTIFICATION_MODE,
+    DEFAULT_SHARE_GITHUB_API,
 )
 from .flow_schemas import (
     build_analytics_security_schema,
@@ -190,6 +192,9 @@ class _HaSentinelOptionsFlowPart2Mixin:
                     CONF_ADDON_POLL_MINUTES: int(user_input[CONF_ADDON_POLL_MINUTES]),
                     CONF_INCLUDE_CORE_ADDONS: bool(
                         user_input[CONF_INCLUDE_CORE_ADDONS]
+                    ),
+                    CONF_SHARE_GITHUB_API: bool(
+                        user_input.get(CONF_SHARE_GITHUB_API, DEFAULT_SHARE_GITHUB_API)
                     ),
                 }
             )

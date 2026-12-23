@@ -23,6 +23,7 @@ from .const import (
     OWNER_FILTER_SELF,
 )
 from .ecosystem import build_ecosystem_pairs
+from .github_proxy import async_register_github_proxy_ws
 from .manual_reporter import (
     async_build_manual_preview,
     async_get_target_forms,
@@ -67,6 +68,7 @@ def async_setup_ws_api(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_preview_manual_issue)
     websocket_api.async_register_command(hass, ws_submit_manual_issue)
     async_register_issue_ws(hass)
+    async_register_github_proxy_ws(hass)
     hass.data[DATA_WS_REGISTERED] = True
 
 

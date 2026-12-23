@@ -41,6 +41,7 @@ from .const import (
     CONF_REQUIRE_APPROVAL,
     CONF_SECURITY_SCAN_ENABLED,
     CONF_SECURITY_SCAN_INTERVAL_HOURS,
+    CONF_SHARE_GITHUB_API,
     CONF_SKIP_OUTDATED,
     CONF_SUBENTRY_ACCOUNT_ID,
     CONF_SUBENTRY_UNTESTED_CONFIRMED,
@@ -66,6 +67,7 @@ from .const import (
     DEFAULT_REQUIRE_APPROVAL,
     DEFAULT_SECURITY_SCAN_ENABLED,
     DEFAULT_SECURITY_SCAN_INTERVAL_HOURS,
+    DEFAULT_SHARE_GITHUB_API,
     DEFAULT_SKIP_OUTDATED,
     DRAFT_ALERT_NOTIFICATION,
     DRAFT_ALERT_REPAIR,
@@ -270,6 +272,10 @@ def build_general_schema(cfg: dict[str, Any]) -> vol.Schema:
                 default=bool(
                     cfg.get(CONF_INCLUDE_CORE_ADDONS, DEFAULT_INCLUDE_CORE_ADDONS)
                 ),
+            ): bool,
+            vol.Required(
+                CONF_SHARE_GITHUB_API,
+                default=bool(cfg.get(CONF_SHARE_GITHUB_API, DEFAULT_SHARE_GITHUB_API)),
             ): bool,
         }
     )

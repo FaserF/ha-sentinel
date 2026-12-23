@@ -251,7 +251,8 @@
           "allow_dev_edge": "Allow reporting from dev / edge pre-releases",
           "comment_on_newer_version": "Comment once on matching open issue if running newer version",
           "addon_poll_minutes": "Supervisor add-on log poll interval (minutes)",
-          "include_core_addons": "Include official core_* add-ons in discovery"
+          "include_core_addons": "Include official core_* add-ons in discovery",
+          "share_github_api": "Share GitHub API authentication with other FaserF integrations & add-ons (read-only proxy)"
         }
       },
       "filters": {

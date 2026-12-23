@@ -9,15 +9,17 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .backup import async_notify_backup_listeners
-from .const import DOMAIN
+from .const import DOMAIN, SENTINEL_GITHUB_PROVIDER_KEY
 from .coordinator import HaSentinelCoordinator
 from .frontend import async_setup_frontend
+from .github_proxy import HaSentinelGitHubProvider, HaSentinelGitHubProxyView
 from .llm_api import async_setup_llm_api
 from .notifications import async_register_draft_action_handlers
 from .services import async_register_services
 from .ws_api import async_setup_ws_api
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+_PROXY_VIEW_KEY = f"{DOMAIN}_github_proxy_view_registered"
 PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.BINARY_SENSOR,
@@ -34,6 +36,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_register_services(hass)
     async_register_draft_action_handlers(hass)
     async_setup_ws_api(hass)
+    if getattr(hass, "http", None) is not None and not hass.data.get(_PROXY_VIEW_KEY):
+        hass.http.register_view(HaSentinelGitHubProxyView())
+        hass.data[_PROXY_VIEW_KEY] = True
     return True
 
 
@@ -43,6 +48,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaSentinelConfigEntry) -
     await coordinator.async_setup()
 
     entry.runtime_data = coordinator
+    hass.data[SENTINEL_GITHUB_PROVIDER_KEY] = HaSentinelGitHubProvider(coordinator)
     show_sidebar = bool({**entry.data, **entry.options}.get("sidebar_panel", True))
     entry.async_on_unload(
         await async_setup_frontend(hass, show_in_sidebar=show_sidebar)
@@ -64,6 +70,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaSentinelConfigEntry) 
     """Unload HA Sentinel config entry and detach log handler."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     coordinator: HaSentinelCoordinator | None = getattr(entry, "runtime_data", None)
+    provider = hass.data.get(SENTINEL_GITHUB_PROVIDER_KEY)
+    if (
+        coordinator is not None
+        and provider is not None
+        and getattr(provider, "coordinator", None) is coordinator
+    ):
+        hass.data.pop(SENTINEL_GITHUB_PROVIDER_KEY, None)
     if coordinator is not None:
         await coordinator.async_shutdown()
     async_notify_backup_listeners(hass)

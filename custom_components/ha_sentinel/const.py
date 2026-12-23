@@ -205,6 +205,10 @@ MAX_SEEN_ADDON_LINES: Final = 400
 GITHUB_API_BASE: Final = "https://api.github.com"
 GITHUB_GRAPHQL_URL: Final = "https://api.github.com/graphql"
 GITHUB_WEB_BASE: Final = "https://github.com"
+CONF_SHARE_GITHUB_API: Final = "share_github_api"
+DEFAULT_SHARE_GITHUB_API: Final = True
+SENTINEL_GITHUB_PROVIDER_KEY: Final = f"{DOMAIN}_github_provider"
+GITHUB_PROXY_API_PATH: Final = "/api/ha_sentinel/github_proxy"
 
 SERVICE_SCAN_NOW: Final = "scan_now"
 SERVICE_TEST_REDACTION: Final = "test_redaction"
