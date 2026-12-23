@@ -17,8 +17,10 @@ from .const import (
     AUTH_DEVICE_FLOW,
     AUTH_OFFICIAL_GITHUB,
 )
+from .github_client_cache import GitHubTokenCache
 
 ALLOWED_BACKUP_AUTH_METHODS = frozenset({AUTH_DEVICE_FLOW, AUTH_OFFICIAL_GITHUB})
+_FALLBACK_TOKEN_CACHE = GitHubTokenCache()
 
 
 async def async_get_official_github_token(
@@ -53,6 +55,7 @@ async def async_get_backup_token(
     auth_source: str,
     private_repo: bool = False,
     require_write: bool = True,
+    token_cache: GitHubTokenCache | None = None,
 ) -> tuple[str, str]:
     """Resolve backup auth strictly via Device Flow or Official HA GitHub integration.
 
@@ -86,7 +89,11 @@ async def async_get_backup_token(
 
     token, actor = resolved
     if require_write:
-        info = await async_validate_pat(session, token)
+        cache = token_cache if token_cache is not None else _FALLBACK_TOKEN_CACHE
+        info = cache.get(token)
+        if info is None:
+            info = await async_validate_pat(session, token)
+            cache.set(token, info)
         scopes = {s.strip() for s in (info.get("scopes") or []) if s.strip()}
         if scopes:
             has_write = "repo" in scopes or (
