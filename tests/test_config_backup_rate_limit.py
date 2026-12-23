@@ -16,9 +16,9 @@ from custom_components.ha_sentinel.const import (
     CONF_BACKUP_AUTH_SOURCE,
     CONF_BACKUP_BRANCH,
     CONF_BACKUP_REPO,
-    PROFILE_CONFIG_BACKUP,
 )
 from custom_components.ha_sentinel.github_client_cache import GitHubRateLimitError
+from custom_components.ha_sentinel.profiles.config_backup import PROFILE_CONFIG_BACKUP
 from custom_components.ha_sentinel.redactor import PrivacyRedactor
 
 
