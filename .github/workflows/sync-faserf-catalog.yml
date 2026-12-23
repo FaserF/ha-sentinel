@@ -1,0 +1,71 @@
+name: Sync FaserF Fleet Catalog
+
+on:
+  repository_dispatch:
+    types: [fleet_sync]
+  schedule:
+    - cron: "30 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-faserf-catalog
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync FaserF HA Integrations into Catalog
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate Bot Token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+
+      - name: Checkout HA Sentinel
+        uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install PyYAML & jsonschema
+        run: pip install pyyaml jsonschema --quiet
+
+      - name: Run Fleet Catalog Sync
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          python3 script/sync_faserf_fleet.py
+          python3 script/generate_supported_docs.py --check
+
+      - name: Open or Update Catalog PR
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          if git diff --quiet; then
+            echo "Catalog is already in sync."
+            exit 0
+          fi
+          git config user.name "faserf-hermes-agent[bot]"
+          git config user.email "342667397+faserf-hermes-agent[bot]@users.noreply.github.com"
+          BRANCH="chore/sync-faserf-catalog"
+          git checkout -B "$BRANCH"
+          git add catalog/integrations.json catalog/analytics.json SUPPORTED_INTEGRATIONS.md custom_components/ha_sentinel/catalog_fallback/
+          git commit -m "chore(catalog): sync FaserF fleet integrations from repo-template"
+          git push origin "$BRANCH" --force-with-lease
+          gh label create "catalog:fleet-sync" --color "0E8A16" --description "Automated FaserF fleet catalog sync" 2>/dev/null || true
+          gh pr create \
+            --title "chore(catalog): sync FaserF fleet integrations" \
+            --body "Automated catalog synchronization from \`FaserF/repo-template/fleet.yml\`." \
+            --head "$BRANCH" \
+            --base main \
+            --label "catalog:fleet-sync" || true

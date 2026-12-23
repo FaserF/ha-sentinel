@@ -27,7 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      contains(github.event.pull_request.labels.*.name, 'catalog:analytics')
+      (contains(github.event.pull_request.labels.*.name, 'catalog:analytics') &&
+      !contains(github.event.pull_request.labels.*.name, 'catalog:fleet-sync'))
     steps:
       - name: Normalize Bot Private Key
         id: norm-key

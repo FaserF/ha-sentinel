@@ -41,6 +41,7 @@ keep_local_workflows:
 - catalog-intake.yml
 - catalog-validate.yml
 - pr-auto-rebase.yml
+- sync-faserf-catalog.yml
 deprecated: false
 pages:
   enabled: true

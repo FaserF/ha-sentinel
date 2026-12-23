@@ -44,10 +44,10 @@
         "diagnostic_reporting",
         "issue_notifications"
       ],
-      "status": "active",
-      "superseded_by": null,
+      "status": "superseded",
+      "superseded_by": "FaserF/ha-grocery-deals",
       "added_at": "2026-12-15T10:07:09.583864+00:00",
-      "updated_at": "2026-12-15T10:07:09.583864+00:00"
+      "updated_at": "2026-12-23T19:27:13.959692+00:00"
     },
     {
       "repository": "FaserF/ha-boulderwelt",
@@ -420,7 +420,7 @@
     {
       "repository": "FaserF/ha-phoenixbad",
       "domain": "phoenix_bad",
-      "name": "Phönix-Bad Ottobrunn",
+      "name": "Ph\u00f6nix-Bad Ottobrunn",
       "owner": "FaserF",
       "visibility": "public",
       "features": [
@@ -480,6 +480,22 @@
       "superseded_by": null,
       "added_at": "2026-12-23T03:00:53.597639+00:00",
       "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-smarthome-launcher",
+      "domain": "smarthome_launcher",
+      "name": "Smart Home Launcher",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T19:27:13.959692+00:00",
+      "updated_at": "2026-12-23T19:27:13.959692+00:00"
     },
     {
       "repository": "FaserF/ha-speedport",
