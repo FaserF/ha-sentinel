@@ -183,8 +183,8 @@ jobs:
 
             core.setFailed("Catalog validation failed and was escalated to Hermes Agent.");
 
-      - name: Auto-Merge Green Non-Analytics Catalog PR
-        if: steps.check.outputs.passed == 'true' && steps.check.outputs.is_analytics != 'true'
+      - name: Auto-Merge Green Non-Analytics or Fleet-Sync Catalog PR
+        if: steps.check.outputs.passed == 'true' && (steps.check.outputs.is_analytics != 'true' || contains(github.event.pull_request.labels.*.name, 'catalog:fleet-sync'))
         env:
           GH_TOKEN: ${{ steps.bot-token.outputs.token }}
         run: |
@@ -196,7 +196,7 @@ jobs:
           gh pr merge "$PR_NUM" --squash --delete-branch
 
       - name: Hold Analytics Catalog PR for Cross-Repo Merge Gate
-        if: steps.check.outputs.passed == 'true' && steps.check.outputs.is_analytics == 'true'
+        if: steps.check.outputs.passed == 'true' && steps.check.outputs.is_analytics == 'true' && !contains(github.event.pull_request.labels.*.name, 'catalog:fleet-sync')
         env:
           GH_TOKEN: ${{ steps.bot-token.outputs.token }}
         run: |

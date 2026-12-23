@@ -454,7 +454,7 @@
     {
       "repository": "FaserF/ha-phoenixbad",
       "domain": "phoenix_bad",
-      "name": "Phönix-Bad Ottobrunn",
+      "name": "Ph\u00f6nix-Bad Ottobrunn",
       "owner": "FaserF",
       "visibility": "public",
       "default_metrics": [
@@ -519,9 +519,9 @@
       "custom_metrics_supported": true,
       "discovery_pr_url": "https://github.com/FaserF/ha-sentinel/pull/248",
       "discussion_number": null,
-      "status": "active",
+      "status": "superseded",
       "added_at": "2026-12-15T12:05:46.749549+00:00",
-      "updated_at": "2026-12-15T12:05:46.749549+00:00"
+      "updated_at": "2026-12-23T19:27:13.959692+00:00"
     },
     {
       "repository": "FaserF/ha-shielddns",
@@ -540,6 +540,24 @@
       "status": "active",
       "added_at": "2026-12-23T03:00:53.597639+00:00",
       "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-smarthome-launcher",
+      "domain": "smarthome_launcher",
+      "name": "Smart Home Launcher",
+      "owner": "FaserF",
+      "visibility": "public",
+      "default_metrics": [
+        "main_entities_count",
+        "analytics_opt_in",
+        "auto_issue_opt_in"
+      ],
+      "custom_metrics_supported": true,
+      "discovery_pr_url": null,
+      "discussion_number": null,
+      "status": "active",
+      "added_at": "2026-12-23T19:27:13.959692+00:00",
+      "updated_at": "2026-12-23T19:27:13.959692+00:00"
     },
     {
       "repository": "FaserF/ha-speedport",
