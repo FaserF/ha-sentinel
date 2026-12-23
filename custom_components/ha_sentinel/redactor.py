@@ -34,13 +34,14 @@ from .models import RedactionResult, TargetInfo
 from .redactor_rules import (
     HIGH_ENTROPY_CANDIDATE_RE,
     LEAK_CHECK_PATTERNS,
-    NON_SENSITIVE_KEYS,
     PLACEHOLDER_TOKENS,
     PUBLIC_GITHUB_REPO_URL_RE,
     SAFE_HARVEST_STOPWORDS,
     SCRUBBER_RULES,
-    SENSITIVE_KEY_KEYWORDS,
 )
+from .redactor_rules import is_ignored_public_host as _is_ignored_public_host
+from .redactor_rules import is_non_sensitive_key as _is_non_sensitive_key
+from .redactor_rules import is_sensitive_key as _is_sensitive_key
 
 
 def _shannon_entropy(value: str) -> float:
@@ -52,34 +53,14 @@ def _shannon_entropy(value: str) -> float:
     return -sum((c / length) * math.log2(c / length) for c in counts.values())
 
 
-def _is_non_sensitive_key(key: str) -> bool:
-    """Return True if dict key holds public metadata such as owner/repo/domain."""
-    lowered = key.lower()
-    if lowered in NON_SENSITIVE_KEYS:
-        return True
-    return lowered.endswith(
-        ("_repo", "_repository", "_repo_url", "_repository_url", "_owner")
-    )
-
-
-def _is_sensitive_key(key: str) -> bool:
-    """Return True if dict key name suggests sensitive configuration data."""
-    if _is_non_sensitive_key(key):
-        return False
-    lowered = key.lower()
-    return any(word in lowered for word in SENSITIVE_KEY_KEYWORDS)
-
-
 def _is_public_github_url(val: str) -> bool:
     """Return True if value is a credential-free public GitHub URL."""
     if "://" not in val:
         return False
-    after_scheme = val.split("://", 1)[1]
-    authority = after_scheme.split("/", 1)[0]
+    authority = val.split("://", 1)[1].split("/", 1)[0]
     if "@" in authority:
         return False
-    host = authority.split(":", 1)[0].lower()
-    return host in ("github.com", "www.github.com")
+    return authority.split(":", 1)[0].lower() in ("github.com", "www.github.com")
 
 
 def _walk_sensitive_values(
@@ -90,46 +71,49 @@ def _walk_sensitive_values(
     if isinstance(obj, dict):
         for k, v in obj.items():
             k_str = str(k)
-            if not from_secrets and _is_non_sensitive_key(k_str):
-                child_force = False
-            else:
-                child_force = force_all or _is_sensitive_key(k_str)
+            child_force = (
+                False
+                if (not from_secrets and _is_non_sensitive_key(k_str))
+                else (force_all or _is_sensitive_key(k_str))
+            )
             found.update(
                 _walk_sensitive_values(
-                    v,
-                    key_hint=k_str,
-                    force_all=child_force,
-                    from_secrets=from_secrets,
+                    v, key_hint=k_str, force_all=child_force, from_secrets=from_secrets
                 )
             )
     elif isinstance(obj, list):
         for item in obj:
             found.update(
                 _walk_sensitive_values(
-                    item,
-                    key_hint=key_hint,
-                    force_all=force_all,
-                    from_secrets=from_secrets,
+                    item, key_hint=key_hint, force_all=force_all, from_secrets=from_secrets
                 )
             )
     elif isinstance(obj, str) and force_all:
         val = obj.strip()
-        if not from_secrets and _is_public_github_url(val):
+        if not from_secrets and (
+            _is_public_github_url(val) or _is_ignored_public_host(val)
+        ):
             return found
-        if len(val) >= 6 and val.lower() not in SAFE_HARVEST_STOPWORDS:
+        if "://" in val:
+            authority = val.split("://", 1)[1].split("/", 1)[0]
+            host = authority.split("@")[-1].split(":")[0]
+            if not from_secrets and "@" not in authority and _is_ignored_public_host(host):
+                return found
+            if len(val) >= 6 and val.lower() not in SAFE_HARVEST_STOPWORDS:
+                found.add(val)
+            if (
+                len(host) >= 6
+                and host.lower() not in SAFE_HARVEST_STOPWORDS
+                and (from_secrets or not _is_ignored_public_host(host))
+            ):
+                found.add(host)
+        elif len(val) >= 6 and val.lower() not in SAFE_HARVEST_STOPWORDS:
             if not re.fullmatch(r"\d{1,5}", val):
                 found.add(val)
-            # Harvest email local-part + prefix and private URL hosts
             if "@" in val:
                 local = val.split("@", 1)[0].strip()
                 if len(local) >= 4:
                     found.add(f"{local}@")
-            if "://" in val:
-                host = (
-                    val.split("://", 1)[1].split("/", 1)[0].split("@")[-1].split(":")[0]
-                )
-                if len(host) >= 6 and host.lower() not in SAFE_HARVEST_STOPWORDS:
-                    found.add(host)
     return found
 
 

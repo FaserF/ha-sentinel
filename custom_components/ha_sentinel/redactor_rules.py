@@ -325,3 +325,64 @@ NON_SENSITIVE_KEYS: frozenset[str] = frozenset(
         "maintainer",
     }
 )
+
+IGNORED_PUBLIC_HOSTS: frozenset[str] = frozenset(
+    {
+        "127.0.0.1",
+        "localhost",
+        "0.0.0.0",
+        "::1",
+        "googleapis.com",
+        "github.com",
+        "githubusercontent.com",
+        "home-assistant.io",
+        "nabu.casa",
+    }
+)
+IGNORED_PUBLIC_SUFFIXES: tuple[str, ...] = (
+    ".googleapis.com",
+    ".github.com",
+    ".githubusercontent.com",
+    ".home-assistant.io",
+    ".nabu.casa",
+)
+
+
+def is_ignored_public_host(host: str) -> bool:
+    """Return True for loopback or well-known public API hosts."""
+    h = host.strip().lower()
+    return h in IGNORED_PUBLIC_HOSTS or h.endswith(IGNORED_PUBLIC_SUFFIXES)
+
+
+def is_non_sensitive_key(key: str) -> bool:
+    """Return True if dict key holds public metadata such as owner/repo/domain."""
+    lowered = key.lower()
+    if lowered in NON_SENSITIVE_KEYS:
+        return True
+    return lowered.endswith(
+        ("_repo", "_repository", "_repo_url", "_repository_url", "_owner")
+    )
+
+
+def is_sensitive_key(key: str) -> bool:
+    """Return True if dict key matches a sensitive keyword on token boundaries."""
+    if is_non_sensitive_key(key):
+        return False
+    tokens = re.findall(
+        r"[a-z0-9]+", re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", key).lower()
+    )
+    if not tokens:
+        return False
+    token_set = set(tokens)
+    for kw in SENSITIVE_KEY_KEYWORDS:
+        if "_" in kw:
+            parts = kw.split("_")
+            plen = len(parts)
+            if "".join(parts) in token_set or any(
+                tokens[i : i + plen] == parts for i in range(len(tokens) - plen + 1)
+            ):
+                return True
+        elif kw in token_set:
+            return True
+    return False
+

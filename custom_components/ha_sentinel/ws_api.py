@@ -12,10 +12,15 @@ from homeassistant.util.hass_dict import HassKey
 from .const import (
     CONF_DRY_RUN,
     CONF_MIN_SEVERITY,
+    CONF_OWNER_FILTER_MODE,
     CONF_REQUIRE_APPROVAL,
     CONF_SECURITY_SCAN_ENABLED,
     CONF_STRICT_ENTROPY_GUARD,
     DOMAIN,
+    OWNER_FILTER_CUSTOM,
+    OWNER_FILTER_MANUAL,
+    OWNER_FILTER_OFFICIAL_AND_SELF,
+    OWNER_FILTER_SELF,
 )
 from .ecosystem import build_ecosystem_pairs
 from .manual_reporter import (
@@ -292,9 +297,23 @@ async def ws_update_options(
         CONF_STRICT_ENTROPY_GUARD,
         CONF_SECURITY_SCAN_ENABLED,
         CONF_MIN_SEVERITY,
+        CONF_OWNER_FILTER_MODE,
         "sidebar_panel",
     }
+    valid_owner_modes = {
+        OWNER_FILTER_OFFICIAL_AND_SELF,
+        OWNER_FILTER_SELF,
+        OWNER_FILTER_CUSTOM,
+        OWNER_FILTER_MANUAL,
+    }
     updates = {k: v for k, v in msg["options"].items() if k in allowed}
+    if CONF_OWNER_FILTER_MODE in updates and updates[CONF_OWNER_FILTER_MODE] not in valid_owner_modes:
+        connection.send_error(
+            msg["id"],
+            "invalid_owner_filter_mode",
+            f"Unsupported owner_filter_mode: {updates[CONF_OWNER_FILTER_MODE]!r}",
+        )
+        return
     hass.config_entries.async_update_entry(entry, options={**entry.options, **updates})
     connection.send_result(msg["id"], {"ok": True, "updated": list(updates)})
 
