@@ -1,0 +1,134 @@
+"""Extracted methods (part 2) for HaSentinelCoordinator."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+from .auth import GitHubAuthError, GitHubReauthRequiredError
+from .const import (
+    CONF_PROFILES,
+    CONF_SUBENTRY_TARGET_KEY,
+    LOGGER,
+    SUBENTRY_TYPE_REPOSITORY,
+)
+from .event_pipeline import (
+    is_deterministic_deprecation_warning,
+)
+from .instance_id import async_get_sentinel_instance_id
+from .models import PendingDraft, ReporterStats
+from .profiles import DEFAULT_PROFILES, PROFILE_REGISTRY
+from .repairs import (
+    async_sync_draft_alerts,
+)
+
+_is_deterministic_deprecation_warning = is_deterministic_deprecation_warning
+
+
+class _HaSentinelCoordinatorPart2Mixin:
+    """Mixin part 2 for HaSentinelCoordinator."""
+
+    @property
+    def pending_drafts(self) -> dict[str, PendingDraft]:
+        """Expose pending drafts from persistent store."""
+        return self.store.pending_drafts
+
+    @property
+    def stats(self) -> ReporterStats:
+        """Expose operational metrics from persistent store."""
+        return self.store.stats
+
+    def get_recent_logs(self, target_key: str) -> list[str]:
+        """Return recent formatted log lines buffered for a target."""
+        return self._log_handler.get_recent_logs(target_key)
+
+    @property
+    def active_profiles(self) -> list[str]:
+        """Return active operational profile IDs."""
+        return [
+            p.profile_id
+            for p in PROFILE_REGISTRY.resolve_profiles(
+                self.config.get(CONF_PROFILES) or DEFAULT_PROFILES
+            )
+        ]
+
+    def _collect_subentry_configs(self) -> dict[str, dict[str, Any]]:
+        """Build mapping of target_key/repo -> per-repo ConfigSubentry data."""
+        mapped: dict[str, dict[str, Any]] = {}
+        subentries = getattr(self.entry, "subentries", None)
+        if not isinstance(subentries, dict):
+            return mapped
+        for sub in subentries.values():
+            if getattr(sub, "subentry_type", "") != SUBENTRY_TYPE_REPOSITORY:
+                continue
+            data = dict(getattr(sub, "data", {}) or {})
+            tkey = str(data.get(CONF_SUBENTRY_TARGET_KEY) or "").strip()
+            repo = str(data.get("repo") or "").strip().lower()
+            if tkey:
+                mapped[tkey] = data
+            if repo:
+                mapped[repo] = data
+        return mapped
+
+    async def _async_sync_draft_alerts(self) -> None:
+        """Reconcile active Repair/notification alerts with persisted drafts."""
+        await async_sync_draft_alerts(self.hass, self.pending_drafts, self.config)
+
+    async def async_setup(self) -> None:
+        """Load persisted state, resolve instance ID, validate auth, and start capture."""
+        await self.store.async_load()
+        self.config_backup.load_persisted_state()
+        self.instance_id = await async_get_sentinel_instance_id(self.hass)
+        await self._async_sync_draft_alerts()
+
+        pending_opt_in = self.config.get("pending_discovery_opt_in")
+        if isinstance(pending_opt_in, dict) and pending_opt_in.get("target_key"):
+            self.store.record_opt_in_decision(
+                str(pending_opt_in["target_key"]),
+                auto_reporting=bool(pending_opt_in.get("auto_reporting", False)),
+                diagnostic_reporting=bool(
+                    pending_opt_in.get("diagnostic_reporting", True)
+                ),
+                analytics_enabled=bool(pending_opt_in.get("analytics_enabled", False)),
+            )
+
+        try:
+            await self.auth.async_initialize()
+        except GitHubReauthRequiredError as err:
+            raise ConfigEntryAuthFailed(
+                "GitHub authentication expired or was revoked"
+            ) from err
+        except GitHubAuthError as err:
+            LOGGER.warning("GitHub initialization warning: %s", err)
+
+        await self.catalog.async_refresh()
+        await self.async_refresh_discovery()
+        await self.redactor.async_refresh_secrets(self.hass)
+
+        logging.getLogger().addHandler(self._log_handler)
+        self._handler_attached = True
+        self._unsub_dispatcher = async_dispatcher_connect(
+            self.hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._handle_config_entry_changed
+        )
+        await self._async_startup_backfill()
+
+    async def async_shutdown(self) -> None:
+        """Detach log handler, cancel pending tasks, and persist state."""
+        if self._handler_attached:
+            logging.getLogger().removeHandler(self._log_handler)
+            self._handler_attached = False
+        if self._unsub_dispatcher is not None:
+            self._unsub_dispatcher()
+            self._unsub_dispatcher = None
+        if self._drain_task is not None and not self._drain_task.done():
+            self._drain_task.cancel()
+        if (
+            self._discovery_refresh_task is not None
+            and not self._discovery_refresh_task.done()
+        ):
+            self._discovery_refresh_task.cancel()
+        await self.store.async_save()
