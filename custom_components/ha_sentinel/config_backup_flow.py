@@ -20,15 +20,18 @@ from .const import (
     AUTH_DEVICE_FLOW,
     AUTH_OFFICIAL_GITHUB,
     CONF_BACKUP_AUTH_SOURCE,
+    CONF_BACKUP_AUTO_PUSH,
     CONF_BACKUP_AUTO_RELOAD,
     CONF_BACKUP_BRANCH,
     CONF_BACKUP_EXCLUDE_PATTERNS,
     CONF_BACKUP_INCLUDE_PATTERNS,
     CONF_BACKUP_PRIVATE_REPO,
+    CONF_BACKUP_PULL_EXCLUDE_PATTERNS,
     CONF_BACKUP_PULL_MODE,
     CONF_BACKUP_REPO,
     CONF_BACKUP_SECRET_ACTION,
     CONF_BACKUP_USE_GITIGNORE,
+    DEFAULT_BACKUP_AUTO_PUSH,
     DEFAULT_BACKUP_AUTO_RELOAD,
     DEFAULT_BACKUP_BRANCH,
     DEFAULT_BACKUP_PULL_MODE,
@@ -41,8 +44,12 @@ def build_config_backup_schema(merged: dict[str, Any]) -> vol.Schema:
     """Build Voluptuous schema for Config Backup & Auto-Sync options."""
     inc_val = merged.get(CONF_BACKUP_INCLUDE_PATTERNS) or []
     exc_val = merged.get(CONF_BACKUP_EXCLUDE_PATTERNS) or []
+    pull_exc_val = merged.get(CONF_BACKUP_PULL_EXCLUDE_PATTERNS) or []
     inc_str = "\n".join(inc_val) if isinstance(inc_val, list) else str(inc_val)
     exc_str = "\n".join(exc_val) if isinstance(exc_val, list) else str(exc_val)
+    pull_exc_str = (
+        "\n".join(pull_exc_val) if isinstance(pull_exc_val, list) else str(pull_exc_val)
+    )
     return vol.Schema(
         {
             vol.Optional(
@@ -124,6 +131,12 @@ def build_config_backup_schema(merged: dict[str, Any]) -> vol.Schema:
                 )
             ),
             vol.Required(
+                CONF_BACKUP_AUTO_PUSH,
+                default=bool(
+                    merged.get(CONF_BACKUP_AUTO_PUSH, DEFAULT_BACKUP_AUTO_PUSH)
+                ),
+            ): bool,
+            vol.Required(
                 CONF_BACKUP_AUTO_RELOAD,
                 default=bool(
                     merged.get(CONF_BACKUP_AUTO_RELOAD, DEFAULT_BACKUP_AUTO_RELOAD)
@@ -133,6 +146,11 @@ def build_config_backup_schema(merged: dict[str, Any]) -> vol.Schema:
                 TextSelectorConfig(type=TextSelectorType.TEXT, multiline=True)
             ),
             vol.Optional(CONF_BACKUP_EXCLUDE_PATTERNS, default=exc_str): TextSelector(
+                TextSelectorConfig(type=TextSelectorType.TEXT, multiline=True)
+            ),
+            vol.Optional(
+                CONF_BACKUP_PULL_EXCLUDE_PATTERNS, default=pull_exc_str
+            ): TextSelector(
                 TextSelectorConfig(type=TextSelectorType.TEXT, multiline=True)
             ),
         }
@@ -159,6 +177,9 @@ def apply_config_backup_options(
     )
     updated[CONF_BACKUP_SECRET_ACTION] = str(user_input[CONF_BACKUP_SECRET_ACTION])
     updated[CONF_BACKUP_PULL_MODE] = str(user_input[CONF_BACKUP_PULL_MODE])
+    updated[CONF_BACKUP_AUTO_PUSH] = bool(
+        user_input.get(CONF_BACKUP_AUTO_PUSH, DEFAULT_BACKUP_AUTO_PUSH)
+    )
     updated[CONF_BACKUP_AUTO_RELOAD] = bool(
         user_input.get(CONF_BACKUP_AUTO_RELOAD, DEFAULT_BACKUP_AUTO_RELOAD)
     )
@@ -167,5 +188,8 @@ def apply_config_backup_options(
     )
     updated[CONF_BACKUP_EXCLUDE_PATTERNS] = split_fn(
         user_input.get(CONF_BACKUP_EXCLUDE_PATTERNS)
+    )
+    updated[CONF_BACKUP_PULL_EXCLUDE_PATTERNS] = split_fn(
+        user_input.get(CONF_BACKUP_PULL_EXCLUDE_PATTERNS)
     )
     return updated

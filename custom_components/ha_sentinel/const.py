@@ -226,10 +226,13 @@ CONF_BACKUP_INCLUDE_PATTERNS: Final = "backup_include_patterns"
 CONF_BACKUP_EXCLUDE_PATTERNS: Final = "backup_exclude_patterns"
 CONF_BACKUP_SECRET_ACTION: Final = "backup_secret_action"
 CONF_BACKUP_PULL_MODE: Final = "backup_pull_mode"
+CONF_BACKUP_AUTO_PUSH: Final = "backup_auto_push"
 CONF_BACKUP_AUTO_RELOAD: Final = "backup_auto_reload"
+CONF_BACKUP_PULL_EXCLUDE_PATTERNS: Final = "backup_pull_exclude_patterns"
 
 DEFAULT_BACKUP_BRANCH: Final = "main"
 DEFAULT_BACKUP_USE_GITIGNORE: Final = True
 DEFAULT_BACKUP_SECRET_ACTION: Final = "block"
 DEFAULT_BACKUP_PULL_MODE: Final = "approval"
+DEFAULT_BACKUP_AUTO_PUSH: Final = False
 DEFAULT_BACKUP_AUTO_RELOAD: Final = True

@@ -65,6 +65,7 @@ DEFAULT_ALLOW_PATTERNS: tuple[str, ...] = (
     "automation/**",
     "device_tracker/**",
     "notify/**",
+    "scripts/**",
     "themes/**",
     "dummy_files/**",
     "secrets.fake.yaml",
@@ -72,6 +73,21 @@ DEFAULT_ALLOW_PATTERNS: tuple[str, ...] = (
     "README.MD",
     ".gitignore",
     ".github/**",
+)
+
+DEFAULT_PULL_EXCLUDE_PATTERNS: tuple[str, ...] = (
+    ".github/**",
+    ".pages.yml",
+    ".gitattributes",
+    ".markdownlint-cli2.jsonc",
+    "README.md",
+    "README.MD",
+    "AGENTS.md",
+    "LICENSE",
+    "SECURITY.md",
+    "HA_Antigravity_Protocol.md",
+    "secrets.fake.yaml",
+    "dummy_files/**",
 )
 
 MAX_CONFIG_FILE_BYTES = 2 * 1024 * 1024  # 2 MiB per config file
@@ -136,15 +152,21 @@ def is_hard_denied(rel_path: str) -> bool:
     return False
 
 
-def is_safe_pull_path(rel_path: str) -> bool:
-    """Return True only when remote path is safe to write into HA config_dir."""
+def is_safe_pull_path(
+    rel_path: str,
+    *,
+    exclude_patterns: tuple[str, ...] | list[str] = DEFAULT_PULL_EXCLUDE_PATTERNS,
+) -> bool:
+    """Return True only when remote path is safe runtime config for HA config_dir."""
     norm = rel_path.replace("\\", "/")
     if not norm or norm.startswith("/") or ":" in norm.split("/", 1)[0]:
         return False
     parts = PurePosixPath(norm).parts
     if any(p in ("", ".", "..") for p in parts):
         return False
-    return not is_hard_denied(norm)
+    if is_hard_denied(norm):
+        return False
+    return not any(_matches_pattern(norm, pat) for pat in exclude_patterns)
 
 
 def _parse_gitignore(gitignore_path: Path) -> list[tuple[bool, str]]:

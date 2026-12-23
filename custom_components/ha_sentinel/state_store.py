@@ -74,6 +74,7 @@ class ReporterStateStore:
         self.learned_rules: dict[str, LearnedRule] = {}
         self.classification_counts: dict[str, int] = {}
         self.local_hints: list[dict[str, str]] = []
+        self.config_backup_state: dict[str, Any] = {}
         self.dirty = False
 
     def record_classification(
@@ -443,6 +444,8 @@ class ReporterStateStore:
             for h in (data.get("local_hints") or [])
             if isinstance(h, dict)
         ][-20:]
+        raw_cb = data.get("config_backup_state")
+        self.config_backup_state = dict(raw_cb) if isinstance(raw_cb, dict) else {}
         for r_key, r_raw in (data.get("learned_rules") or {}).items():
             try:
                 self.learned_rules[str(r_key)] = LearnedRule.from_dict(r_raw)
@@ -501,6 +504,7 @@ class ReporterStateStore:
             "analytics_last_sent": self.analytics_last_sent,
             "classification_counts": self.classification_counts,
             "local_hints": self.local_hints[-20:],
+            "config_backup_state": self.config_backup_state,
             "learned_rules": {k: v.to_dict() for k, v in self.learned_rules.items()},
             "tracked_issues": {k: v.to_dict() for k, v in self.tracked_issues.items()},
             "retry_queue": {k: v.to_dict() for k, v in self.retry_queue.items()},

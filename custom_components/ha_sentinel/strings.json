@@ -195,9 +195,11 @@
           "backup_use_gitignore": "Respect /config/.gitignore allowlist/denylist",
           "backup_secret_action": "Action when secret is detected",
           "backup_pull_mode": "Remote config pull mode",
+          "backup_auto_push": "Auto-push local UI edits to GitHub (bidirectional; remote wins on conflict)",
           "backup_auto_reload": "Auto-reload safe YAML domains after pull",
           "backup_include_patterns": "Extra include patterns (one per line)",
-          "backup_exclude_patterns": "Extra exclude patterns (one per line)"
+          "backup_exclude_patterns": "Extra exclude patterns (one per line)",
+          "backup_pull_exclude_patterns": "Extra pull exclude patterns (one per line)"
         }
       },
       "profiles": {

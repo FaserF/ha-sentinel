@@ -169,6 +169,7 @@ class HaSentinelCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_setup(self) -> None:
         """Load persisted state, resolve instance ID, validate auth, and start capture."""
         await self.store.async_load()
+        self.config_backup.load_persisted_state()
         self.instance_id = await async_get_sentinel_instance_id(self.hass)
         await self._async_sync_draft_alerts()
 
@@ -515,7 +516,7 @@ class HaSentinelCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self.github.async_refresh_rate_limit()
 
         if self.config_backup.is_enabled:
-            await self.config_backup.async_check_remote_updates()
+            await self.config_backup.async_sync_bidirectional()
 
         self.stats.api_circuit_open = self.github.is_circuit_open
         self.stats.retry_queue_size = len(self.store.retry_queue)

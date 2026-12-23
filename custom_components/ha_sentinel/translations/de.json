@@ -195,9 +195,11 @@
           "backup_use_gitignore": "/config/.gitignore Allowlist/Denylist beachten",
           "backup_secret_action": "Aktion bei erkanntem Secret",
           "backup_pull_mode": "Remote-Config-Pull-Modus",
+          "backup_auto_push": "Lokale UI-Änderungen automatisch zu GitHub pushen (bidirektional; Remote gewinnt bei Konflikt)",
           "backup_auto_reload": "Sichere YAML-Domains nach Pull automatisch neu laden",
           "backup_include_patterns": "Zusätzliche Include-Muster (eins pro Zeile)",
-          "backup_exclude_patterns": "Zusätzliche Exclude-Muster (eins pro Zeile)"
+          "backup_exclude_patterns": "Zusätzliche Exclude-Muster (eins pro Zeile)",
+          "backup_pull_exclude_patterns": "Zusätzliche Pull-Exclude-Muster (eins pro Zeile)"
         }
       },
       "profiles": {

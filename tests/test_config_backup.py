@@ -30,7 +30,9 @@ from custom_components.ha_sentinel.const import (
     AUTH_OFFICIAL_GITHUB,
     AUTH_PAT,
     CONF_BACKUP_AUTH_SOURCE,
+    CONF_BACKUP_AUTO_PUSH,
     CONF_BACKUP_BRANCH,
+    CONF_BACKUP_PULL_MODE,
     CONF_BACKUP_REPO,
 )
 from custom_components.ha_sentinel.profiles import PROFILE_REGISTRY
@@ -66,6 +68,15 @@ def test_hard_denied_and_safe_pull_path() -> None:
     assert not is_hard_denied("configuration.yaml")
     assert is_safe_pull_path("configuration.yaml")
     assert is_safe_pull_path("sensor/sensor.yaml")
+    assert is_safe_pull_path("scripts/check_tahoma_exec.py")
+    for repo_meta in (
+        ".github/workflows/ci.yml",
+        "README.md",
+        "AGENTS.md",
+        "secrets.fake.yaml",
+        "dummy_files/custom_components_dummy.yaml",
+    ):
+        assert not is_safe_pull_path(repo_meta), repo_meta
 
 
 def test_collect_sanitized_config_respects_gitignore_and_denylist(
@@ -334,3 +345,85 @@ async def test_backup_agent_ignores_stream_and_rejects_delete() -> None:
 
     with pytest.raises(BackupAgentError):
         await agent.async_delete_backup("b1")
+
+
+@pytest.mark.asyncio
+async def test_bidirectional_sync_remote_wins_and_auto_push_and_state_persist(
+    tmp_path: Path,
+) -> None:
+    hass = MagicMock()
+    hass.config.config_dir = str(tmp_path)
+    hass.services.has_service.side_effect = lambda d, s: (
+        s == "reload"
+        and d
+        in {
+            "automation",
+            "template",
+            "input_boolean",
+        }
+    )
+    hass.services.async_call = AsyncMock()
+
+    async def _exec(fn, *args):
+        return fn(*args)
+
+    hass.async_add_executor_job = AsyncMock(side_effect=_exec)
+    store = SimpleNamespace(
+        config_backup_state={"last_synced_sha": "old_sha"}, dirty=False
+    )
+    coord = SimpleNamespace(
+        active_profiles=[PROFILE_CONFIG_BACKUP],
+        config={
+            CONF_BACKUP_REPO: "FaserF/homeassistant",
+            CONF_BACKUP_BRANCH: "main",
+            CONF_BACKUP_AUTH_SOURCE: AUTH_DEVICE_FLOW,
+            CONF_BACKUP_PULL_MODE: "auto",
+            CONF_BACKUP_AUTO_PUSH: True,
+        },
+        auth=SimpleNamespace(accounts={}),
+        redactor=PrivacyRedactor({}),
+        store=store,
+    )
+    mgr = ConfigBackupManager(hass, coord)
+    mgr.load_persisted_state()
+    assert mgr.last_synced_sha == "old_sha"
+
+    with (
+        patch(
+            "custom_components.ha_sentinel.config_backup_manager.async_get_backup_token",
+            new=AsyncMock(return_value=("tok", "device_flow:FaserF")),
+        ),
+        patch(
+            "custom_components.ha_sentinel.config_backup_manager.async_get_clientsession",
+            return_value=MagicMock(),
+        ),
+        patch.object(
+            mgr,
+            "_api_json",
+            new=AsyncMock(return_value=(200, {"sha": "new_remote_sha"}, "etag1")),
+        ),
+        patch.object(
+            mgr,
+            "_async_fetch_commit_files",
+            new=AsyncMock(
+                return_value={
+                    "automations.yaml": b"[]\n",
+                    "configuration.yaml": b"homeassistant:\n",
+                }
+            ),
+        ),
+        patch(
+            "custom_components.ha_sentinel.config_backup_manager.async_check_ha_config_file",
+            new=AsyncMock(return_value=None),
+        ),
+        patch.object(mgr, "async_backup_config", new=AsyncMock()) as mock_push,
+    ):
+        status = await mgr.async_sync_bidirectional()
+
+    assert status == "synced"
+    assert mgr.last_synced_sha == "new_remote_sha"
+    assert store.config_backup_state["last_synced_sha"] == "new_remote_sha"
+    assert store.dirty is True
+    mock_push.assert_awaited_once_with(reason="auto_sync")
+    reloaded = {call.args[0] for call in hass.services.async_call.call_args_list}
+    assert {"automation", "template", "input_boolean"}.issubset(reloaded)
