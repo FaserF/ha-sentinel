@@ -103,6 +103,8 @@ SAFE_HARVEST_STOPWORDS: frozenset[str] = frozenset(
         "input_select",
         "input_text",
         "input_datetime",
+        "www.googleapis.com",
+        "googleapis.com",
     }
 )
 
