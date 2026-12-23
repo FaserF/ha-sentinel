@@ -482,7 +482,7 @@ def apply_target_policies(
     return result
 
 
-from .discovery_rename import async_resolve_renamed_repos
+from .discovery_rename import async_resolve_renamed_repos  # noqa: E402
 
 __all__ = [  # noqa: E402
     "apply_target_policies",
