@@ -492,7 +492,9 @@ async def test_rate_limit_sets_cooldown_and_skips_network(tmp_path: Path) -> Non
     ):
         assert await mgr.async_check_remote_updates() == "rate_limited"
         assert mgr.rate_limit_reset_at is not None
-        assert store.config_backup_state["rate_limit_reset_at"] == mgr.rate_limit_reset_at
+        assert (
+            store.config_backup_state["rate_limit_reset_at"] == mgr.rate_limit_reset_at
+        )
         # Second poll skips network completely while cooldown is active
         assert await mgr.async_check_remote_updates() == "rate_limited"
         assert mock_api.await_count == 1

@@ -172,7 +172,9 @@ class GitHubHttpClient:
                 raw_scopes = str(resp.headers.get("X-OAuth-Scopes") or "")
                 scopes = [s.strip() for s in raw_scopes.split(",") if s.strip()]
                 info = {
-                    "login": str(data.get("login") or "") if isinstance(data, dict) else "",
+                    "login": str(data.get("login") or "")
+                    if isinstance(data, dict)
+                    else "",
                     "scopes": scopes,
                 }
                 self._token_cache.set(token, info)
@@ -217,7 +219,9 @@ class GitHubHttpClient:
             if cached.is_not_found and allow_404:
                 if (now - cached.fetched_at).total_seconds() < DEFAULT_NEGATIVE_404_TTL:
                     return (None, None) if return_headers else None
-            elif cache_ttl > 0 and (now - cached.fetched_at).total_seconds() < cache_ttl:
+            elif (
+                cache_ttl > 0 and (now - cached.fetched_at).total_seconds() < cache_ttl
+            ):
                 return (cached.data, cached.etag) if return_headers else cached.data
 
         effective_etag = if_none_match or (

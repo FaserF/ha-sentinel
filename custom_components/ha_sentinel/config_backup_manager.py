@@ -342,7 +342,9 @@ class ConfigBackupManager:
             ir.async_delete_issue(self.hass, DOMAIN, "config_backup_auth_failed")
             if status == 304:
                 self.last_error = None
-                self.sync_status = "synced" if self.last_synced_sha else self.sync_status
+                self.sync_status = (
+                    "synced" if self.last_synced_sha else self.sync_status
+                )
                 return self.sync_status
             remote_sha = str(data["sha"])
             if not self.last_synced_sha or remote_sha == self.last_synced_sha:

@@ -128,9 +128,7 @@ class ETagEntry:
 
 def hash_token(token: str | None) -> str:
     """Return a short SHA-256 fingerprint for safe cache keying (never stores raw token)."""
-    return (
-        hashlib.sha256(token.encode("utf-8")).hexdigest()[:16] if token else "anon"
-    )
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()[:16] if token else "anon"
 
 
 def redact_token(text: str, token: str | None) -> str:
@@ -204,7 +202,10 @@ def is_rate_limit_response(
     lower_body = body_text.lower()
     if any(marker in lower_body for marker in _RATE_LIMIT_TEXT_MARKERS):
         return True, ("secondary" in lower_body or "abuse" in lower_body)
-    if resource == "search" and _safe_int(lower_headers.get("x-ratelimit-remaining")) == 0:
+    if (
+        resource == "search"
+        and _safe_int(lower_headers.get("x-ratelimit-remaining")) == 0
+    ):
         return True, False
     return False, False
 
