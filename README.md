@@ -44,6 +44,7 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 - **Type:** `ha-integration`
 - **Repository:** `https://github.com/FaserF/ha-sentinel`
 - **HA Domain:** `ha_sentinel` (`cloud_polling`)
+- **Detected CLI Flags:** 20 option(s)
 
 ## 📋 Prerequisites
 
@@ -62,8 +63,8 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 | :--- | :--- | :--- | :--- |
 | `auth_method` | `config:user` | `string/auto` | Primary Authentication Method |
 | `auto_reporting` | `config:discovery_opt_in` | `string/auto` | Enable automated error & warning reporting to GitHub |
-| `diagnostic_reporting` | `config:discovery_opt_in, options:general, options:edit_target` | `string/auto` | Include redacted diagnostic metadata |
-| `analytics_enabled` | `config:discovery_opt_in, options:edit_target` | `string/auto` | Enable anonymous opt-in analytics reporting |
+| `diagnostic_reporting` | `config:discovery_opt_in, config:bulk_opt_in, options:general, options:edit_target` | `string/auto` | Include redacted diagnostic metadata |
+| `analytics_enabled` | `config:discovery_opt_in, config:bulk_opt_in, options:edit_target` | `string/auto` | Enable anonymous opt-in analytics reporting |
 | `untested_repo_confirmed` | `config:discovery_opt_in, options:edit_target` | `string/auto` | I understand HA Sentinel has NOT been tested with this repository, uncontrolled edge cases may cause issue spamming, and integration-specific structures may prevent reliable masking/redaction. |
 | `github_token` | `config:auth_pat, config:reauth_confirm, options:accounts, options:auth` | `string/auto` | GitHub Token |
 | `app_id` | `config:auth_github_app` | `string/auto` | GitHub App ID |
@@ -82,6 +83,7 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 | `draft_notify_service` | `config:scope, options:general` | `string/auto` | Optional Push Notify Service (e.g. notify.mobile_app_phone) |
 | `custom_redactions` | `config:scope, options:redaction` | `string/auto` | Extra Private Domains / Words to Redact (comma-separated) |
 | `privacy_accepted` | `config:privacy` | `string/auto` | I understand and accept this data processing |
+| `enabled_targets` | `config:bulk_opt_in` | `string/auto` | Monitored Integrations |
 | `backup_repo` | `options:config_backup` | `option` | Target GitHub Repository (owner/repo) |
 | `backup_branch` | `options:config_backup` | `option` | Target Branch |
 | `backup_auth_source` | `options:config_backup` | `option` | Backup Authentication Source |
@@ -99,7 +101,6 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 | `security_scan_interval_hours` | `options:analytics_security` | `option` | Security scan interval (hours) |
 | `notify_issue_created` | `options:general, options:edit_target` | `option` | Notify on autonomous issue creation (opt-out) |
 | `notify_issue_resolved` | `options:general, options:edit_target` | `option` | Notify when reported issues are resolved (default) |
-| `min_occurrences_error` | `options:general` | `option` | Minimum ERROR occurrences before reporting |
 
 ## 🔌 Services & Endpoints
 
