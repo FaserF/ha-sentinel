@@ -2,6 +2,38 @@
   "schema_version": "1.0",
   "items": [
     {
+      "repository": "FaserF/ha-aegisbot",
+      "domain": "aegisbot",
+      "name": "AegisBot",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-agy-headless",
+      "domain": "agy_headless",
+      "name": "Antigravity Headless",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
       "repository": "FaserF/ha-aldi",
       "domain": "aldi",
       "name": "ALDI/Hofer Weekly Offers",
@@ -18,6 +50,310 @@
       "updated_at": "2026-12-15T10:07:09.583864+00:00"
     },
     {
+      "repository": "FaserF/ha-boulderwelt",
+      "domain": "boulderwelt",
+      "name": "Boulderwelt",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-chefkoch",
+      "domain": "chefkoch_ha",
+      "name": "Chefkoch",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-cloudflare",
+      "domain": "cloudflare",
+      "name": "Cloudflare Advanced",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-crunchyroll",
+      "domain": "crunchyroll",
+      "name": "Crunchyroll",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-db_infoscreen",
+      "domain": "db_infoscreen",
+      "name": "db-infoscreen",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-dieliga",
+      "domain": "dieliga",
+      "name": "die Liga",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-drillisch",
+      "domain": "drillisch",
+      "name": "Drillisch Servicewelt",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-eversports",
+      "domain": "eversports",
+      "name": "Eversports Court Availability",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-finance-hub",
+      "domain": "finance_hub",
+      "name": "Finance & Banking Hub",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-foodsharing",
+      "domain": "foodsharing",
+      "name": "Foodsharing",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-gamesfree",
+      "domain": "gamesfree",
+      "name": "GamesFree",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-googlehome",
+      "domain": "google_home",
+      "name": "Google Home",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-grocery-deals",
+      "domain": "grocery_hub",
+      "name": "Grocery Hub",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-headscale",
+      "domain": "headscale",
+      "name": "Headscale",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-hermes-agent",
+      "domain": "hermes_agent",
+      "name": "Hermes Agent",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-kadermanager",
+      "domain": "kadermanager",
+      "name": "Kadermanager",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-keyforsteam",
+      "domain": "keyforsteam",
+      "name": "KeyforSteam (AllKeyShop)",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-mcphub",
+      "domain": "mcphub",
+      "name": "MCPHub Gateway",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-omniroute",
+      "domain": "omniroute",
+      "name": "OmniRoute",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
       "repository": "FaserF/ha-openwrt",
       "domain": "openwrt",
       "name": "OpenWrt",
@@ -32,6 +368,118 @@
       "superseded_by": null,
       "added_at": "2026-12-15T09:33:51.891882+00:00",
       "updated_at": "2026-12-15T10:48:39.335610+00:00"
+    },
+    {
+      "repository": "FaserF/ha-oraclecloud",
+      "domain": "oraclecloud",
+      "name": "Oracle Cloud Infrastructure",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-paseo",
+      "domain": "paseo",
+      "name": "Paseo",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-pepper",
+      "domain": "pepper",
+      "name": "Pepper",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-phoenixbad",
+      "domain": "phoenix_bad",
+      "name": "Phönix-Bad Ottobrunn",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-rclone-backup",
+      "domain": "rclone_backup",
+      "name": "Rclone Backup",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-revera",
+      "domain": "revera",
+      "name": "Revera Media Hub",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-shielddns",
+      "domain": "shielddns",
+      "name": "ShieldDNS",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
     },
     {
       "repository": "FaserF/ha-speedport",
@@ -96,6 +544,54 @@
       "superseded_by": null,
       "added_at": "2026-12-15T12:05:51.319272+00:00",
       "updated_at": "2026-12-15T12:05:51.319272+00:00"
+    },
+    {
+      "repository": "FaserF/ha-whatsapp",
+      "domain": "whatsapp",
+      "name": "WhatsApp Integration",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-wurstserver",
+      "domain": "wurstserver",
+      "name": "Wurstserver",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-zorneding",
+      "domain": "zorneding",
+      "name": "Gemeinde Zorneding",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-23T03:00:53.597639+00:00",
+      "updated_at": "2026-12-23T03:00:53.597639+00:00"
     }
   ]
 }

@@ -58,6 +58,15 @@ class CatalogLoader:
             return []
         return _extract_items(raw)
 
+    def load_local_fallbacks(self) -> None:
+        """Populate catalog cache synchronously from bundled local JSON fallbacks."""
+        now = datetime.now(UTC)
+        for filename in _CATALOG_FILES:
+            entry = self._cache.setdefault(filename, _CachedCatalog())
+            if not entry.items:
+                entry.items = self._load_local_fallback(filename)
+                entry.fetched_at = now
+
     async def async_refresh(self, *, force: bool = False) -> None:
         """Refresh all catalog files from GitHub with ETag conditional requests."""
         for filename in _CATALOG_FILES:

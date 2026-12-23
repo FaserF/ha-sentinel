@@ -23,6 +23,7 @@ from .manual_reporter import (
     async_get_target_forms,
     async_submit_manual_issue,
 )
+from .ws_issues import async_register_issue_ws
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -60,6 +61,7 @@ def async_setup_ws_api(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_issue_forms)
     websocket_api.async_register_command(hass, ws_preview_manual_issue)
     websocket_api.async_register_command(hass, ws_submit_manual_issue)
+    async_register_issue_ws(hass)
     hass.data[DATA_WS_REGISTERED] = True
 
 
@@ -141,6 +143,7 @@ async def ws_snapshot(
                 key=lambda item: (str(item["name"]).lower(), str(item["repo"]).lower()),
             ),
             "learned_rules": [r.to_dict() for r in coord.learning.rules.values()],
+            "tracked_issues": [t.to_dict() for t in coord.store.tracked_issues.values()],
             "options": {
                 "dry_run": bool(opts.get(CONF_DRY_RUN, False)),
                 "require_approval": bool(opts.get(CONF_REQUIRE_APPROVAL, False)),

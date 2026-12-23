@@ -30,6 +30,8 @@ export class HaSentinelReportTab extends LitElement {
   @state() private _error = "";
   @state() private _preview?: ManualIssuePreview;
   @state() private _submitted?: ManualIssueSubmitResult;
+  @state() private _liveMatches: Array<{ number: number; title: string; html_url: string; state: string }> = [];
+  private _searchTimer?: number;
 
   static styles = css`
     :host { display: block; }
@@ -320,7 +322,36 @@ export class HaSentinelReportTab extends LitElement {
               <div class="field">
                 <label>Issue Title<span class="req">*</span></label>
                 <input type="text" placeholder="Concise summary of the issue" .value=${this._title}
-                  @input=${(e: Event) => (this._title = (e.target as HTMLInputElement).value)} />
+                  @input=${(e: Event) => {
+                    const next = (e.target as HTMLInputElement).value;
+                    this._title = next;
+                    if (this._searchTimer) window.clearTimeout(this._searchTimer);
+                    if (next.trim().length < 3 || !this._selectedKey || !this.hass) {
+                      this._liveMatches = [];
+                      return;
+                    }
+                    this._searchTimer = window.setTimeout(async () => {
+                      try {
+                        const res = await this.hass!.callWS<{ issues: Array<{ number: number; title: string; html_url: string; state: string }> }>({
+                          type: "ha_sentinel/search_similar_issues",
+                          target_key: this._selectedKey,
+                          query: next.trim(),
+                        });
+                        this._liveMatches = res.issues ?? [];
+                      } catch {
+                        this._liveMatches = [];
+                      }
+                    }, 350);
+                  }} />
+                ${this._liveMatches.length
+                  ? html`<div class="banner warn" style="margin-top:8px">
+                      <strong>Similar open issues found:</strong>
+                      ${this._liveMatches.map((m) => html`<div><a href=${m.html_url} target="_blank" rel="noopener">#${m.number}: ${m.title}</a></div>`)}
+                      <button type="button" style="margin-top:6px" @click=${() => this.dispatchEvent(new CustomEvent("open-issue-tracker", { detail: { targetKey: this._selectedKey, query: this._title.trim() }, bubbles: true, composed: true }))}>
+                        Open in Triage & Issues (+1)
+                      </button>
+                    </div>`
+                  : ""}
               </div>
 
               ${this._activeForm

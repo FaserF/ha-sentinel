@@ -82,6 +82,15 @@
         "data": {
           "privacy_accepted": "Ich habe die Datenverarbeitung verstanden und akzeptiere sie"
         }
+      },
+      "bulk_opt_in": {
+        "title": "Installierte Integrationen zur Überwachung wählen",
+        "description": "HA Sentinel hat **{count}** installierte FaserF- bzw. offiziell unterstützte Integration(en) erkannt. Ausgewählte Ziele werden mit geschwärzter Fehlermeldung überwacht. Anonyme Nutzungszähler bleiben standardmäßig deaktiviert.\n\n- [Datenschutz & Schwärzung]({privacy_url})\n- [Unterstützte Integrationen]({supported_url})",
+        "data": {
+          "enabled_targets": "Überwachte Integrationen",
+          "diagnostic_reporting": "Geschwärzte Diagnose-Metadaten anhängen",
+          "analytics_enabled": "Optionale anonyme Nutzungszähler aktivieren"
+        }
       }
     },
     "progress": {

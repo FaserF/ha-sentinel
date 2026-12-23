@@ -88,6 +88,8 @@ class _HaSentinelConfigFlowPart2Mixin:
             ),
         }
 
+        raw_issues_opt = discovery_info.get("user_opted_in_issues")
+        raw_analytics_opt = discovery_info.get("user_opted_in_analytics")
         if not existing_entries:
             await self.async_set_unique_id(DOMAIN)
             self._abort_if_unique_id_configured()
@@ -101,6 +103,22 @@ class _HaSentinelConfigFlowPart2Mixin:
                 and coord.store.has_opt_in_decision(target_key)
             ):
                 return self.async_abort(reason="already_decided")
+            if (
+                isinstance(raw_issues_opt, bool)
+                and coord is not None
+                and target_key
+                and (is_official or not raw_issues_opt)
+            ):
+                await coord.async_apply_opt_in_decision(
+                    target_key,
+                    auto_reporting=raw_issues_opt,
+                    diagnostic_reporting=raw_issues_opt,
+                    analytics_enabled=bool(raw_analytics_opt)
+                    if isinstance(raw_analytics_opt, bool)
+                    else False,
+                    untested_confirmed=is_official,
+                )
+                return self.async_abort(reason="opt_in_saved")
 
         self.context["title_placeholders"] = {"name": name}
         return await self.async_step_discovery_opt_in()

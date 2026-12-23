@@ -140,6 +140,8 @@ class TargetInfo:
     notify_issue_resolved: bool = False
     analytics_supported: bool = False
     analytics_enabled: bool = False
+    entry_issues_opt_in: bool | None = None
+    entry_analytics_opt_in: bool | None = None
     account_id: str | None = None
     requirements: list[str] = field(default_factory=list)
 

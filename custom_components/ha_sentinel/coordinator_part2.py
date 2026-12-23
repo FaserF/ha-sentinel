@@ -96,6 +96,21 @@ class _HaSentinelCoordinatorPart2Mixin:
                 analytics_enabled=bool(pending_opt_in.get("analytics_enabled", False)),
             )
 
+        bulk_decisions = self.config.get("bulk_opt_in_decisions")
+        if isinstance(bulk_decisions, dict):
+            for tkey, dec in bulk_decisions.items():
+                if isinstance(dec, dict) and not self.store.has_opt_in_decision(
+                    str(tkey)
+                ):
+                    self.store.record_opt_in_decision(
+                        str(tkey),
+                        auto_reporting=bool(dec.get("auto_reporting", False)),
+                        diagnostic_reporting=bool(
+                            dec.get("diagnostic_reporting", True)
+                        ),
+                        analytics_enabled=bool(dec.get("analytics_enabled", False)),
+                    )
+
         try:
             await self.auth.async_initialize()
         except GitHubReauthRequiredError as err:

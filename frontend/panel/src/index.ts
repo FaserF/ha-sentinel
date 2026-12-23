@@ -16,9 +16,7 @@ import {
   haPanelShellStyles,
   haUiPrimitiveStyles,
   haUiTokens,
-  isFlowDirty,
   loadIntegrationOptionsFlow,
-  navigateToHaPath,
   renderAboutView,
   renderConfigView,
   renderEmptyState,
@@ -30,12 +28,31 @@ import {
   renderStatusPill,
   renderToast,
   submitIntegrationOptionsFlow,
-  syncPanelUrl,
 } from "@faserf/ha-ui";
 import type { HassLike, LearnedRule, PendingDraft, SecurityFinding, SentinelSnapshot } from "../../shared/types";
 import "./report-issue-tab";
+import "./triage-issues-tab";
 
 type TabId = "triage" | "report" | "ecosystem" | "security" | "rules" | "system";
+
+const isFlowDirty = (a?: Record<string, unknown>, b?: Record<string, unknown>): boolean =>
+  JSON.stringify(a ?? {}) !== JSON.stringify(b ?? {});
+
+const navigateToHaPath = (path: string): void => {
+  if (typeof window === "undefined") return;
+  window.history.pushState(null, "", path);
+  window.dispatchEvent(new CustomEvent("location-changed", { bubbles: true, composed: true }));
+};
+
+const syncPanelUrl = (params: Record<string, string | undefined>): void => {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  for (const [k, v] of Object.entries(params)) {
+    if (v) url.searchParams.set(k, v);
+    else url.searchParams.delete(k);
+  }
+  window.history.replaceState(null, "", url.toString());
+};
 
 @customElement("ha-sentinel-panel")
 export class HaSentinelPanel extends LitElement {
@@ -308,7 +325,7 @@ export class HaSentinelPanel extends LitElement {
     const filteredFindings = findings.filter((f) => !q || `${f.title} ${f.domain} ${f.integration_name}`.toLowerCase().includes(q));
 
     const navItems: HaNavItem<"triage" | "report" | "ecosystem" | "security" | "rules">[] = [
-      { id: "triage", label: "Triage", badge: drafts.length || undefined, icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5v-3h3.56c.69 1.19 1.97 2 3.45 2s2.75-.81 3.45-2H19v3z"/></svg>` },
+      { id: "triage", label: "Triage & Issues", badge: drafts.length || undefined, icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5v-3h3.56c.69 1.19 1.97 2 3.45 2s2.75-.81 3.45-2H19v3z"/></svg>` },
       { id: "report", label: "Report", icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 14h-2v-2h2v2zm0-4h-2V7h2v5z"/></svg>` },
       { id: "ecosystem", label: "Ecosystem", icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>` },
       { id: "security", label: "Security", badge: findings.length || undefined, icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>` },
@@ -349,15 +366,33 @@ export class HaSentinelPanel extends LitElement {
                     </div>
                   `
                 : nothing}
-              ${this._tab === "triage" || this._tab === "security"
+              ${this._tab === "security"
                 ? renderSearchFilterBar({ query: this._query, placeholder: "Filter by repo, domain, or title...", onQueryChange: (v) => (this._query = v) })
                 : nothing}
               ${this._tab === "triage"
-                ? filteredDrafts.length
-                  ? filteredDrafts.map((d) => this._renderDraft(d))
-                  : renderEmptyState({ title: "No Pending Drafts", subtitle: "Everything looks clean." })
+                ? html`<ha-sentinel-triage-issues-tab
+                    .hass=${this.hass}
+                    .drafts=${drafts}
+                    .trackedIssues=${this._snap.tracked_issues ?? []}
+                    .targets=${this._snap.targets ?? []}
+                    .dryRun=${Boolean(this._snap.options?.dry_run)}
+                    @sentinel-action=${(e: CustomEvent<{ msg: Record<string, unknown>; okText: string }>) => this._action(e.detail.msg, e.detail.okText)}
+                    @sentinel-refresh=${() => this._load()}
+                  ></ha-sentinel-triage-issues-tab>`
                 : this._tab === "report"
-                  ? html`<ha-sentinel-report-tab .hass=${this.hass} .targets=${this._snap.targets ?? []} .dryRun=${Boolean(this._snap.options?.dry_run)} @issue-submitted=${() => this._load()}></ha-sentinel-report-tab>`
+                  ? html`<ha-sentinel-report-tab
+                      .hass=${this.hass}
+                      .targets=${this._snap.targets ?? []}
+                      .dryRun=${Boolean(this._snap.options?.dry_run)}
+                      @issue-submitted=${() => this._load()}
+                      @open-issue-tracker=${(e: CustomEvent<{ targetKey: string; query: string }>) => {
+                        this._tab = "triage";
+                        queueMicrotask(() => {
+                          const tab = this.shadowRoot?.querySelector("ha-sentinel-triage-issues-tab") as any;
+                          tab?.openIssueForTarget?.(e.detail.targetKey, e.detail.query);
+                        });
+                      }}
+                    ></ha-sentinel-report-tab>`
                   : this._tab === "ecosystem"
                     ? this._renderEcosystemTab()
                     : this._tab === "security"

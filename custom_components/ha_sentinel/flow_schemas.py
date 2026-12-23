@@ -62,6 +62,7 @@ from .const import (
     DEFAULT_NOTIFY_ISSUE_CREATED,
     DEFAULT_NOTIFY_ISSUE_RESOLVED,
     DEFAULT_OCCURRENCE_WINDOW_MINUTES,
+    DEFAULT_OWNER_FILTER_MODE,
     DEFAULT_REQUIRE_APPROVAL,
     DEFAULT_SECURITY_SCAN_ENABLED,
     DEFAULT_SECURITY_SCAN_INTERVAL_HOURS,
@@ -73,6 +74,7 @@ from .const import (
     MODE_DRY_RUN,
     OWNER_FILTER_CUSTOM,
     OWNER_FILTER_MANUAL,
+    OWNER_FILTER_OFFICIAL_AND_SELF,
     OWNER_FILTER_SELF,
     SEVERITY_CRITICAL,
     SEVERITY_ERROR,
@@ -109,10 +111,14 @@ def build_general_schema(cfg: dict[str, Any]) -> vol.Schema:
         {
             vol.Required(
                 CONF_OWNER_FILTER_MODE,
-                default=cfg.get(CONF_OWNER_FILTER_MODE, OWNER_FILTER_SELF),
+                default=cfg.get(CONF_OWNER_FILTER_MODE, DEFAULT_OWNER_FILTER_MODE),
             ): SelectSelector(
                 SelectSelectorConfig(
                     options=[
+                        SelectOptionDict(
+                            value=OWNER_FILTER_OFFICIAL_AND_SELF,
+                            label="FaserF & officially supported + my repos",
+                        ),
                         SelectOptionDict(
                             value=OWNER_FILTER_SELF,
                             label="Only authenticated owner",
@@ -418,10 +424,14 @@ def build_scope_schema(owner: str) -> vol.Schema:
                 )
             ),
             vol.Required(
-                CONF_OWNER_FILTER_MODE, default=OWNER_FILTER_SELF
+                CONF_OWNER_FILTER_MODE, default=DEFAULT_OWNER_FILTER_MODE
             ): SelectSelector(
                 SelectSelectorConfig(
                     options=[
+                        SelectOptionDict(
+                            value=OWNER_FILTER_OFFICIAL_AND_SELF,
+                            label=f"FaserF & supported + my repos ({owner})",
+                        ),
                         SelectOptionDict(
                             value=OWNER_FILTER_SELF, label=f"Only my repos ({owner})"
                         ),

@@ -7,16 +7,47 @@ Every integration and Supervisor add-on listed below is validated by HA Sentinel
 > [!NOTE]
 > **100% Automatic `FaserF/*` Support:** Any installed Home Assistant custom integration whose `manifest.json` points to `github.com/FaserF/*` is automatically treated as officially supported—even brand-new repositories before they appear in this catalog.
 
-## Custom Integrations (6)
+## Custom Integrations (37)
 
 | Repository | Domain | Visibility | Features | Status |
 |---|---|---|---|---|
+| [FaserF/ha-aegisbot](https://github.com/FaserF/ha-aegisbot) | `aegisbot` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-agy-headless](https://github.com/FaserF/ha-agy-headless) | `agy_headless` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-aldi](https://github.com/FaserF/ha-aldi) | `aldi` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-boulderwelt](https://github.com/FaserF/ha-boulderwelt) | `boulderwelt` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-chefkoch](https://github.com/FaserF/ha-chefkoch) | `chefkoch_ha` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-cloudflare](https://github.com/FaserF/ha-cloudflare) | `cloudflare` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-crunchyroll](https://github.com/FaserF/ha-crunchyroll) | `crunchyroll` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-db_infoscreen](https://github.com/FaserF/ha-db_infoscreen) | `db_infoscreen` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-dieliga](https://github.com/FaserF/ha-dieliga) | `dieliga` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-drillisch](https://github.com/FaserF/ha-drillisch) | `drillisch` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-eversports](https://github.com/FaserF/ha-eversports) | `eversports` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-finance-hub](https://github.com/FaserF/ha-finance-hub) | `finance_hub` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-foodsharing](https://github.com/FaserF/ha-foodsharing) | `foodsharing` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-gamesfree](https://github.com/FaserF/ha-gamesfree) | `gamesfree` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-googlehome](https://github.com/FaserF/ha-googlehome) | `google_home` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-grocery-deals](https://github.com/FaserF/ha-grocery-deals) | `grocery_hub` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-headscale](https://github.com/FaserF/ha-headscale) | `headscale` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-hermes-agent](https://github.com/FaserF/ha-hermes-agent) | `hermes_agent` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-kadermanager](https://github.com/FaserF/ha-kadermanager) | `kadermanager` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-keyforsteam](https://github.com/FaserF/ha-keyforsteam) | `keyforsteam` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-mcphub](https://github.com/FaserF/ha-mcphub) | `mcphub` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-omniroute](https://github.com/FaserF/ha-omniroute) | `omniroute` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-openwrt](https://github.com/FaserF/ha-openwrt) | `openwrt` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-oraclecloud](https://github.com/FaserF/ha-oraclecloud) | `oraclecloud` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-paseo](https://github.com/FaserF/ha-paseo) | `paseo` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-pepper](https://github.com/FaserF/ha-pepper) | `pepper` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-phoenixbad](https://github.com/FaserF/ha-phoenixbad) | `phoenix_bad` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-rclone-backup](https://github.com/FaserF/ha-rclone-backup) | `rclone_backup` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-revera](https://github.com/FaserF/ha-revera) | `revera` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-shielddns](https://github.com/FaserF/ha-shielddns) | `shielddns` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-speedport](https://github.com/FaserF/ha-speedport) | `speedport` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-tado_aa](https://github.com/FaserF/ha-tado_aa) | `tado_aa` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-tasmota-update](https://github.com/FaserF/ha-tasmota-update) | `tasmota_fwupdate` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-webserver](https://github.com/FaserF/ha-webserver) | `webserver_app` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-whatsapp](https://github.com/FaserF/ha-whatsapp) | `whatsapp` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-wurstserver](https://github.com/FaserF/ha-wurstserver) | `wurstserver` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-zorneding](https://github.com/FaserF/ha-zorneding) | `zorneding` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 
 ## Supervisor Add-ons (1)
 
@@ -24,9 +55,44 @@ Every integration and Supervisor add-on listed below is validated by HA Sentinel
 |---|---|---|---|---|
 | [FaserF/hassio-addons](https://github.com/FaserF/hassio-addons) | `hassio_addons` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 
-## Anonymous Analytics Opt-In Integrations (2)
+## Anonymous Analytics Opt-In Integrations (37)
 
 | Repository | Domain | Default Metrics | Custom Metrics | Status |
 |---|---|---|---|---|
+| [FaserF/ha-aegisbot](https://github.com/FaserF/ha-aegisbot) | `aegisbot` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-agy-headless](https://github.com/FaserF/ha-agy-headless) | `agy_headless` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-boulderwelt](https://github.com/FaserF/ha-boulderwelt) | `boulderwelt` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-chefkoch](https://github.com/FaserF/ha-chefkoch) | `chefkoch_ha` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-cloudflare](https://github.com/FaserF/ha-cloudflare) | `cloudflare` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-crunchyroll](https://github.com/FaserF/ha-crunchyroll) | `crunchyroll` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-db_infoscreen](https://github.com/FaserF/ha-db_infoscreen) | `db_infoscreen` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-dieliga](https://github.com/FaserF/ha-dieliga) | `dieliga` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-drillisch](https://github.com/FaserF/ha-drillisch) | `drillisch` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-eversports](https://github.com/FaserF/ha-eversports) | `eversports` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-finance-hub](https://github.com/FaserF/ha-finance-hub) | `finance_hub` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-foodsharing](https://github.com/FaserF/ha-foodsharing) | `foodsharing` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-gamesfree](https://github.com/FaserF/ha-gamesfree) | `gamesfree` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-googlehome](https://github.com/FaserF/ha-googlehome) | `google_home` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-grocery-deals](https://github.com/FaserF/ha-grocery-deals) | `grocery_hub` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-headscale](https://github.com/FaserF/ha-headscale) | `headscale` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-hermes-agent](https://github.com/FaserF/ha-hermes-agent) | `hermes_agent` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-kadermanager](https://github.com/FaserF/ha-kadermanager) | `kadermanager` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-keyforsteam](https://github.com/FaserF/ha-keyforsteam) | `keyforsteam` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-mcphub](https://github.com/FaserF/ha-mcphub) | `mcphub` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-omniroute](https://github.com/FaserF/ha-omniroute) | `omniroute` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
 | [FaserF/ha-openwrt](https://github.com/FaserF/ha-openwrt) | `openwrt` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-oraclecloud](https://github.com/FaserF/ha-oraclecloud) | `oraclecloud` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-paseo](https://github.com/FaserF/ha-paseo) | `paseo` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-pepper](https://github.com/FaserF/ha-pepper) | `pepper` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-phoenixbad](https://github.com/FaserF/ha-phoenixbad) | `phoenix_bad` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-rclone-backup](https://github.com/FaserF/ha-rclone-backup) | `rclone_backup` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-revera](https://github.com/FaserF/ha-revera) | `revera` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-rewe](https://github.com/FaserF/ha-rewe) | `rewe` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-shielddns](https://github.com/FaserF/ha-shielddns) | `shielddns` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-speedport](https://github.com/FaserF/ha-speedport) | `speedport` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-tado_aa](https://github.com/FaserF/ha-tado_aa) | `tado_aa` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-tasmota-update](https://github.com/FaserF/ha-tasmota-update) | `tasmota_fwupdate` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
 | [FaserF/ha-webserver](https://github.com/FaserF/ha-webserver) | `webserver_app` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-whatsapp](https://github.com/FaserF/ha-whatsapp) | `whatsapp` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-wurstserver](https://github.com/FaserF/ha-wurstserver) | `wurstserver` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-zorneding](https://github.com/FaserF/ha-zorneding) | `zorneding` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |

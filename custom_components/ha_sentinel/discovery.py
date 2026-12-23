@@ -30,6 +30,7 @@ from .const import (
     DEFAULT_MIN_SEVERITY,
     DEFAULT_NOTIFY_ISSUE_CREATED,
     DEFAULT_NOTIFY_ISSUE_RESOLVED,
+    DEFAULT_OWNER_FILTER_MODE,
     DEFAULT_REQUIRE_APPROVAL,
     LOGGER,
     MODE_APPROVAL,
@@ -37,6 +38,7 @@ from .const import (
     MODE_DRY_RUN,
     OFFICIAL_OWNER,
     OWNER_FILTER_MANUAL,
+    OWNER_FILTER_OFFICIAL_AND_SELF,
     OWNER_FILTER_SELF,
     TARGET_ADDON,
     TARGET_INTEGRATION,
@@ -134,6 +136,18 @@ async def async_discover_integrations(hass: HomeAssistant) -> list[TargetInfo]:
         repo = parsed[1] if parsed else None
         repo_url = f"https://github.com/{owner}/{repo}" if owner and repo else None
         faserf = is_faserf_owner(owner)
+        entry_issues_opt_in: bool | None = None
+        entry_analytics_opt_in: bool | None = None
+        try:
+            for ce in hass.config_entries.async_entries(domain):
+                opts = getattr(ce, "options", None) or {}
+                if isinstance(opts.get("sentinel_issues_opt_in"), bool):
+                    entry_issues_opt_in = opts["sentinel_issues_opt_in"]
+                if isinstance(opts.get("sentinel_analytics_opt_in"), bool):
+                    entry_analytics_opt_in = opts["sentinel_analytics_opt_in"]
+        except (AttributeError, LookupError, TypeError):
+            entry_issues_opt_in = None
+            entry_analytics_opt_in = None
 
         targets.append(
             TargetInfo(
@@ -149,6 +163,8 @@ async def async_discover_integrations(hass: HomeAssistant) -> list[TargetInfo]:
                 channel=parse_addon_channel(None, version),
                 is_faserf=faserf,
                 is_official=faserf,
+                entry_issues_opt_in=entry_issues_opt_in,
+                entry_analytics_opt_in=entry_analytics_opt_in,
                 requirements=requirements,
             )
         )
@@ -284,10 +300,12 @@ def apply_target_policies(
     active_profiles = config.get(CONF_PROFILES) or list(DEFAULT_PROFILES)
     effective_cfg = PROFILE_REGISTRY.merge_default_options(active_profiles, config)
 
-    filter_mode = str(effective_cfg.get(CONF_OWNER_FILTER_MODE, OWNER_FILTER_SELF))
+    filter_mode = str(
+        effective_cfg.get(CONF_OWNER_FILTER_MODE, DEFAULT_OWNER_FILTER_MODE)
+    )
     allowlist = set(normalize_owner_list(effective_cfg.get(CONF_OWNER_ALLOWLIST)))
-    if filter_mode == OWNER_FILTER_SELF and authenticated_owner:
-        allowlist = {authenticated_owner.strip().lower()}
+    if filter_mode in (OWNER_FILTER_SELF, OWNER_FILTER_OFFICIAL_AND_SELF):
+        allowlist = {authenticated_owner.strip().lower()} if authenticated_owner else set()
     elif filter_mode == OWNER_FILTER_MANUAL:
         allowlist = set()
 
@@ -350,7 +368,11 @@ def apply_target_policies(
             target.analytics_supported = target.is_faserf
 
         owner_matched = bool(
-            target.repo_owner and target.repo_owner.lower() in allowlist
+            (target.repo_owner and target.repo_owner.lower() in allowlist)
+            or (
+                filter_mode == OWNER_FILTER_OFFICIAL_AND_SELF
+                and (target.is_faserf or target.is_official)
+            )
         )
         target.owner_matched = owner_matched
         target.untested_confirmed = bool(
@@ -361,13 +383,15 @@ def apply_target_policies(
             or owner_matched
         )
 
-        # Resolve enabled state: subentry > explicit override > opt-in decision > owner filter
+        # Resolve enabled state: subentry > explicit override > opt-in decision > entry.options > owner filter
         if sub is not None and "auto_reporting" in sub:
             target.enabled = bool(sub["auto_reporting"])
         elif override.enabled is not None:
             target.enabled = bool(override.enabled)
         elif decision is not None and "auto_reporting" in decision:
             target.enabled = bool(decision["auto_reporting"])
+        elif target.entry_issues_opt_in is not None:
+            target.enabled = bool(target.entry_issues_opt_in)
         elif filter_mode == OWNER_FILTER_MANUAL:
             target.enabled = False
         else:
@@ -439,7 +463,11 @@ def apply_target_policies(
                     else (
                         bool(decision["analytics_enabled"])
                         if decision and "analytics_enabled" in decision
-                        else (analytics_profile_active and target.enabled)
+                        else (
+                            bool(target.entry_analytics_opt_in)
+                            if target.entry_analytics_opt_in is not None
+                            else (analytics_profile_active and target.enabled)
+                        )
                     )
                 )
             )
@@ -454,54 +482,16 @@ def apply_target_policies(
     return result
 
 
-async def async_resolve_renamed_repos(
-    targets: dict[str, TargetInfo],
-    github_client: GitHubClient,
-    config: dict[str, Any],
-    authenticated_owner: str | None,
-) -> dict[str, tuple[str, str]]:
-    """Resolve GitHub 301-renamed/transferred repositories to their canonical owner/repo."""
-    filter_mode = str(config.get(CONF_OWNER_FILTER_MODE, OWNER_FILTER_SELF))
-    allowlist = set(normalize_owner_list(config.get(CONF_OWNER_ALLOWLIST)))
-    if filter_mode == OWNER_FILTER_SELF and authenticated_owner:
-        allowlist = {authenticated_owner.strip().lower()}
-    elif filter_mode == OWNER_FILTER_MANUAL:
-        allowlist = set()
-    raw_overrides = config.get(CONF_TARGET_OVERRIDES) or {}
+from .discovery_rename import async_resolve_renamed_repos
 
-    renamed: dict[str, tuple[str, str]] = {}
-    for target in targets.values():
-        if not target.repo_owner or not target.repo_name:
-            continue
-        old_full = f"{target.repo_owner}/{target.repo_name}"
-        info = await github_client.async_get_repo_info(
-            target.repo_owner, target.repo_name
-        )
-        if not isinstance(info, dict):
-            continue
-        canonical_full = str(info.get("full_name") or "").strip()
-        if not canonical_full or "/" not in canonical_full:
-            continue
-        if canonical_full.lower() != old_full.lower():
-            new_owner, new_repo = canonical_full.split("/", 1)
-            target.repo_owner = new_owner
-            target.repo_name = new_repo
-            target.repo_url = str(
-                info.get("html_url") or f"https://github.com/{new_owner}/{new_repo}"
-            )
-            target.is_faserf = is_faserf_owner(new_owner)
-            if target.is_faserf:
-                target.is_official = True
-            owner_matched = bool(new_owner.lower() in allowlist)
-            target.owner_matched = owner_matched
-            override = TargetOverride.from_dict(raw_overrides.get(target.target_key))
-            if override.enabled is None and filter_mode != OWNER_FILTER_MANUAL:
-                target.enabled = owner_matched
-            renamed[target.target_key] = (old_full, f"{new_owner}/{new_repo}")
-            LOGGER.info(
-                "Auto-updated renamed GitHub repository for %s: %s -> %s",
-                target.target_key,
-                old_full,
-                f"{new_owner}/{new_repo}",
-            )
-    return renamed
+__all__ = [
+    "apply_target_policies",
+    "async_discover_addons",
+    "async_discover_integrations",
+    "async_resolve_renamed_repos",
+    "is_faserf_owner",
+    "normalize_owner_list",
+    "parse_addon_channel",
+    "parse_github_repo",
+    "strip_addon_slug_prefix",
+]

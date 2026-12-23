@@ -55,7 +55,6 @@ from .const import (
     DEFAULT_OAUTH_CLIENT_ID,
     DEFAULT_REQUIRE_APPROVAL,
     DOMAIN,
-    INTEGRATION_NAME,
 )
 from .flow_schemas import build_scope_schema
 from .options_flow import split_csv_or_lines
@@ -367,11 +366,7 @@ class _HaSentinelConfigFlowPart1Mixin:
                     ),
                 }
             )
-            return await self.async_finish_with_privacy(
-                title=f"{INTEGRATION_NAME} ({owner})",
-                data=self._data,
-                options=self._options,
-            )
+            return await self.async_step_bulk_opt_in()
 
         return self.async_show_form(
             step_id="scope",

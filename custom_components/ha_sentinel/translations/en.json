@@ -82,6 +82,15 @@
         "data": {
           "privacy_accepted": "I understand and accept this data processing"
         }
+      },
+      "bulk_opt_in": {
+        "title": "Select Installed Integrations to Monitor",
+        "description": "HA Sentinel detected **{count}** installed FaserF / officially supported integration(s). Pre-selected targets will be monitored with redacted error reporting. Anonymous usage analytics stay disabled unless you opt in below.\n\n- [Privacy & Redaction]({privacy_url})\n- [Supported Integrations]({supported_url})",
+        "data": {
+          "enabled_targets": "Monitored Integrations",
+          "diagnostic_reporting": "Include redacted diagnostic metadata",
+          "analytics_enabled": "Enable optional anonymous usage counters"
+        }
       }
     },
     "progress": {

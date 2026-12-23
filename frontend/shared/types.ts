@@ -131,6 +131,56 @@ export interface ManualIssueSubmitResult {
   title: string;
 }
 
+export interface TrackedIssueSummary {
+  repo: string;
+  issue_number: number;
+  issue_url: string;
+  title: string;
+  target_key: string;
+  instance_id: string;
+  created_at: string;
+  resolved_notified: boolean;
+}
+
+export interface RepoIssueSummary {
+  target_key: string;
+  repo: string;
+  number: number;
+  title: string;
+  state: string;
+  html_url: string;
+  author: string;
+  created_at: string;
+  updated_at: string;
+  comments_count: number;
+  labels: Array<{ name: string; color: string }>;
+  is_tracked_by_instance: boolean;
+  tracked_at: string | null;
+  body_preview: string;
+}
+
+export interface RepoIssueDetail extends RepoIssueSummary {
+  body: string;
+  comments: Array<{
+    id: number;
+    author: string;
+    created_at: string;
+    body: string;
+    html_url: string;
+  }>;
+}
+
+export interface ReactionCommentResult {
+  ok: boolean;
+  preview_only: boolean;
+  dry_run: boolean;
+  body: string;
+  comment_url?: string;
+  replacements_count?: number;
+  leak_guard_passed: boolean;
+  leak_guard_reasons: string[];
+}
+
 export interface SentinelSnapshot {
   instance_id: string;
   profiles: string[];
@@ -151,6 +201,7 @@ export interface SentinelSnapshot {
   ecosystem_pairs?: EcosystemPair[];
   targets?: TargetSummary[];
   learned_rules?: LearnedRule[];
+  tracked_issues?: TrackedIssueSummary[];
   options: {
     dry_run: boolean;
     require_approval: boolean;

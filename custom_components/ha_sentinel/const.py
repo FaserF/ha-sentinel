@@ -72,9 +72,11 @@ CONF_SUBENTRY_ACCOUNT_ID: Final = "account_id"
 CONF_SUBENTRY_UNTESTED_CONFIRMED: Final = "untested_repo_confirmed"
 
 # Scope & Owner filtering
+OWNER_FILTER_OFFICIAL_AND_SELF: Final = "official_and_self"
 OWNER_FILTER_SELF: Final = "self"
 OWNER_FILTER_CUSTOM: Final = "custom"
 OWNER_FILTER_MANUAL: Final = "manual"
+DEFAULT_OWNER_FILTER_MODE: Final = OWNER_FILTER_OFFICIAL_AND_SELF
 
 CONF_OWNER_FILTER_MODE: Final = "owner_filter_mode"
 CONF_OWNER_ALLOWLIST: Final = "owner_allowlist"
