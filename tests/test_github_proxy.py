@@ -45,11 +45,13 @@ class _FakeResp:
 def _make_coordinator(
     *,
     share_enabled: bool = True,
-    token: str = "ghp_super_secret_token_value",
+    token: str = "test-token-value",
     resp: _FakeResp | None = None,
 ) -> tuple[SimpleNamespace, MagicMock]:
     session = MagicMock()
-    session.get = MagicMock(return_value=resp or _FakeResp(200, b'[{"tag_name":"v1.0.0"}]'))
+    session.get = MagicMock(
+        return_value=resp or _FakeResp(200, b'[{"tag_name":"v1.0.0"}]')
+    )
     accts = (
         {"primary": GitHubAccount("primary", AUTH_PAT, "tester", token=token)}
         if token
@@ -160,18 +162,16 @@ async def test_provider_forwards_etag_and_never_leaks_token() -> None:
     assert res.headers["X-RateLimit-Remaining"] == "4999"
     assert res.headers["X-Sentinel-Auth"] == "ha_sentinel"
     assert "Authorization" not in res.headers
-    assert b"ghp_super_secret_token_value" not in res.body
+    assert b"test-token-value" not in res.body
     _, kwargs = session.get.call_args
     assert kwargs["headers"]["If-None-Match"] == '"old-etag"'
-    assert kwargs["headers"]["Authorization"] == "Bearer ghp_super_secret_token_value"
+    assert kwargs["headers"]["Authorization"] == "Bearer test-token-value"
 
 
 @pytest.mark.asyncio
 async def test_provider_304_not_modified() -> None:
     """Proxy passes through 304 Not Modified without body."""
-    coord, _ = _make_coordinator(
-        resp=_FakeResp(304, b"", headers={"ETag": '"abc123"'})
-    )
+    coord, _ = _make_coordinator(resp=_FakeResp(304, b"", headers={"ETag": '"abc123"'}))
     provider = HaSentinelGitHubProvider(coord)  # type: ignore[arg-type]
     res = await provider.async_request(
         "/repos/FaserF/ha-sentinel/releases",
