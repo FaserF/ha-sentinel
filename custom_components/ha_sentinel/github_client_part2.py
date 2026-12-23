@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import aiohttp
 
@@ -29,6 +29,13 @@ from .github_types import (
 
 class _GitHubClientPart2Mixin:
     """Mixin part 2 for GitHubClient."""
+
+    if TYPE_CHECKING:
+        _auth: Any
+        _limits: Any
+        _release_cache: Any
+        _repo_cache: Any
+        _session: Any
 
     @property
     def rate_limit_remaining(self) -> int | None:

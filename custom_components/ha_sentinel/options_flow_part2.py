@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigFlowResult
 
@@ -46,6 +46,12 @@ from .profiles import DEFAULT_PROFILES
 
 class _HaSentinelOptionsFlowPart2Mixin:
     """Mixin part 2 for HaSentinelOptionsFlow."""
+
+    if TYPE_CHECKING:
+        async_create_entry: Any
+        async_show_form: Any
+        async_show_menu: Any
+        config_entry: Any
 
     def _merged(self) -> dict[str, Any]:
         return {**self.config_entry.data, **self.config_entry.options}

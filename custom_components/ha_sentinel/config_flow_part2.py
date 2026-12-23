@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant.config_entries import (
@@ -31,6 +31,17 @@ from .subentry_flow import RepositorySubentryFlow
 
 class _HaSentinelConfigFlowPart2Mixin:
     """Mixin part 2 for HaSentinelConfigFlow."""
+
+    if TYPE_CHECKING:
+        _abort_if_unique_id_configured: Any
+        _async_current_entries: Any
+        _discovery_info: Any
+        _options: Any
+        async_abort: Any
+        async_set_unique_id: Any
+        async_show_form: Any
+        async_step_user: Any
+        context: Any
 
     @staticmethod
     @callback

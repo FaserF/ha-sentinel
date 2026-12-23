@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.hassio import get_supervisor_client
 from homeassistant.core import callback
@@ -52,6 +52,32 @@ _is_deterministic_deprecation_warning = is_deterministic_deprecation_warning
 
 class _HaSentinelCoordinatorPart1Mixin:
     """Mixin part 1 for HaSentinelCoordinator."""
+
+    if TYPE_CHECKING:
+        _addon_startup_counts: Any
+        _collect_subentry_configs: Any
+        _discovery_refresh_task: Any
+        _drain_task: Any
+        _last_discovery_at: Any
+        _log_handler: Any
+        _process_lock: Any
+        analytics: Any
+        async_set_updated_data: Any
+        auth: Any
+        catalog: Any
+        config: Any
+        config_backup: Any
+        entry: Any
+        github: Any
+        hass: Any
+        instance_id: Any
+        learning: Any
+        pending_drafts: Any
+        redactor: Any
+        security_analyzer: Any
+        stats: Any
+        store: Any
+        targets: Any
 
     @callback
     def _handle_config_entry_changed(self, *_: Any) -> None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .auth import (
     GitHubAuthError,
@@ -26,6 +26,16 @@ from .github_types import (
 
 class _GitHubClientPart1Mixin:
     """Mixin part 1 for GitHubClient."""
+
+    if TYPE_CHECKING:
+        _async_read_json: Any
+        _auth: Any
+        _comments_cache: Any
+        _forms_cache: Any
+        _issues_cache: Any
+        _request_json: Any
+        _search_cache: Any
+        _template_cache: Any
 
     async def async_fetch_bug_templates(
         self, owner: str, repo: str

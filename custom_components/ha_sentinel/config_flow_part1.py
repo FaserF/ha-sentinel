@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant.config_entries import (
@@ -63,6 +63,25 @@ from .profiles import DEFAULT_PROFILES
 
 class _HaSentinelConfigFlowPart1Mixin:
     """Mixin part 1 for HaSentinelConfigFlow."""
+
+    if TYPE_CHECKING:
+        _abort_if_unique_id_configured: Any
+        _data: Any
+        _device_error: Any
+        _device_error_code: Any
+        _device_for_fallback: Any
+        _device_info: Any
+        _device_task: Any
+        _get_reauth_entry: Any
+        _options: Any
+        async_abort: Any
+        async_finish_with_privacy: Any
+        async_set_unique_id: Any
+        async_show_form: Any
+        async_show_progress: Any
+        async_show_progress_done: Any
+        async_update_reload_and_abort: Any
+        hass: Any
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
