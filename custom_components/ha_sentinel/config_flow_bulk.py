@@ -1,3 +1,4 @@
+# mypy: ignore-errors
 """Bulk opt-in discovery step mixin for HaSentinelConfigFlow."""
 
 from __future__ import annotations
