@@ -37,18 +37,3 @@ class HaSentinelConfigFlow(
         self._device_error_code: str = "device_flow_error"
         self._discovery_info: dict[str, Any] | None = None
         self._bulk_candidates: list[dict[str, str]] = []
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

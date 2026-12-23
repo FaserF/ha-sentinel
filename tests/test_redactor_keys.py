@@ -32,7 +32,9 @@ def _load_redactor_helpers() -> dict[str, object]:
         "Any": object,
         "SENSITIVE_KEY_KEYWORDS": tuple(rules_spec.get("sensitive_key_keywords") or ()),
         "NON_SENSITIVE_KEYS": frozenset(rules_spec.get("non_sensitive_keys") or ()),
-        "SAFE_HARVEST_STOPWORDS": frozenset(rules_spec.get("safe_harvest_stopwords") or ()),
+        "SAFE_HARVEST_STOPWORDS": frozenset(
+            rules_spec.get("safe_harvest_stopwords") or ()
+        ),
     }
 
     rules_tree = ast.parse(rules_src)
@@ -40,16 +42,29 @@ def _load_redactor_helpers() -> dict[str, object]:
         n
         for n in rules_tree.body
         if (isinstance(n, ast.FunctionDef) and n.name in rules_keep)
-        or (isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and n.target.id in rules_keep)
+        or (
+            isinstance(n, ast.AnnAssign)
+            and isinstance(n.target, ast.Name)
+            and n.target.id in rules_keep
+        )
     ]
-    exec(compile(ast.Module(body=rules_body, type_ignores=[]), "redactor_rules.py", "exec"), ns)
+    exec(
+        compile(
+            ast.Module(body=rules_body, type_ignores=[]), "redactor_rules.py", "exec"
+        ),
+        ns,
+    )
 
     ns["_is_ignored_public_host"] = ns["is_ignored_public_host"]
     ns["_is_non_sensitive_key"] = ns["is_non_sensitive_key"]
     ns["_is_sensitive_key"] = ns["is_sensitive_key"]
 
     red_tree = ast.parse(red_src)
-    red_body = [n for n in red_tree.body if isinstance(n, ast.FunctionDef) and n.name in red_keep]
+    red_body = [
+        n
+        for n in red_tree.body
+        if isinstance(n, ast.FunctionDef) and n.name in red_keep
+    ]
     exec(compile(ast.Module(body=red_body, type_ignores=[]), "redactor.py", "exec"), ns)
     return ns
 
@@ -148,7 +163,9 @@ def test_collect_skips_unchanged_remote_blob_but_blocks_modified() -> None:
         "PurePosixPath": PurePosixPath,
         "PrivacyRedactor": object,
     }
-    exec(compile(ast.Module(body=body, type_ignores=[]), "config_filter.py", "exec"), ns)
+    exec(
+        compile(ast.Module(body=body, type_ignores=[]), "config_filter.py", "exec"), ns
+    )
     collect = ns["collect_sanitized_config_files"]
     blob_sha = ns["git_blob_sha"]
     leak_err = ns["ConfigSecretLeakError"]

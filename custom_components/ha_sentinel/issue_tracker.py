@@ -49,8 +49,7 @@ _STOPWORDS = frozenset(
 def _tracked_map(coord: HaSentinelCoordinator) -> dict[tuple[str, int], TrackedIssue]:
     """Index tracked issues by (repo_lower, issue_number)."""
     return {
-        (t.repo.lower(), t.issue_number): t
-        for t in coord.store.tracked_issues.values()
+        (t.repo.lower(), t.issue_number): t for t in coord.store.tracked_issues.values()
     }
 
 
@@ -119,9 +118,7 @@ async def async_list_target_issues(
                     raw_issues, _ = await coord.github.async_get_repo_issues(
                         owner, name, per_page=50
                     )
-                    raw_by_num = {
-                        int(i.get("number") or 0): i for i in raw_issues
-                    }
+                    raw_by_num = {int(i.get("number") or 0): i for i in raw_issues}
                 except (GitHubRateLimitError, GitHubNetworkError, GitHubAPIError):
                     raw_by_num = {}
             for tr in group:
@@ -149,14 +146,23 @@ async def async_list_target_issues(
                     }
                 if want_state != "all" and norm["state"] != want_state:
                     continue
-                if q and q not in norm["title"].lower() and q not in norm["repo"].lower():
+                if (
+                    q
+                    and q not in norm["title"].lower()
+                    and q not in norm["repo"].lower()
+                ):
                     continue
                 items.append(norm)
         items.sort(key=lambda x: str(x.get("updated_at") or ""), reverse=True)
         return items[: max(1, min(limit, 100))]
 
     target = coord.targets.get(target_key)
-    if target is None or not target.repo_owner or not target.repo_name or not target.full_repo:
+    if (
+        target is None
+        or not target.repo_owner
+        or not target.repo_name
+        or not target.full_repo
+    ):
         raise ValueError(f"Unknown or non-GitHub target: {target_key}")
 
     raw_issues, _ = await coord.github.async_get_repo_issues(
@@ -194,7 +200,12 @@ async def async_get_issue_detail(
 ) -> dict[str, Any]:
     """Fetch full issue details and recent comments (ETag-cached)."""
     target = coord.targets.get(target_key)
-    if target is None or not target.repo_owner or not target.repo_name or not target.full_repo:
+    if (
+        target is None
+        or not target.repo_owner
+        or not target.repo_name
+        or not target.full_repo
+    ):
         raise ValueError(f"Unknown or non-GitHub target: {target_key}")
 
     owner, repo = target.repo_owner, target.repo_name
@@ -209,13 +220,13 @@ async def async_get_issue_detail(
 
     raw_comments: list[dict[str, Any]] = []
     try:
-        fetched = await coord.github.async_get_issue_comments(
-            owner, repo, issue_number
-        )
+        fetched = await coord.github.async_get_issue_comments(owner, repo, issue_number)
         if isinstance(fetched, list):
             raw_comments = fetched
     except Exception as err:
-        LOGGER.debug("Comments fetch skipped for %s#%s: %s", target.full_repo, issue_number, err)
+        LOGGER.debug(
+            "Comments fetch skipped for %s#%s: %s", target.full_repo, issue_number, err
+        )
 
     tracked = _tracked_map(coord).get((target.full_repo.lower(), issue_number))
     norm = _normalize_issue(
@@ -253,7 +264,12 @@ async def async_attach_reaction_comment(
 ) -> dict[str, Any]:
     """Build, redact, leak-guard, and optionally post a '+1 / Me Too' comment."""
     target = coord.targets.get(target_key)
-    if target is None or not target.repo_owner or not target.repo_name or not target.full_repo:
+    if (
+        target is None
+        or not target.repo_owner
+        or not target.repo_name
+        or not target.full_repo
+    ):
         raise ValueError(f"Unknown or non-GitHub target: {target_key}")
 
     lines = [
@@ -373,9 +389,7 @@ async def async_search_similar_open_issues(
     q_clean = query.strip().lower()
     if len(q_clean) < 3:
         return []
-    q_tokens = {
-        tok for tok in _TOKEN_RE.findall(q_clean) if tok not in _STOPWORDS
-    }
+    q_tokens = {tok for tok in _TOKEN_RE.findall(q_clean) if tok not in _STOPWORDS}
     issues = await async_list_target_issues(
         coord, target_key=target_key, state="open", limit=50
     )

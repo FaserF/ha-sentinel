@@ -144,7 +144,9 @@ async def async_submit_issue(
         coord._unavailable_repos = unavailable_repos
     repo_key = rendered.repo.lower()
     if repo_key in unavailable_repos:
-        LOGGER.debug("Skipping cached unavailable repo %s for issue creation", rendered.repo)
+        LOGGER.debug(
+            "Skipping cached unavailable repo %s for issue creation", rendered.repo
+        )
         return "repo_unavailable"
     try:
         created = await coord.github.async_create_issue(
@@ -179,7 +181,10 @@ async def async_submit_issue(
         return "queued_retry"
     except GitHubAPIError as err:
         err_msg = str(err)
-        if any(code in err_msg for code in ("(404)", "(403)", "(410)", "Issues are disabled")):
+        if any(
+            code in err_msg
+            for code in ("(404)", "(403)", "(410)", "Issues are disabled")
+        ):
             unavailable_repos.add(repo_key)
             LOGGER.info(
                 "Repo %s unavailable for issue creation (%s); caching skip for this session",

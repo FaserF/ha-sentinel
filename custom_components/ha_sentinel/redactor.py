@@ -85,7 +85,10 @@ def _walk_sensitive_values(
         for item in obj:
             found.update(
                 _walk_sensitive_values(
-                    item, key_hint=key_hint, force_all=force_all, from_secrets=from_secrets
+                    item,
+                    key_hint=key_hint,
+                    force_all=force_all,
+                    from_secrets=from_secrets,
                 )
             )
     elif isinstance(obj, str) and force_all:
@@ -97,7 +100,11 @@ def _walk_sensitive_values(
         if "://" in val:
             authority = val.split("://", 1)[1].split("/", 1)[0]
             host = authority.split("@")[-1].split(":")[0]
-            if not from_secrets and "@" not in authority and _is_ignored_public_host(host):
+            if (
+                not from_secrets
+                and "@" not in authority
+                and _is_ignored_public_host(host)
+            ):
                 return found
             if len(val) >= 6 and val.lower() not in SAFE_HARVEST_STOPWORDS:
                 found.add(val)
@@ -443,9 +450,7 @@ class PrivacyRedactor:
 
         # Allow standard Home Assistant Supervisor internal Docker proxy CIDRs
         # (e.g. trusted_proxies: 172.30.33.0/24) which are identical on every HA OS host.
-        leak_check_text = re.sub(
-            r"\b172\.30\.3[23]\.0/2[34]\b", "", without_marker
-        )
+        leak_check_text = re.sub(r"\b172\.30\.3[23]\.0/2[34]\b", "", without_marker)
         for name, pattern in LEAK_CHECK_PATTERNS:
             if pattern.search(leak_check_text):
                 reasons.append(f"pattern_survived:{name}")

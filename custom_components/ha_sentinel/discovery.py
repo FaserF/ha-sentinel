@@ -305,7 +305,9 @@ def apply_target_policies(
     )
     allowlist = set(normalize_owner_list(effective_cfg.get(CONF_OWNER_ALLOWLIST)))
     if filter_mode in (OWNER_FILTER_SELF, OWNER_FILTER_OFFICIAL_AND_SELF):
-        allowlist = {authenticated_owner.strip().lower()} if authenticated_owner else set()
+        allowlist = (
+            {authenticated_owner.strip().lower()} if authenticated_owner else set()
+        )
     elif filter_mode == OWNER_FILTER_MANUAL:
         allowlist = set()
 

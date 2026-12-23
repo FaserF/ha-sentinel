@@ -137,7 +137,10 @@ class ConfigBackupManager:
     ) -> tuple[int, Any, str | None]:
         url = f"{GITHUB_API_BASE}{path}"
         async with session.request(
-            method, url, headers=gh_headers(token, etag=etag), json=payload,
+            method,
+            url,
+            headers=gh_headers(token, etag=etag),
+            json=payload,
             timeout=aiohttp.ClientTimeout(total=30),
         ) as resp:
             new_etag = resp.headers.get("ETag")
@@ -146,19 +149,26 @@ class ConfigBackupManager:
             data = await resp.json(content_type=None)
             if resp.status >= 400:
                 msg = data.get("message") if isinstance(data, dict) else str(data)
-                raise RuntimeError(f"GitHub API {method} {path} failed ({resp.status}): {msg}")
+                raise RuntimeError(
+                    f"GitHub API {method} {path} failed ({resp.status}): {msg}"
+                )
             return resp.status, data, new_etag
 
-    async def async_backup_config(self, *, reason: str = "manual", backup_id: str | None = None) -> ConfigBackupResult:
+    async def async_backup_config(
+        self, *, reason: str = "manual", backup_id: str | None = None
+    ) -> ConfigBackupResult:
         """Collect sanitized HA config files and push an atomic commit via Git Data API."""
         cfg = self._cfg()
         owner, repo = split_repo(str(cfg.get(CONF_BACKUP_REPO) or ""))
         branch = self._branch()
         session = async_get_clientsession(self.hass)
         token, actor = await async_get_backup_token(
-            self.hass, self.coordinator.auth, session,
+            self.hass,
+            self.coordinator.auth,
+            session,
             auth_source=self._auth_source(),
-            private_repo=bool(cfg.get(CONF_BACKUP_PRIVATE_REPO, False)), require_write=True,
+            private_repo=bool(cfg.get(CONF_BACKUP_PRIVATE_REPO, False)),
+            require_write=True,
         )
 
         _, ref_data, _ = await self._api_json(
@@ -170,7 +180,10 @@ class ConfigBackupManager:
         )
         base_tree_sha = str(commit_data["tree"]["sha"])
         _, tree_data, _ = await self._api_json(
-            session, "GET", f"/repos/{owner}/{repo}/git/trees/{base_tree_sha}?recursive=1", token
+            session,
+            "GET",
+            f"/repos/{owner}/{repo}/git/trees/{base_tree_sha}?recursive=1",
+            token,
         )
         remote_blobs = {
             str(item["path"]): str(item["sha"])
@@ -181,11 +194,15 @@ class ConfigBackupManager:
         collection = await self.hass.async_add_executor_job(
             lambda: collect_sanitized_config_files(
                 Path(self.hass.config.config_dir),
-                use_gitignore=bool(cfg.get(CONF_BACKUP_USE_GITIGNORE, DEFAULT_BACKUP_USE_GITIGNORE)),
+                use_gitignore=bool(
+                    cfg.get(CONF_BACKUP_USE_GITIGNORE, DEFAULT_BACKUP_USE_GITIGNORE)
+                ),
                 extra_include=list(cfg.get(CONF_BACKUP_INCLUDE_PATTERNS) or []),
                 extra_exclude=list(cfg.get(CONF_BACKUP_EXCLUDE_PATTERNS) or []),
                 redactor=self.coordinator.redactor,
-                secret_action=str(cfg.get(CONF_BACKUP_SECRET_ACTION) or DEFAULT_BACKUP_SECRET_ACTION),
+                secret_action=str(
+                    cfg.get(CONF_BACKUP_SECRET_ACTION) or DEFAULT_BACKUP_SECRET_ACTION
+                ),
                 remote_blobs=remote_blobs,
             )
         )
@@ -197,10 +214,23 @@ class ConfigBackupManager:
             if remote_blobs.get(rel) == local_sha:
                 continue
             _, blob_res, _ = await self._api_json(
-                session, "POST", f"/repos/{owner}/{repo}/git/blobs", token,
-                payload={"content": base64.b64encode(content).decode("ascii"), "encoding": "base64"},
+                session,
+                "POST",
+                f"/repos/{owner}/{repo}/git/blobs",
+                token,
+                payload={
+                    "content": base64.b64encode(content).decode("ascii"),
+                    "encoding": "base64",
+                },
             )
-            tree_entries.append({"path": rel, "mode": "100644", "type": "blob", "sha": str(blob_res["sha"])})
+            tree_entries.append(
+                {
+                    "path": rel,
+                    "mode": "100644",
+                    "type": "blob",
+                    "sha": str(blob_res["sha"]),
+                }
+            )
             uploaded += 1
 
         if not tree_entries:
@@ -209,21 +239,36 @@ class ConfigBackupManager:
             self.last_backup_files = len(collection.files)
             self.last_error = None
             self._persist_state()
-            return ConfigBackupResult(False, head_sha, len(collection.files), 0, "No config changes detected")
+            return ConfigBackupResult(
+                False, head_sha, len(collection.files), 0, "No config changes detected"
+            )
 
         _, new_tree, _ = await self._api_json(
-            session, "POST", f"/repos/{owner}/{repo}/git/trees", token,
+            session,
+            "POST",
+            f"/repos/{owner}/{repo}/git/trees",
+            token,
             payload={"base_tree": base_tree_sha, "tree": tree_entries},
         )
         suffix = f" [backup_id:{backup_id}]" if backup_id else ""
         msg = f"chore(backup): Home Assistant config backup ({reason}, {uploaded} changed via {actor}){suffix}"
         _, new_commit, _ = await self._api_json(
-            session, "POST", f"/repos/{owner}/{repo}/git/commits", token,
-            payload={"message": msg, "tree": str(new_tree["sha"]), "parents": [head_sha]},
+            session,
+            "POST",
+            f"/repos/{owner}/{repo}/git/commits",
+            token,
+            payload={
+                "message": msg,
+                "tree": str(new_tree["sha"]),
+                "parents": [head_sha],
+            },
         )
         new_sha = str(new_commit["sha"])
         await self._api_json(
-            session, "PATCH", f"/repos/{owner}/{repo}/git/refs/heads/{branch}", token,
+            session,
+            "PATCH",
+            f"/repos/{owner}/{repo}/git/refs/heads/{branch}",
+            token,
             payload={"sha": new_sha, "force": False},
         )
 
@@ -250,12 +295,18 @@ class ConfigBackupManager:
         branch = self._branch()
         session = async_get_clientsession(self.hass)
         token, _ = await async_get_backup_token(
-            self.hass, self.coordinator.auth, session, auth_source=self._auth_source(),
-            private_repo=bool(cfg.get(CONF_BACKUP_PRIVATE_REPO, False)), require_write=False,
+            self.hass,
+            self.coordinator.auth,
+            session,
+            auth_source=self._auth_source(),
+            private_repo=bool(cfg.get(CONF_BACKUP_PRIVATE_REPO, False)),
+            require_write=False,
         )
         _, data, _ = await self._api_json(
-            session, "GET",
-            f"/repos/{owner}/{repo}/commits?sha={branch}&per_page={max(1, min(limit, 50))}", token,
+            session,
+            "GET",
+            f"/repos/{owner}/{repo}/commits?sha={branch}&per_page={max(1, min(limit, 50))}",
+            token,
         )
         return list(data) if isinstance(data, list) else []
 
@@ -445,11 +496,16 @@ class ConfigBackupManager:
                         )
                         reloaded.add(domain)
             if (
-                any(p.startswith(("sensor/", "switch/", "templates/")) for p in remote_files)
+                any(
+                    p.startswith(("sensor/", "switch/", "templates/"))
+                    for p in remote_files
+                )
                 and "template" not in reloaded
                 and self.hass.services.has_service("template", "reload")
             ):
-                await self.hass.services.async_call("template", "reload", {}, blocking=False)
+                await self.hass.services.async_call(
+                    "template", "reload", {}, blocking=False
+                )
         return ConfigPullResult(
             applied=True,
             rolled_back=False,
