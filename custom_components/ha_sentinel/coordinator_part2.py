@@ -135,7 +135,9 @@ class _HaSentinelCoordinatorPart2Mixin:
                     )
 
         # Clean up legacy per-item spam repairs immediately on setup, even before GitHub auth.
-        async_clear_issues_by_prefix(self.hass, "opt_in_", keep_issue_id="opt_in_summary")
+        async_clear_issues_by_prefix(
+            self.hass, "opt_in_", keep_issue_id="opt_in_summary"
+        )
         async_clear_issues_by_prefix(
             self.hass, "security_", keep_issue_id="security_advisory_summary"
         )

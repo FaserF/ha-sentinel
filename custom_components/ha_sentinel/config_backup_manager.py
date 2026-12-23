@@ -433,9 +433,13 @@ class ConfigBackupManager:
                     },
                 )
                 if prev_err != err_msg:
-                    LOGGER.warning("Config backup remote check failed (auth): %s", err_msg)
+                    LOGGER.warning(
+                        "Config backup remote check failed (auth): %s", err_msg
+                    )
                 else:
-                    LOGGER.debug("Config backup remote check still failing (auth): %s", err_msg)
+                    LOGGER.debug(
+                        "Config backup remote check still failing (auth): %s", err_msg
+                    )
             else:
                 LOGGER.warning("Config backup remote check failed: %s", err_msg)
             return self.sync_status

@@ -104,7 +104,9 @@ def async_sync_security_summary_repair(
         bullets.append(
             f"- … and {len(unique) - 10} more findings (see HA Sentinel sensors)."
         )
-    severity = ir.IssueSeverity.CRITICAL if critical_count > 0 else ir.IssueSeverity.ERROR
+    severity = (
+        ir.IssueSeverity.CRITICAL if critical_count > 0 else ir.IssueSeverity.ERROR
+    )
     ir.async_create_issue(
         hass,
         DOMAIN,
