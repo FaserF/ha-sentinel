@@ -1,45 +1,28 @@
 line_limit:
   exclude:
-  - path: custom_components/ha_sentinel/github_client.py
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/log_monitor.py
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/coordinator.py
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/options_flow.py
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/config_flow.py
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/config_flow_introspection.py
-    reason: legacy pre-v8 file pending modular split
-    reason: legacy pre-v8 file pending modular split
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/config_flow_helpers.py
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/config_flow_base.py
-    reason: legacy pre-v8 file pending modular split
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/config_backup_manager.py
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/template_engine.py
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/auth.py
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/manual_reporter.py
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/state_store.py
-    reason: legacy pre-v8 file pending modular split
-  - path: tests/test_sentinel_features.py
-    reason: legacy pre-v8 file pending modular split
-  - path: tests/test_edge_cases_and_flows.py
-    reason: legacy pre-v8 file pending modular split
-  - path: custom_components/ha_sentinel/discovery.py
-    reason: legacy pre-v8 file pending modular split
-    - path: catalog/analytics.json
-      reason: Generated integration catalog data (671 lines)
-    - path: custom_components/ha_sentinel/catalog_fallback/analytics.json
-      reason: Synced fallback copy of generated catalog data (671 lines)
-    - path: catalog/integrations.json
-      reason: Generated integration catalog data (597 lines)
-    - path: custom_components/ha_sentinel/catalog_fallback/integrations.json
-      reason: Synced fallback copy of generated catalog data (597 lines)
+    - path: "catalog/analytics.json"
+      reason: "Auto-generated Sentinel analytics catalog data file (671 lines)"
+    - path: "custom_components/ha_sentinel/catalog_fallback/analytics.json"
+      reason: "Fallback copy of auto-generated analytics catalog (671 lines)"
+    - path: "catalog/integrations.json"
+      reason: "Auto-generated Sentinel integrations catalog data file (597 lines)"
+    - path: "custom_components/ha_sentinel/catalog_fallback/integrations.json"
+      reason: "Fallback copy of auto-generated integrations catalog (597 lines)"
+    - path: "custom_components/ha_sentinel/auth.py"
+      reason: "Legacy auth module pending modular split (558 lines)"
+    - path: "custom_components/ha_sentinel/template_engine.py"
+      reason: "Legacy template engine pending modular split (556 lines)"
+    - path: "custom_components/ha_sentinel/manual_reporter.py"
+      reason: "Legacy manual reporter pending modular split (552 lines)"
+    - path: "custom_components/ha_sentinel/config_flow_base.py"
+      reason: "Synced canonical HA ConfigFlow template from repo-template (547 lines)"
+    - path: "custom_components/ha_sentinel/state_store.py"
+      reason: "Legacy state store pending modular split (533 lines)"
+    - path: "custom_components/ha_sentinel/config_backup_manager.py"
+      reason: "Legacy backup manager pending modular split (530 lines)"
+    - path: "tests/test_sentinel_features.py"
+      reason: "Legacy feature test suite pending split (521 lines)"
+    - path: "tests/test_edge_cases_and_flows.py"
+      reason: "Legacy edge-case test suite pending split (515 lines)"
+    - path: "custom_components/ha_sentinel/config_flow_helpers.py"
+      reason: "Synced canonical HA ConfigFlow template from repo-template (504 lines)"
