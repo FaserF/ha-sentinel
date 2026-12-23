@@ -39,21 +39,3 @@ class GitHubClient(_GitHubClientPart1Mixin, _GitHubClientPart2Mixin):
         self._issues_cache: dict[str, _ETagEntry] = {}
         self._comments_cache: dict[str, _ETagEntry] = {}
         self._search_cache: dict[str, tuple[datetime, list[dict[str, Any]]]] = {}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

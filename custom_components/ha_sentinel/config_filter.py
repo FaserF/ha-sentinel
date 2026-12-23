@@ -271,7 +271,9 @@ def collect_sanitized_config_files(
             continue
 
         raw_bytes = path.read_bytes()
-        if remote_blobs is not None and remote_blobs.get(rel) == git_blob_sha(raw_bytes):
+        if remote_blobs is not None and remote_blobs.get(rel) == git_blob_sha(
+            raw_bytes
+        ):
             result.files[rel] = raw_bytes
             continue
         try:

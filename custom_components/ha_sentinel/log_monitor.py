@@ -410,6 +410,7 @@ def _parse_json_log_meta(
     }
     return levelno, sev_str, msg, _trim_traceback(stack), meta
 
+
 from .log_monitor_parsers import (  # noqa: E402,F401
     async_fetch_core_logs,
     async_poll_addon_logs,

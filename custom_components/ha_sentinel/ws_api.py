@@ -148,7 +148,9 @@ async def ws_snapshot(
                 key=lambda item: (str(item["name"]).lower(), str(item["repo"]).lower()),
             ),
             "learned_rules": [r.to_dict() for r in coord.learning.rules.values()],
-            "tracked_issues": [t.to_dict() for t in coord.store.tracked_issues.values()],
+            "tracked_issues": [
+                t.to_dict() for t in coord.store.tracked_issues.values()
+            ],
             "options": {
                 "dry_run": bool(opts.get(CONF_DRY_RUN, False)),
                 "require_approval": bool(opts.get(CONF_REQUIRE_APPROVAL, False)),
@@ -307,7 +309,10 @@ async def ws_update_options(
         OWNER_FILTER_MANUAL,
     }
     updates = {k: v for k, v in msg["options"].items() if k in allowed}
-    if CONF_OWNER_FILTER_MODE in updates and updates[CONF_OWNER_FILTER_MODE] not in valid_owner_modes:
+    if (
+        CONF_OWNER_FILTER_MODE in updates
+        and updates[CONF_OWNER_FILTER_MODE] not in valid_owner_modes
+    ):
         connection.send_error(
             msg["id"],
             "invalid_owner_filter_mode",
