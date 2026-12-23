@@ -44,7 +44,6 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 - **Type:** `ha-integration`
 - **Repository:** `https://github.com/FaserF/ha-sentinel`
 - **HA Domain:** `ha_sentinel` (`cloud_polling`)
-- **Detected CLI Flags:** 20 option(s)
 
 ## 📋 Prerequisites
 
@@ -110,7 +109,7 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 
 | Connector | Protocol | Integration |
 | :--- | :--- | :--- |
-| **HA Sentinel** | `auto-discovery` | Automated issue diagnostics & redaction |
+| **Home Assistant Supervisor / Core** | `native` | Standardized `faserf-ha-templates` / `faserf-addon-sdk` lifecycle & repairs |
 
 ## 🛠️ Troubleshooting
 
