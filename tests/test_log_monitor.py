@@ -349,7 +349,7 @@ async def test_async_poll_addon_logs_detects_stuck_startup(
     hass.data["hassio"] = hassio
 
     with patch(
-        "custom_components.ha_sentinel.log_monitor.is_hassio", return_value=True
+        "custom_components.ha_sentinel.log_monitor_parsers.is_hassio", return_value=True
     ):
         first = await async_poll_addon_logs(
             hass,

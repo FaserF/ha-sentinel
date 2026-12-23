@@ -179,7 +179,7 @@ async def test_addon_poller_error_state_fallback(hass) -> None:
 
     hass.data["hassio"] = _DummyHassio()
     with patch(
-        "custom_components.ha_sentinel.log_monitor.is_hassio", return_value=True
+        "custom_components.ha_sentinel.log_monitor_parsers.is_hassio", return_value=True
     ):
         events = await async_poll_addon_logs(
             hass,
@@ -209,7 +209,7 @@ async def test_device_flow_and_remaining_options_steps(hass, monkeypatch) -> Non
 
     with (
         patch(
-            "custom_components.ha_sentinel.config_flow.async_request_device_code",
+            "custom_components.ha_sentinel.config_flow_part1.async_request_device_code",
             return_value={
                 "device_code": "dc1",
                 "user_code": "ABCD-EFGH",
@@ -218,11 +218,11 @@ async def test_device_flow_and_remaining_options_steps(hass, monkeypatch) -> Non
             },
         ),
         patch(
-            "custom_components.ha_sentinel.config_flow.async_poll_device_token",
+            "custom_components.ha_sentinel.config_flow_part1.async_poll_device_token",
             return_value="gho_oauth_tok",
         ),
         patch(
-            "custom_components.ha_sentinel.config_flow.async_validate_pat",
+            "custom_components.ha_sentinel.config_flow_part1.async_validate_pat",
             return_value={"login": "FaserF", "scopes": ["public_repo"]},
         ),
     ):
@@ -316,7 +316,7 @@ async def test_device_flow_and_remaining_options_steps(hass, monkeypatch) -> Non
         o3["flow_id"], {"next_step_id": "auth"}
     )
     with patch(
-        "custom_components.ha_sentinel.options_flow.async_validate_pat",
+        "custom_components.ha_sentinel.options_flow_part1.async_validate_pat",
         return_value={"login": "FaserF", "scopes": ["public_repo"]},
     ):
         a_done = await hass.config_entries.options.async_configure(
@@ -362,10 +362,11 @@ async def test_retry_outbox_and_flood_breaker(
             return_value=mock_supervisor_client,
         ),
         patch(
-            "custom_components.ha_sentinel.coordinator.is_hassio", return_value=False
+            "custom_components.ha_sentinel.coordinator_part1.is_hassio",
+            return_value=False,
         ),
         patch(
-            "custom_components.ha_sentinel.coordinator.async_fetch_core_logs",
+            "custom_components.ha_sentinel.coordinator_part1.async_fetch_core_logs",
             return_value=[],
         ),
         patch(
