@@ -397,7 +397,12 @@ class HaSentinelConfigFlow(BaseConfigFlow, domain=DOMAIN):
                 },
             )
 
-        if self._device_error:
+        has_token = bool(
+            self._data.get(
+                CONF_FALLBACK_TOKEN if self._device_for_fallback else CONF_GITHUB_TOKEN
+            )
+        )
+        if self._device_error or not has_token:
             return self.async_show_progress_done(next_step_id="device_flow_failed")
         return self.async_show_progress_done(next_step_id="scope")
 
@@ -422,6 +427,9 @@ class HaSentinelConfigFlow(BaseConfigFlow, domain=DOMAIN):
         except GitHubAuthError as err:
             self._device_error = str(err)
             self._device_error_code = err.error_code
+        except Exception as err:  # noqa: BLE001
+            self._device_error = str(err)
+            self._device_error_code = "device_flow_error"
 
     async def async_step_device_flow_failed(
         self, user_input: dict[str, Any] | None = None

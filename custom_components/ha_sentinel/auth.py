@@ -101,52 +101,55 @@ async def async_poll_device_token(
     client_id: str,
     device_code: str,
     interval: int = 5,
-    timeout_seconds: int = 300,
+    timeout_seconds: int = 900,
 ) -> str:
     """Poll GitHub OAuth Device Flow handling pending, slow_down, expired, and denied."""
     deadline = time.monotonic() + timeout_seconds
     wait_seconds = max(1, interval)
     while time.monotonic() < deadline:
         await asyncio.sleep(wait_seconds)
-        async with session.post(
-            DEVICE_TOKEN_URL,
-            headers={"Accept": "application/json", "User-Agent": "ha-sentinel"},
-            data={
-                "client_id": client_id.strip(),
-                "device_code": device_code,
-                "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
-            },
-            timeout=aiohttp.ClientTimeout(total=15),
-        ) as resp:
-            data: dict[str, Any] = await resp.json()
-            if "access_token" in data:
-                return str(data["access_token"])
-            err = str(data.get("error") or "")
-            if err == "authorization_pending":
-                continue
-            if err == "slow_down":
-                next_interval = data.get("interval")
-                wait_seconds = (
-                    int(next_interval)
-                    if isinstance(next_interval, int) and next_interval > wait_seconds
-                    else wait_seconds + 5
-                )
-                continue
-            if err == "expired_token":
-                raise GitHubAuthError(
-                    "GitHub Device Flow code expired before authorization",
-                    error_code="expired_token",
-                )
-            if err == "access_denied":
-                raise GitHubAuthError(
-                    "GitHub Device Flow authorization was denied by user",
-                    error_code="access_denied",
-                )
-            desc = data.get("error_description") or err or f"HTTP {resp.status}"
-            raise GitHubAuthError(
-                f"GitHub Device Flow failed: {desc}",
-                error_code=err or "device_flow_error",
+        try:
+            async with session.post(
+                DEVICE_TOKEN_URL,
+                headers={"Accept": "application/json", "User-Agent": "ha-sentinel"},
+                data={
+                    "client_id": client_id.strip(),
+                    "device_code": device_code,
+                    "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+                },
+                timeout=aiohttp.ClientTimeout(total=15),
+            ) as resp:
+                data: dict[str, Any] = await resp.json()
+        except (aiohttp.ClientError, TimeoutError):
+            continue
+        if "access_token" in data:
+            return str(data["access_token"])
+        err = str(data.get("error") or "")
+        if err == "authorization_pending":
+            continue
+        if err == "slow_down":
+            next_interval = data.get("interval")
+            wait_seconds = (
+                int(next_interval)
+                if isinstance(next_interval, int) and next_interval > wait_seconds
+                else wait_seconds + 5
             )
+            continue
+        if err == "expired_token":
+            raise GitHubAuthError(
+                "GitHub Device Flow code expired before authorization",
+                error_code="expired_token",
+            )
+        if err == "access_denied":
+            raise GitHubAuthError(
+                "GitHub Device Flow authorization was denied by user",
+                error_code="access_denied",
+            )
+        desc = data.get("error_description") or err or f"HTTP {resp.status}"
+        raise GitHubAuthError(
+            f"GitHub Device Flow failed: {desc}",
+            error_code=err or "device_flow_error",
+        )
 
     raise GitHubAuthError(
         "GitHub Device Flow timed out before user authorization",

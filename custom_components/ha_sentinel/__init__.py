@@ -42,7 +42,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaSentinelConfigEntry) -
     await coordinator.async_setup()
 
     entry.runtime_data = coordinator
-    entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     show_sidebar = bool({**entry.data, **entry.options}.get("sidebar_panel", True))
     entry.async_on_unload(
         await async_setup_frontend(hass, show_in_sidebar=show_sidebar)
@@ -68,10 +67,3 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaSentinelConfigEntry) 
         await coordinator.async_shutdown()
     async_notify_backup_listeners(hass)
     return unload_ok
-
-
-async def _async_reload_entry(
-    hass: HomeAssistant, entry: HaSentinelConfigEntry
-) -> None:
-    """Reload config entry when options are updated."""
-    await hass.config_entries.async_reload(entry.entry_id)
