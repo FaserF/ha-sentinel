@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlowResult
@@ -59,6 +59,15 @@ from .options_flow import split_csv_or_lines
 
 class _HaSentinelOptionsFlowPart1Mixin:
     """Mixin part 1 for HaSentinelOptionsFlow."""
+
+    if TYPE_CHECKING:
+        _merged: Any
+        _selected_target: Any
+        async_abort: Any
+        async_create_entry: Any
+        async_show_form: Any
+        config_entry: Any
+        hass: Any
 
     async def async_step_filters(
         self, user_input: dict[str, Any] | None = None

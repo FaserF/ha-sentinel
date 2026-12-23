@@ -109,7 +109,7 @@ _STR_LEVEL_MAP: dict[str, tuple[int, str]] = {
     "critical": (logging.CRITICAL, "CRITICAL"),
     "panic": (logging.CRITICAL, "CRITICAL"),
 }
-from .log_monitor import _extract_exception_type, _parse_json_log_meta, _trim_traceback
+from .log_monitor import _extract_exception_type, _parse_json_log_meta, _trim_traceback  # noqa: E402
 
 
 def parse_addon_log_lines(

@@ -17,27 +17,15 @@ def split_csv_or_lines(raw: Any) -> list[str]:
     return []
 
 
-from .options_flow_part1 import _HaSentinelOptionsFlowPart1Mixin
-from .options_flow_part2 import _HaSentinelOptionsFlowPart2Mixin
+from .options_flow_part1 import _HaSentinelOptionsFlowPart1Mixin  # noqa: E402
+from .options_flow_part2 import _HaSentinelOptionsFlowPart2Mixin  # noqa: E402
 
 
-class HaSentinelOptionsFlow(_HaSentinelOptionsFlowPart1Mixin, _HaSentinelOptionsFlowPart2Mixin, BaseOptionsFlow):
+class HaSentinelOptionsFlow(
+    _HaSentinelOptionsFlowPart1Mixin, _HaSentinelOptionsFlowPart2Mixin, BaseOptionsFlow
+):
     """Menu-based Global Options Flow for HA Sentinel."""
 
     def __init__(self) -> None:
         """Initialize options flow state."""
         self._selected_target: str | None = None
-
-
-
-
-
-
-
-
-
-
-
-
-
-
