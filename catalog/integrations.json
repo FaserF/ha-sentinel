@@ -582,7 +582,7 @@
       "domain": "wurstserver",
       "name": "Wurstserver",
       "owner": "FaserF",
-      "visibility": "public",
+      "visibility": "private",
       "features": [
         "automated_error_reporting",
         "diagnostic_reporting",
@@ -598,7 +598,7 @@
       "domain": "zorneding",
       "name": "Gemeinde Zorneding",
       "owner": "FaserF",
-      "visibility": "public",
+      "visibility": "private",
       "features": [
         "automated_error_reporting",
         "diagnostic_reporting",

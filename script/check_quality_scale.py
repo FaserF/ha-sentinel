@@ -204,12 +204,13 @@ def main() -> int:
             )
 
     if rules.get("unique-config-entry") == "done":
-        cf_file = integration_dir / "config_flow.py"
-        if cf_file.is_file() and "async_set_unique_id" not in cf_file.read_text(
-            encoding="utf-8", errors="ignore"
+        cf_files = sorted(integration_dir.glob("config_flow*.py"))
+        if cf_files and not any(
+            "async_set_unique_id" in f.read_text(encoding="utf-8", errors="ignore")
+            for f in cf_files
         ):
             errors.append(
-                "unique-config-entry is marked done but async_set_unique_id not found in config_flow.py"
+                "unique-config-entry is marked done but async_set_unique_id not found in config_flow*.py"
             )
 
     if rules.get("config-entry-unloading") == "done":

@@ -43,6 +43,37 @@ def _load_fleet(fleet_file: Path | None, fleet_url: str) -> dict[str, Any]:
     return raw
 
 
+def _fetch_visibility(
+    owner: str,
+    repo_name: str,
+    entry: dict[str, Any],
+    existing_visibility: str | None,
+    gh_token: str | None,
+) -> str:
+    """Resolve repository visibility without downgrading known private repos."""
+    if isinstance(entry.get("private"), bool):
+        return "private" if entry["private"] else "public"
+    if entry.get("visibility") in ("public", "private"):
+        return str(entry["visibility"])
+    if gh_token:
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {gh_token}",
+        }
+        try:
+            req = urllib.request.Request(
+                f"https://api.github.com/repos/{owner}/{repo_name}",
+                headers=headers,
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                meta = json.loads(resp.read().decode("utf-8"))
+                if isinstance(meta, dict) and isinstance(meta.get("private"), bool):
+                    return "private" if meta["private"] else "public"
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+            return existing_visibility or "public"
+    return existing_visibility or "public"
+
+
 def _fetch_manifest(
     owner: str,
     repo_name: str,
@@ -137,13 +168,20 @@ def sync_catalog(
             continue
 
         target_status = "deprecated" if entry.get("deprecated") else "active"
+        target_vis = _fetch_visibility(
+            owner,
+            repo_name,
+            entry,
+            (existing_int or existing_ana or {}).get("visibility"),
+            gh_token,
+        )
         if existing_int is None:
             int_by_repo[full] = {
                 "repository": full,
                 "domain": domain,
                 "name": name,
                 "owner": owner,
-                "visibility": "public",
+                "visibility": target_vis,
                 "features": list(DEFAULT_FEATURES),
                 "status": target_status,
                 "superseded_by": None,
@@ -154,9 +192,11 @@ def sync_catalog(
         elif (
             existing_int.get("status") != target_status
             or existing_int.get("name") != name
+            or existing_int.get("visibility") != target_vis
         ):
             existing_int["status"] = target_status
             existing_int["name"] = name
+            existing_int["visibility"] = target_vis
             existing_int["updated_at"] = now
             stats["updated"] += 1
 
@@ -166,7 +206,7 @@ def sync_catalog(
                 "domain": domain,
                 "name": name,
                 "owner": owner,
-                "visibility": "public",
+                "visibility": target_vis,
                 "default_metrics": list(DEFAULT_METRICS),
                 "custom_metrics_supported": True,
                 "discovery_pr_url": None,
@@ -178,9 +218,11 @@ def sync_catalog(
         elif (
             existing_ana.get("status") != target_status
             or existing_ana.get("name") != name
+            or existing_ana.get("visibility") != target_vis
         ):
             existing_ana["status"] = target_status
             existing_ana["name"] = name
+            existing_ana["visibility"] = target_vis
             existing_ana["updated_at"] = now
 
     for old_full, replacement in superseded_map.items():
