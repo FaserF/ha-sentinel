@@ -109,7 +109,7 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 
 | Connector | Protocol | Integration |
 | :--- | :--- | :--- |
-| **Home Assistant Supervisor / Core** | `native` | Standardized `faserf-ha-templates` / `faserf-addon-sdk` lifecycle & repairs |
+| **HA Sentinel** | `auto-discovery` | Automated issue diagnostics & redaction |
 
 ## 🛠️ Troubleshooting
 
