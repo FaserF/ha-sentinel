@@ -39,7 +39,7 @@ Every integration and Supervisor add-on listed below is validated by HA Sentinel
 | [FaserF/ha-pepper](https://github.com/FaserF/ha-pepper) | `pepper` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-phoenixbad](https://github.com/FaserF/ha-phoenixbad) | `phoenix_bad` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-rclone-backup](https://github.com/FaserF/ha-rclone-backup) | `rclone_backup` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
-| [FaserF/ha-revera](https://github.com/FaserF/ha-revera) | `revera` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-revera](https://github.com/FaserF/ha-revera) | `revera` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | superseded |
 | [FaserF/ha-shielddns](https://github.com/FaserF/ha-shielddns) | `shielddns` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-smarthome-launcher](https://github.com/FaserF/ha-smarthome-launcher) | `smarthome_launcher` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-speedport](https://github.com/FaserF/ha-speedport) | `speedport` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
@@ -87,7 +87,7 @@ Every integration and Supervisor add-on listed below is validated by HA Sentinel
 | [FaserF/ha-pepper](https://github.com/FaserF/ha-pepper) | `pepper` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
 | [FaserF/ha-phoenixbad](https://github.com/FaserF/ha-phoenixbad) | `phoenix_bad` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
 | [FaserF/ha-rclone-backup](https://github.com/FaserF/ha-rclone-backup) | `rclone_backup` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
-| [FaserF/ha-revera](https://github.com/FaserF/ha-revera) | `revera` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-revera](https://github.com/FaserF/ha-revera) | `revera` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | superseded |
 | [FaserF/ha-rewe](https://github.com/FaserF/ha-rewe) | `rewe` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | superseded |
 | [FaserF/ha-shielddns](https://github.com/FaserF/ha-shielddns) | `shielddns` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
 | [FaserF/ha-smarthome-launcher](https://github.com/FaserF/ha-smarthome-launcher) | `smarthome_launcher` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
