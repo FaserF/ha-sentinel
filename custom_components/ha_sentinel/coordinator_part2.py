@@ -6,7 +6,8 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import Event
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .auth import GitHubAuthError, GitHubReauthRequiredError
@@ -79,7 +80,7 @@ class _HaSentinelCoordinatorPart2Mixin:
         await async_sync_draft_alerts(self.hass, self.pending_drafts, self.config)
 
     async def async_setup(self) -> None:
-        """Load persisted state, resolve instance ID, validate auth, and start capture."""
+        """Load persisted state, resolve instance ID, attach handlers, and defer network setup."""
         await self.store.async_load()
         self.config_backup.load_persisted_state()
         self.instance_id = await async_get_sentinel_instance_id(self.hass)
@@ -111,25 +112,49 @@ class _HaSentinelCoordinatorPart2Mixin:
                         analytics_enabled=bool(dec.get("analytics_enabled", False)),
                     )
 
-        try:
-            await self.auth.async_initialize()
-        except GitHubReauthRequiredError as err:
-            raise ConfigEntryAuthFailed(
-                "GitHub authentication expired or was revoked"
-            ) from err
-        except GitHubAuthError as err:
-            LOGGER.warning("GitHub initialization warning: %s", err)
-
-        await self.catalog.async_refresh()
-        await self.async_refresh_discovery()
-        await self.redactor.async_refresh_secrets(self.hass)
-
         logging.getLogger().addHandler(self._log_handler)
         self._handler_attached = True
         self._unsub_dispatcher = async_dispatcher_connect(
             self.hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._handle_config_entry_changed
         )
-        await self._async_startup_backfill()
+
+        # Defer heavy GitHub/Supervisor/discovery/backfill I/O so HA bootstrap is never blocked.
+        async def _async_deferred_init(_event: Event | None = None) -> None:
+            try:
+                await self.auth.async_initialize()
+            except GitHubReauthRequiredError as err:
+                LOGGER.warning("GitHub re-authentication required: %s", err)
+                self.entry.async_start_reauth(self.hass)
+                return
+            except GitHubAuthError as err:
+                LOGGER.warning("GitHub initialization warning: %s", err)
+
+            try:
+                await self.catalog.async_refresh()
+                await self.async_refresh_discovery()
+                await self.redactor.async_refresh_secrets(self.hass)
+                await self._async_startup_backfill()
+                self.async_set_updated_data(self._build_snapshot())
+            except Exception as err:
+                LOGGER.debug("Deferred HA Sentinel initialization error: %s", err)
+
+        if self.hass.is_running:
+            self.entry.async_create_background_task(
+                self.hass,
+                _async_deferred_init(),
+                "ha_sentinel_deferred_init",
+            )
+        else:
+            self.entry.async_on_unload(
+                self.hass.bus.async_listen_once(
+                    EVENT_HOMEASSISTANT_STARTED,
+                    lambda event: self.entry.async_create_background_task(
+                        self.hass,
+                        _async_deferred_init(event),
+                        "ha_sentinel_deferred_init",
+                    ),
+                )
+            )
 
     async def async_shutdown(self) -> None:
         """Detach log handler, cancel pending tasks, and persist state."""

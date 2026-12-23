@@ -138,6 +138,14 @@ async def async_submit_issue(
             error="submission_spacing",
         )
         return "queued_retry"
+    unavailable_repos: set[str] = getattr(coord, "_unavailable_repos", None)
+    if unavailable_repos is None:
+        unavailable_repos = set()
+        coord._unavailable_repos = unavailable_repos
+    repo_key = rendered.repo.lower()
+    if repo_key in unavailable_repos:
+        LOGGER.debug("Skipping cached unavailable repo %s for issue creation", rendered.repo)
+        return "repo_unavailable"
     try:
         created = await coord.github.async_create_issue(
             target.repo_owner,
@@ -170,8 +178,17 @@ async def async_submit_issue(
         )
         return "queued_retry"
     except GitHubAPIError as err:
-        coord.stats.last_error = str(err)
-        LOGGER.warning("Failed creating issue on %s: %s", rendered.repo, err)
+        err_msg = str(err)
+        if any(code in err_msg for code in ("(404)", "(403)", "(410)", "Issues are disabled")):
+            unavailable_repos.add(repo_key)
+            LOGGER.info(
+                "Repo %s unavailable for issue creation (%s); caching skip for this session",
+                rendered.repo,
+                err_msg,
+            )
+            return "repo_unavailable"
+        coord.stats.last_error = err_msg
+        LOGGER.warning("Failed creating issue on %s: %s", rendered.repo, err_msg)
         return "github_error"
 
     issue_url = str(created.get("html_url") or "")

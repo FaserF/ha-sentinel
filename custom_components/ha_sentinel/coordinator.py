@@ -88,6 +88,7 @@ class HaSentinelCoordinator(_HaSentinelCoordinatorPart1Mixin, _HaSentinelCoordin
         self._handler_attached = False
         self._last_discovery_at: datetime | None = None
         self._addon_startup_counts: dict[str, int] = {}
+        self._unavailable_repos: set[str] = set()
 
 
 
