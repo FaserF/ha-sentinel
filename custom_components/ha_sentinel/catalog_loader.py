@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -113,7 +114,7 @@ class CatalogLoader:
             LOGGER.debug("Remote catalog fetch failed for %s: %s", filename, err)
 
         if not entry.items:
-            entry.items = self._load_local_fallback(filename)
+            entry.items = await asyncio.to_thread(self._load_local_fallback, filename)
             entry.fetched_at = now
         return list(entry.items)
 
