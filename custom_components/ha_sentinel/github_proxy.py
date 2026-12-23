@@ -263,13 +263,14 @@ def async_register_github_proxy_ws(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_github_proxy)
 
 
-@websocket_api.websocket_command(
-    {
-        vol.Required("type"): "ha_sentinel/github_proxy",
-        vol.Required("path"): str,
-        vol.Optional("etag"): str,
-    }
-)
+_WS_GITHUB_PROXY_SCHEMA: dict[Any, Any] = {
+    vol.Required("type"): "ha_sentinel/github_proxy",
+    vol.Required("path"): str,
+    vol.Optional("etag"): str,
+}
+
+
+@websocket_api.websocket_command(_WS_GITHUB_PROXY_SCHEMA)
 @websocket_api.async_response
 async def ws_github_proxy(
     hass: HomeAssistant,
