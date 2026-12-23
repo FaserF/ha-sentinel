@@ -138,7 +138,7 @@ async def async_submit_issue(
             error="submission_spacing",
         )
         return "queued_retry"
-    unavailable_repos: set[str] = getattr(coord, "_unavailable_repos", None)
+    unavailable_repos: set[str] | None = getattr(coord, "_unavailable_repos", None)
     if unavailable_repos is None:
         unavailable_repos = set()
         coord._unavailable_repos = unavailable_repos
