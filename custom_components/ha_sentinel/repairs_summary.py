@@ -64,7 +64,7 @@ def async_sync_opt_in_summary_repair(
         },
         data={
             "kind": "opt_in_summary",
-            "target_keys": [t.target_key for t in pending_targets],
+            "target_keys": ",".join(t.target_key for t in pending_targets),
             "count": len(pending_targets),
             "targets": sample,
         },
@@ -144,9 +144,12 @@ class BulkOptInRepairFlow(RepairsFlow):
             diag_report = decision == "enable_all"
             entries = self.hass.config_entries.async_entries(DOMAIN)
             coord = entries[0].runtime_data if entries else None
-            target_keys = [
-                str(k) for k in (self._data.get("target_keys") or []) if str(k).strip()
-            ]
+            raw_keys = self._data.get("target_keys") or ""
+            target_keys = (
+                [k.strip() for k in raw_keys.split(",") if k.strip()]
+                if isinstance(raw_keys, str)
+                else [str(k).strip() for k in raw_keys if str(k).strip()]
+            )
             if coord is not None and target_keys:
                 await coord.async_apply_bulk_opt_in_decisions(
                     target_keys,
