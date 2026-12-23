@@ -484,7 +484,7 @@ def apply_target_policies(
 
 from .discovery_rename import async_resolve_renamed_repos
 
-__all__ = [
+__all__ = [  # noqa: E402
     "apply_target_policies",
     "async_discover_addons",
     "async_discover_integrations",
