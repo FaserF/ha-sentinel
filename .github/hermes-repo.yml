@@ -38,3 +38,11 @@ line_limit:
     reason: legacy pre-v8 file pending modular split
   - path: custom_components/ha_sentinel/discovery.py
     reason: legacy pre-v8 file pending modular split
+    - path: catalog/analytics.json
+      reason: Generated integration catalog data (671 lines)
+    - path: custom_components/ha_sentinel/catalog_fallback/analytics.json
+      reason: Synced fallback copy of generated catalog data (671 lines)
+    - path: catalog/integrations.json
+      reason: Generated integration catalog data (597 lines)
+    - path: custom_components/ha_sentinel/catalog_fallback/integrations.json
+      reason: Synced fallback copy of generated catalog data (597 lines)
