@@ -501,9 +501,9 @@
       "custom_metrics_supported": true,
       "discovery_pr_url": null,
       "discussion_number": null,
-      "status": "active",
+      "status": "superseded",
       "added_at": "2026-12-23T03:00:53.597639+00:00",
-      "updated_at": "2026-12-23T03:00:53.597639+00:00"
+      "updated_at": "2026-12-23T20:00:18.808710+00:00"
     },
     {
       "repository": "FaserF/ha-rewe",
