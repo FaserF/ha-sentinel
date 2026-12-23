@@ -5,10 +5,51 @@ from __future__ import annotations
 import io
 import shutil
 import tarfile
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 ROLLBACK_DIR_NAME = ".ha_sentinel_rollback"
+
+RELOAD_DOMAIN_MAP: dict[str, tuple[str, ...]] = {
+    "automations.yaml": ("automation",),
+    "scripts.yaml": ("script",),
+    "scenes.yaml": ("scene",),
+    "groups.yaml": ("group",),
+    "configuration.yaml": (
+        "template",
+        "input_boolean",
+        "input_number",
+        "input_select",
+        "input_text",
+        "input_datetime",
+        "timer",
+        "rest_command",
+        "shell_command",
+    ),
+}
+
+
+@dataclass
+class ConfigBackupResult:
+    """Result summary of a GitHub config backup push."""
+
+    changed: bool
+    commit_sha: str | None
+    files_count: int
+    uploaded_blobs: int
+    message: str
+
+
+@dataclass
+class ConfigPullResult:
+    """Result summary of a GitHub config pull & validation."""
+
+    applied: bool
+    rolled_back: bool
+    commit_sha: str
+    files_updated: list[str]
+    error: str | None = None
 
 
 def gh_headers(token: str, etag: str | None = None) -> dict[str, str]:

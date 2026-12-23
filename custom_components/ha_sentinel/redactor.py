@@ -108,6 +108,12 @@ def _walk_sensitive_values(
             ):
                 found.add(host)
         elif len(val) >= 6 and val.lower() not in SAFE_HARVEST_STOPWORDS:
+            if (
+                not from_secrets
+                and key_hint.lower() == "key"
+                and re.fullmatch(r"[a-z][a-z0-9_]{2,24}", val)
+            ):
+                return found
             if not re.fullmatch(r"\d{1,5}", val):
                 found.add(val)
             if "@" in val:

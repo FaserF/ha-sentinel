@@ -354,13 +354,37 @@ def is_ignored_public_host(host: str) -> bool:
     return h in IGNORED_PUBLIC_HOSTS or h.endswith(IGNORED_PUBLIC_SUFFIXES)
 
 
+_NON_SENSITIVE_SCHEMA_KEYS: frozenset[str] = frozenset(
+    {
+        "status_key",
+        "state_key",
+        "attribute_key",
+        "entity_key",
+        "unique_key",
+        "translation_key",
+        "config_key",
+        "icon_key",
+    }
+)
+
+
 def is_non_sensitive_key(key: str) -> bool:
     """Return True if dict key holds public metadata such as owner/repo/domain."""
     lowered = key.lower()
-    if lowered in NON_SENSITIVE_KEYS:
+    if lowered in NON_SENSITIVE_KEYS or lowered in _NON_SENSITIVE_SCHEMA_KEYS:
         return True
     return lowered.endswith(
-        ("_repo", "_repository", "_repo_url", "_repository_url", "_owner")
+        (
+            "_repo",
+            "_repository",
+            "_repo_url",
+            "_repository_url",
+            "_owner",
+            "_status_key",
+            "_state_key",
+            "_entity_key",
+            "_attribute_key",
+        )
     )
 
 

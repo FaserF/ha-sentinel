@@ -20,6 +20,7 @@ def _load_redactor_helpers() -> dict[str, object]:
     rules_keep = {
         "IGNORED_PUBLIC_HOSTS",
         "IGNORED_PUBLIC_SUFFIXES",
+        "_NON_SENSITIVE_SCHEMA_KEYS",
         "is_ignored_public_host",
         "is_non_sensitive_key",
         "is_sensitive_key",
@@ -104,20 +105,89 @@ def test_walk_sensitive_values_skips_loopback_and_public_hosts() -> None:
         "description": "measurement",
         "template": "timestamp",
         "mapping": "occupancy",
+        "status_key": "online",
+        "custom_mappings": [{"entities": [{"key": "cover_open"}]}],
+        "api_key": "RealMixedCaseKey_987654",
         "token": "real_secret_value_123456",
     }
     harvested = walk(sample, from_secrets=False)
-    assert "127.0.0.1" not in harvested
-    assert "localhost" not in harvested
-    assert "www.googleapis.com" not in harvested
-    assert "https://www.googleapis.com/auth/calendar" not in harvested
-    assert "measurement" not in harvested
-    assert "timestamp" not in harvested
-    assert "occupancy" not in harvested
+    for ignored in (
+        "127.0.0.1",
+        "localhost",
+        "www.googleapis.com",
+        "https://www.googleapis.com/auth/calendar",
+        "measurement",
+        "timestamp",
+        "occupancy",
+        "online",
+        "cover_open",
+    ):
+        assert ignored not in harvested, f"Unexpectedly harvested: {ignored}"
+    assert "RealMixedCaseKey_987654" in harvested
     assert "real_secret_value_123456" in harvested
+
+
+def test_collect_skips_unchanged_remote_blob_but_blocks_modified() -> None:
+    """Unchanged remote blobs bypass leak checks; modified blobs remain fail-closed."""
+    import fnmatch
+    import hashlib
+    import tempfile
+    from dataclasses import dataclass, field
+    from pathlib import PurePosixPath
+
+    src = (COMP / "config_filter.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    body = [n for n in tree.body if not isinstance(n, (ast.Import, ast.ImportFrom))]
+    ns: dict[str, object] = {
+        "__future__": None,
+        "fnmatch": fnmatch,
+        "hashlib": hashlib,
+        "dataclass": dataclass,
+        "field": field,
+        "Path": pathlib.Path,
+        "PurePosixPath": PurePosixPath,
+        "PrivacyRedactor": object,
+    }
+    exec(compile(ast.Module(body=body, type_ignores=[]), "config_filter.py", "exec"), ns)
+    collect = ns["collect_sanitized_config_files"]
+    blob_sha = ns["git_blob_sha"]
+    leak_err = ns["ConfigSecretLeakError"]
+    assert callable(collect) and callable(blob_sha)
+
+    class _FakeRedactor:
+        def verify_no_leaks(self, _title: str, body: str) -> tuple[bool, list[str]]:
+            return ("fabian" not in body, ["harvested_secret_survived"])
+
+    with tempfile.TemporaryDirectory() as tmp:
+        cfg = pathlib.Path(tmp)
+        f = cfg / "configuration.yaml"
+        content = b"person: fabian\n"
+        f.write_bytes(content)
+
+        # Unchanged blob at remote HEAD -> allowed
+        res = collect(
+            cfg,
+            use_gitignore=False,
+            redactor=_FakeRedactor(),
+            remote_blobs={"configuration.yaml": blob_sha(content)},
+        )
+        assert res.files["configuration.yaml"] == content
+
+        # Modified blob -> blocked
+        try:
+            collect(
+                cfg,
+                use_gitignore=False,
+                redactor=_FakeRedactor(),
+                remote_blobs={"configuration.yaml": "0" * 40},
+            )
+            raise AssertionError("Expected ConfigSecretLeakError for modified file")
+        except leak_err:
+            pass
 
 
 if __name__ == "__main__":
     test_is_sensitive_key_token_boundaries()
     test_walk_sensitive_values_skips_loopback_and_public_hosts()
-    print("OK: redactor key & host tests passed")
+    test_collect_skips_unchanged_remote_blob_but_blocks_modified()
+    print("OK: redactor key, host & config_filter tests passed")

@@ -75,6 +75,7 @@ DEFAULT_ALLOW_PATTERNS: tuple[str, ...] = (
     "device_tracker/**",
     "notify/**",
     "scripts/**",
+    "templates/**",
     "themes/**",
     "dummy_files/**",
     "secrets.fake.yaml",
@@ -224,6 +225,7 @@ def collect_sanitized_config_files(
     extra_exclude: list[str] | None = None,
     redactor: PrivacyRedactor | None = None,
     secret_action: str = "block",
+    remote_blobs: dict[str, str] | None = None,
 ) -> ConfigCollectionResult:
     """Collect, filter, and secret-scan Home Assistant config files synchronously."""
     result = ConfigCollectionResult()
@@ -269,6 +271,9 @@ def collect_sanitized_config_files(
             continue
 
         raw_bytes = path.read_bytes()
+        if remote_blobs is not None and remote_blobs.get(rel) == git_blob_sha(raw_bytes):
+            result.files[rel] = raw_bytes
+            continue
         try:
             text = raw_bytes.decode("utf-8")
         except UnicodeDecodeError:
