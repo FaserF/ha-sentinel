@@ -391,6 +391,28 @@
     }
   },
   "issues": {
+    "integration_opt_in_summary": {
+      "title": "HA Sentinel für {count} Integrationen aktivieren?",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Sammel-Opt-In ({count} Integrationen)",
+            "description": "**{count}** unterstützte Integrationen warten auf eine HA-Sentinel-Entscheidung: {targets}.\n\n- [Datenschutz & Redaktion]({privacy_url})\n- [Unterstützte Integrationen]({supported_url})\n\nWähle eine Option für alle offenen Integrationen auf einmal (kein Repair-Spam).",
+            "data": {
+              "decision": "Entscheidung für alle offenen Integrationen"
+            }
+          }
+        }
+      }
+    },
+    "security_advisory_summary": {
+      "title": "Sicherheitshinweise: {total} Treffer ({critical} kritisch, {high} hoch)",
+      "description": "HA Sentinel hat **{total}** kritische/hohe Sicherheitshinweise in einem Repair zusammengefasst:\n\n{details}"
+    },
+    "config_backup_auth_failed": {
+      "title": "GitHub-Config-Backup Authentifizierung fehlgeschlagen ({repo})",
+      "description": "HA Sentinel erhielt `401 Bad credentials` beim Prüfen von `{repo}` (`{branch}`). Bitte Token in den HA-Sentinel-Optionen aktualisieren oder neu anmelden."
+    },
     "integration_opt_in": {
       "title": "Enable HA Sentinel for {target}?",
       "fix_flow": {

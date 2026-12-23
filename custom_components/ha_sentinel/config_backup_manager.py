@@ -379,7 +379,9 @@ class ConfigBackupManager:
             )
             self._head_etag = new_etag
             if status == 304:
+                ir.async_delete_issue(self.hass, DOMAIN, "config_backup_auth_failed")
                 return self.sync_status
+            ir.async_delete_issue(self.hass, DOMAIN, "config_backup_auth_failed")
             remote_sha = str(data["sha"])
             if not self.last_synced_sha:
                 self.last_synced_sha = remote_sha
@@ -412,9 +414,34 @@ class ConfigBackupManager:
                 )
             return self.sync_status
         except Exception as err:
+            err_msg = str(err)
+            prev_err = self.last_error
             self.sync_status = "error"
-            self.last_error = str(err)
-            LOGGER.warning("Config backup remote check failed: %s", err)
+            self.last_error = err_msg
+            if "(401)" in err_msg or "Bad credentials" in err_msg:
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    "config_backup_auth_failed",
+                    is_fixable=False,
+                    is_persistent=True,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key="config_backup_auth_failed",
+                    translation_placeholders={
+                        "repo": f"{owner}/{repo}",
+                        "branch": branch,
+                    },
+                )
+                if prev_err != err_msg:
+                    LOGGER.warning(
+                        "Config backup remote check failed (auth): %s", err_msg
+                    )
+                else:
+                    LOGGER.debug(
+                        "Config backup remote check still failing (auth): %s", err_msg
+                    )
+            else:
+                LOGGER.warning("Config backup remote check failed: %s", err_msg)
             return self.sync_status
 
     async def async_pull_config(

@@ -391,6 +391,28 @@
     }
   },
   "issues": {
+    "integration_opt_in_summary": {
+      "title": "Enable HA Sentinel for {count} integrations?",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Bulk Opt-In ({count} integrations)",
+            "description": "**{count}** supported integrations are waiting for an HA Sentinel decision: {targets}.\n\n- [Privacy & Redaction]({privacy_url})\n- [Supported Integrations]({supported_url})\n\nChoose one option below to apply to all pending integrations without individual Repair spam.",
+            "data": {
+              "decision": "Decision for all pending integrations"
+            }
+          }
+        }
+      }
+    },
+    "security_advisory_summary": {
+      "title": "Security advisories: {total} findings ({critical} critical, {high} high)",
+      "description": "HA Sentinel consolidated **{total}** critical/high security findings into a single Repair:\n\n{details}"
+    },
+    "config_backup_auth_failed": {
+      "title": "GitHub config backup authentication failed ({repo})",
+      "description": "HA Sentinel received `401 Bad credentials` while checking `{repo}` (`{branch}`). Re-authenticate or update your GitHub backup token in HA Sentinel options."
+    },
     "integration_opt_in": {
       "title": "Enable HA Sentinel for {target}?",
       "fix_flow": {

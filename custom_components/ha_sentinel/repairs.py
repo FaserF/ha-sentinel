@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -26,6 +27,31 @@ from .notifications import (
     async_clear_draft_notification,
     async_raise_draft_notification,
 )
+from .repairs_summary import (
+    BulkOptInRepairFlow,
+    async_clear_issues_by_prefix,
+    async_sync_opt_in_summary_repair,
+    async_sync_security_summary_repair,
+)
+
+__all__ = [
+    "BulkOptInRepairFlow",
+    "OptInIntegrationRepairFlow",
+    "PendingDraftRepairFlow",
+    "async_clear_draft_alert",
+    "async_clear_draft_repair",
+    "async_clear_issues_by_prefix",
+    "async_clear_opt_in_repair",
+    "async_create_fix_flow",
+    "async_raise_draft_alert",
+    "async_raise_draft_repair",
+    "async_raise_leak_guard_repair",
+    "async_raise_opt_in_repair",
+    "async_raise_security_advisory_repair",
+    "async_sync_draft_alerts",
+    "async_sync_opt_in_summary_repair",
+    "async_sync_security_summary_repair",
+]
 
 
 def async_raise_opt_in_repair(hass: HomeAssistant, target: TargetInfo) -> None:
@@ -128,10 +154,15 @@ def async_raise_leak_guard_repair(
 ) -> None:
     """Create a persistent Repair alert when Layer 4 Leak Guard aborts submission."""
     reason_str = ", ".join(reasons) if reasons else "suspected_secret"
+    slug = re.sub(r"[^a-z0-9_]+", "_", target_name.lower()).strip("_") or "target"
+    raw_id = f"leak_guard_{target_name}"
+    clean_id = f"leak_guard_{slug}"
+    if raw_id != clean_id:
+        ir.async_delete_issue(hass, DOMAIN, raw_id)
     ir.async_create_issue(
         hass,
         DOMAIN,
-        f"leak_guard_{target_name}",
+        clean_id,
         is_fixable=True,
         is_persistent=True,
         severity=ir.IssueSeverity.ERROR,
@@ -339,6 +370,8 @@ async def async_create_fix_flow(
     data: dict[str, Any] | None,
 ) -> RepairsFlow:
     """Create the appropriate Repair flow handler."""
+    if data and data.get("kind") == "opt_in_summary":
+        return BulkOptInRepairFlow(issue_id, data)
     if data and data.get("kind") == "opt_in":
         return OptInIntegrationRepairFlow(issue_id, data)
     if data and data.get("kind") == "draft":

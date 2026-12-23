@@ -26,7 +26,7 @@ from .dedup import parse_comparable_version
 from .discovery import parse_github_repo
 from .github_client import GitHubClient
 from .models import SecurityFinding
-from .repairs import async_raise_security_advisory_repair
+from .repairs import async_sync_security_summary_repair
 
 _VALID_IOT_CLASSES = frozenset(
     {
@@ -257,9 +257,7 @@ class DynamicSecurityAnalyzer:
         self.findings = findings
         self.last_scan_at = datetime.now(UTC)
 
-        for finding in findings:
-            if finding.severity in ("critical", "high"):
-                async_raise_security_advisory_repair(hass, finding)
+        async_sync_security_summary_repair(hass, findings)
 
         return list(self.findings)
 

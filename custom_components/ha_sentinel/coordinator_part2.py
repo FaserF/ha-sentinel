@@ -24,6 +24,7 @@ from .instance_id import async_get_sentinel_instance_id
 from .models import PendingDraft, ReporterStats
 from .profiles import DEFAULT_PROFILES, PROFILE_REGISTRY
 from .repairs import (
+    async_clear_issues_by_prefix,
     async_sync_draft_alerts,
 )
 
@@ -133,6 +134,14 @@ class _HaSentinelCoordinatorPart2Mixin:
                         analytics_enabled=bool(dec.get("analytics_enabled", False)),
                     )
 
+        # Clean up legacy per-item spam repairs immediately on setup, even before GitHub auth.
+        async_clear_issues_by_prefix(
+            self.hass, "opt_in_", keep_issue_id="opt_in_summary"
+        )
+        async_clear_issues_by_prefix(
+            self.hass, "security_", keep_issue_id="security_advisory_summary"
+        )
+
         logging.getLogger().addHandler(self._log_handler)
         self._handler_attached = True
         self._unsub_dispatcher = async_dispatcher_connect(
@@ -166,16 +175,29 @@ class _HaSentinelCoordinatorPart2Mixin:
                 "ha_sentinel_deferred_init",
             )
         else:
-            self.entry.async_on_unload(
+            unsub_holder: list[Any] = []
+
+            def _on_ha_started(event: Any) -> None:
+                unsub_holder.clear()
+                self.entry.async_create_background_task(
+                    self.hass,
+                    _async_deferred_init(event),
+                    "ha_sentinel_deferred_init",
+                )
+
+            unsub_holder.append(
                 self.hass.bus.async_listen_once(
                     EVENT_HOMEASSISTANT_STARTED,
-                    lambda event: self.entry.async_create_background_task(
-                        self.hass,
-                        _async_deferred_init(event),
-                        "ha_sentinel_deferred_init",
-                    ),
+                    _on_ha_started,
                 )
             )
+
+            def _safe_unsub() -> None:
+                if unsub_holder:
+                    cb = unsub_holder.pop()
+                    cb()
+
+            self.entry.async_on_unload(_safe_unsub)
 
     async def async_shutdown(self) -> None:
         """Detach log handler, cancel pending tasks, and persist state."""
