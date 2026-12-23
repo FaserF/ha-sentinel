@@ -8,7 +8,7 @@ import type {
   RepoIssueSummary,
   TargetSummary,
   TrackedIssueSummary,
-} from "../../shared/types";
+} from "../../types";
 
 type SubView = "drafts" | "tracked" | "explorer";
 

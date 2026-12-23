@@ -9,7 +9,7 @@ import type {
   ManualIssuePreview,
   ManualIssueSubmitResult,
   TargetSummary,
-} from "../../shared/types";
+} from "../../types";
 
 @customElement("ha-sentinel-report-tab")
 export class HaSentinelReportTab extends LitElement {

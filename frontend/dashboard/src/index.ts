@@ -1,6 +1,6 @@
 import { LitElement, css, html } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import type { HassLike } from "../../shared/types";
+import type { HassLike } from "../../types";
 
 @customElement("ha-sentinel-summary-card")
 export class HaSentinelSummaryCard extends LitElement {

@@ -29,7 +29,7 @@ import {
   renderToast,
   submitIntegrationOptionsFlow,
 } from "@faserf/ha-ui";
-import type { HassLike, LearnedRule, PendingDraft, SecurityFinding, SentinelSnapshot } from "../../shared/types";
+import type { HassLike, LearnedRule, PendingDraft, SecurityFinding, SentinelSnapshot } from "../../types";
 import "./report-issue-tab";
 import "./triage-issues-tab";
 
