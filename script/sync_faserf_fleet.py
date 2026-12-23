@@ -17,7 +17,9 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CATALOG_DIR = REPO_ROOT / "catalog"
-DEFAULT_FLEET_URL = "https://raw.githubusercontent.com/FaserF/repo-template/main/fleet.yml"
+DEFAULT_FLEET_URL = (
+    "https://raw.githubusercontent.com/FaserF/repo-template/main/fleet.yml"
+)
 DEFAULT_FEATURES = [
     "automated_error_reporting",
     "diagnostic_reporting",
@@ -67,7 +69,11 @@ def _fetch_manifest(
         if not isinstance(entries, list):
             return None
         for entry in entries:
-            if isinstance(entry, dict) and entry.get("type") == "dir" and entry.get("name"):
+            if (
+                isinstance(entry, dict)
+                and entry.get("type") == "dir"
+                and entry.get("name")
+            ):
                 domain = str(entry["name"])
                 m_req = urllib.request.Request(
                     f"https://raw.githubusercontent.com/{owner}/{repo_name}/main/custom_components/{domain}/manifest.json",
@@ -145,7 +151,10 @@ def sync_catalog(
                 "updated_at": now,
             }
             stats["added"] += 1
-        elif existing_int.get("status") != target_status or existing_int.get("name") != name:
+        elif (
+            existing_int.get("status") != target_status
+            or existing_int.get("name") != name
+        ):
             existing_int["status"] = target_status
             existing_int["name"] = name
             existing_int["updated_at"] = now
@@ -166,7 +175,10 @@ def sync_catalog(
                 "added_at": now,
                 "updated_at": now,
             }
-        elif existing_ana.get("status") != target_status or existing_ana.get("name") != name:
+        elif (
+            existing_ana.get("status") != target_status
+            or existing_ana.get("name") != name
+        ):
             existing_ana["status"] = target_status
             existing_ana["name"] = name
             existing_ana["updated_at"] = now
@@ -174,7 +186,10 @@ def sync_catalog(
     for old_full, replacement in superseded_map.items():
         if old_full in int_by_repo:
             item = int_by_repo[old_full]
-            if item.get("status") != "superseded" or item.get("superseded_by") != replacement:
+            if (
+                item.get("status") != "superseded"
+                or item.get("superseded_by") != replacement
+            ):
                 item["status"] = "superseded"
                 item["superseded_by"] = replacement
                 item["updated_at"] = now
@@ -185,8 +200,12 @@ def sync_catalog(
                 item["status"] = "superseded"
                 item["updated_at"] = now
 
-    int_doc["items"] = sorted(int_by_repo.values(), key=lambda i: i["repository"].lower())
-    ana_doc["items"] = sorted(ana_by_repo.values(), key=lambda i: i["repository"].lower())
+    int_doc["items"] = sorted(
+        int_by_repo.values(), key=lambda i: i["repository"].lower()
+    )
+    ana_doc["items"] = sorted(
+        ana_by_repo.values(), key=lambda i: i["repository"].lower()
+    )
 
     int_path.write_text(json.dumps(int_doc, indent=2) + "\n", encoding="utf-8")
     ana_path.write_text(json.dumps(ana_doc, indent=2) + "\n", encoding="utf-8")
@@ -205,9 +224,7 @@ def main(argv: list[str] | None = None) -> int:
 
     fleet = _load_fleet(args.fleet_file, args.fleet_url)
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    stats = sync_catalog(
-        fleet, local_repos_dir=args.local_repos_dir, gh_token=token
-    )
+    stats = sync_catalog(fleet, local_repos_dir=args.local_repos_dir, gh_token=token)
     print(json.dumps(stats))
     if not args.skip_docs:
         subprocess.run(
