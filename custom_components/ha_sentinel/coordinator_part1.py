@@ -43,7 +43,7 @@ from .repairs import (
     async_clear_draft_alert,
     async_clear_opt_in_repair,
     async_raise_leak_guard_repair,
-    async_raise_opt_in_repair,
+    async_sync_opt_in_summary_repair,
 )
 from .submission import async_flush_retry_queue
 
@@ -149,9 +149,10 @@ class _HaSentinelCoordinatorPart1Mixin:
         return SEVERITY_LEVELS.get(target.min_severity, 40)
 
     def _sync_opt_in_repairs(self) -> None:
-        """Raise one-time opt-in Repairs for undecided officially supported/FaserF integrations."""
+        """Raise one consolidated opt-in Repair for undecided supported integrations."""
         subentries = self._collect_subentry_configs()
         overrides = self.config.get(CONF_TARGET_OVERRIDES) or {}
+        pending: list[TargetInfo] = []
         for target in self.targets.values():
             if (
                 target.kind != TARGET_INTEGRATION
@@ -166,7 +167,31 @@ class _HaSentinelCoordinatorPart1Mixin:
                 or target.target_key in overrides
             ):
                 continue
-            async_raise_opt_in_repair(self.hass, target)
+            pending.append(target)
+        async_sync_opt_in_summary_repair(self.hass, pending)
+
+    async def async_apply_bulk_opt_in_decisions(
+        self,
+        target_keys: list[str],
+        *,
+        auto_reporting: bool,
+        diagnostic_reporting: bool,
+        analytics_enabled: bool = False,
+    ) -> None:
+        """Persist opt-in decisions for multiple targets in a single refresh."""
+        for target_key in target_keys:
+            self.store.record_opt_in_decision(
+                target_key,
+                auto_reporting=auto_reporting,
+                diagnostic_reporting=diagnostic_reporting,
+                analytics_enabled=analytics_enabled,
+            )
+            target = self.targets.get(target_key)
+            if target is not None:
+                async_clear_opt_in_repair(self.hass, target.short_name)
+        await self.async_refresh_discovery()
+        await self.store.async_save()
+        self.async_set_updated_data(self._build_snapshot())
 
     async def async_apply_opt_in_decision(
         self,
