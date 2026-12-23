@@ -46,7 +46,7 @@ async def test_config_flow_pat_happy_path(hass) -> None:
     assert result2["step_id"] == "auth_pat"
 
     with patch(
-        "custom_components.ha_sentinel.config_flow.async_validate_pat",
+        "custom_components.ha_sentinel.config_flow_part1.async_validate_pat",
         return_value={"login": "FaserF", "scopes": ["public_repo"]},
     ):
         result3 = await hass.config_entries.flow.async_configure(
@@ -65,10 +65,10 @@ async def test_config_flow_pat_happy_path(hass) -> None:
                 CONF_CUSTOM_REDACTIONS: "private.example",
             },
         )
-    if result4.get("step_id") == "privacy":
-        result4 = await hass.config_entries.flow.async_configure(
-            result4["flow_id"], {"privacy_accepted": True}
-        )
+        if result4.get("step_id") == "privacy":
+            result4 = await hass.config_entries.flow.async_configure(
+                result4["flow_id"], {"privacy_accepted": True}
+            )
     assert result4["type"] is FlowResultType.CREATE_ENTRY
     assert result4["title"] == "HA Sentinel (FaserF)"
     assert result4["options"][CONF_CUSTOM_REDACTIONS] == ["private.example"]
@@ -85,7 +85,7 @@ async def test_config_flow_github_app_and_reauth(hass) -> None:
     assert res_app["step_id"] == "auth_github_app"
 
     with patch(
-        "custom_components.ha_sentinel.config_flow.async_validate_github_app",
+        "custom_components.ha_sentinel.config_flow_part1.async_validate_github_app",
         return_value={
             "installation_id": "171483846",
             "account_login": "FaserF",
@@ -137,7 +137,7 @@ async def test_config_flow_github_app_and_reauth(hass) -> None:
     assert reauth["step_id"] == "reauth_confirm"
     with (
         patch(
-            "custom_components.ha_sentinel.config_flow.async_validate_pat",
+            "custom_components.ha_sentinel.config_flow_part1.async_validate_pat",
             return_value={"login": "FaserF", "scopes": ["public_repo"]},
         ),
         patch("custom_components.ha_sentinel.async_setup_entry", return_value=True),

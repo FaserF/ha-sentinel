@@ -78,17 +78,20 @@ async def _setup_integration(
             "custom_components.ha_sentinel.redactor.get_supervisor_client",
             return_value=mock_supervisor_client,
         ),
-        patch("custom_components.ha_sentinel.coordinator.is_hassio", return_value=True),
         patch(
-            "custom_components.ha_sentinel.coordinator.get_supervisor_client",
+            "custom_components.ha_sentinel.coordinator_part1.is_hassio",
+            return_value=True,
+        ),
+        patch(
+            "custom_components.ha_sentinel.coordinator_part1.get_supervisor_client",
             return_value=mock_supervisor_client,
         ),
         patch(
-            "custom_components.ha_sentinel.log_monitor.async_fetch_core_logs",
+            "custom_components.ha_sentinel.coordinator_part1.async_fetch_core_logs",
             return_value=[],
         ),
         patch(
-            "custom_components.ha_sentinel.log_monitor.async_poll_addon_logs",
+            "custom_components.ha_sentinel.coordinator_part1.async_poll_addon_logs",
             return_value=[],
         ),
         patch(

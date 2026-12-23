@@ -77,4 +77,4 @@ async def test_ws_api_registration_idempotent(hass) -> None:
     with patch.object(ws_api.websocket_api, "async_register_command") as reg:
         ws_api.async_setup_ws_api(hass)
         ws_api.async_setup_ws_api(hass)
-    assert reg.call_count == 12
+    assert reg.call_count == 16
