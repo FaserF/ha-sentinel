@@ -451,8 +451,13 @@ class PrivacyRedactor:
                 reasons.append("custom_redaction_survived")
                 break
 
+        # Allow standard Home Assistant Supervisor internal Docker proxy CIDRs
+        # (e.g. trusted_proxies: 172.30.33.0/24) which are identical on every HA OS host.
+        leak_check_text = re.sub(
+            r"\b172\.30\.3[23]\.0/2[34]\b", "", without_marker
+        )
         for name, pattern in LEAK_CHECK_PATTERNS:
-            if pattern.search(without_marker):
+            if pattern.search(leak_check_text):
                 reasons.append(f"pattern_survived:{name}")
 
         for lit in self._harvested_literals:

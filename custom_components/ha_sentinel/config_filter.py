@@ -47,6 +47,11 @@ HARD_DENY_PATTERNS: tuple[str, ...] = (
     "*.bak*",
     "*.backup*",
     "backups/**",
+    "backups_audit_*",
+    "backups_audit_*/**",
+    "blueprints/**",
+    "*.md",
+    "*.MD",
     "custom_components/**",
     "deps/**",
     "tts/**",
@@ -73,8 +78,6 @@ DEFAULT_ALLOW_PATTERNS: tuple[str, ...] = (
     "themes/**",
     "dummy_files/**",
     "secrets.fake.yaml",
-    "README.md",
-    "README.MD",
     ".gitignore",
 )
 
@@ -245,6 +248,7 @@ def collect_sanitized_config_files(
         "tts",
         "www",
         "backups",
+        "blueprints",
         "audio_cache",
     }
 

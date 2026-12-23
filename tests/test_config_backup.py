@@ -55,6 +55,8 @@ def test_hard_denied_and_safe_pull_path() -> None:
         ".git/config",
         ".github/workflows/ci.yml",
         ".ha_mcp/backups/test.yaml",
+        "backups_audit_20261207/configuration.yaml",
+        "blueprints/automation/foo/bar.yaml",
         "home-assistant_v2.db",
         "SERVICE_ACCOUNT.json",
         "Homeassistant_google_assistant.json",
@@ -144,6 +146,19 @@ def test_collect_sanitized_config_blocks_and_redacts_inline_secrets(
     )
     assert "configuration.yaml" in res.redacted_paths
     assert fake_tok.encode("utf-8") not in res.files["configuration.yaml"]
+
+
+def test_supervisor_trusted_proxy_cidr_allowed_but_lan_ip_blocked() -> None:
+    redactor = PrivacyRedactor({})
+    ok_sup, reasons_sup = redactor.verify_no_leaks(
+        "configuration.yaml", "http:\n  trusted_proxies:\n    - 172.30.33.0/24\n"
+    )
+    assert ok_sup, reasons_sup
+    ok_lan, reasons_lan = redactor.verify_no_leaks(
+        "automations.yaml", "number: sip:voip@192.168.1.2:5070\n"
+    )
+    assert not ok_lan
+    assert "pattern_survived:private_ip" in reasons_lan
 
 
 @pytest.mark.asyncio
