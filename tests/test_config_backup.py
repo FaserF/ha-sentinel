@@ -215,8 +215,8 @@ async def test_backup_config_skips_commit_when_unchanged(tmp_path: Path) -> None
     hass = MagicMock()
     hass.config.config_dir = str(tmp_path)
 
-    async def _exec(fn):
-        return fn()
+    async def _exec(fn, *args):
+        return fn(*args)
 
     hass.async_add_executor_job = AsyncMock(side_effect=_exec)
     coord = SimpleNamespace(
@@ -228,6 +228,7 @@ async def test_backup_config_skips_commit_when_unchanged(tmp_path: Path) -> None
         },
         auth=SimpleNamespace(accounts={}),
         redactor=PrivacyRedactor({}),
+        github=MagicMock(),
         async_set_updated_data=MagicMock(),
         _build_snapshot=MagicMock(return_value={}),
     )
@@ -441,6 +442,6 @@ async def test_bidirectional_sync_remote_wins_and_auto_push_and_state_persist(
     assert mgr.last_synced_sha == "new_remote_sha"
     assert store.config_backup_state["last_synced_sha"] == "new_remote_sha"
     assert store.dirty is True
-    mock_push.assert_awaited_once_with(reason="auto_sync")
+    mock_push.assert_awaited_once_with(reason="auto_sync", head_sha="new_remote_sha")
     reloaded = {call.args[0] for call in hass.services.async_call.call_args_list}
     assert {"automation", "template", "input_boolean"}.issubset(reloaded)

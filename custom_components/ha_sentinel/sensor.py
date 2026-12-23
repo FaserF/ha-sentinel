@@ -109,6 +109,7 @@ def _backup_attrs(coord: HaSentinelCoordinator) -> dict[str, Any]:
         "synced_sha": bm.last_synced_sha,
         "files_count": bm.last_backup_files,
         "last_error": bm.last_error,
+        "rate_limit_reset_at": getattr(bm, "rate_limit_reset_at", None),
     }
 
 
