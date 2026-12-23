@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
@@ -32,6 +32,27 @@ _is_deterministic_deprecation_warning = is_deterministic_deprecation_warning
 
 class _HaSentinelCoordinatorPart2Mixin:
     """Mixin part 2 for HaSentinelCoordinator."""
+
+    if TYPE_CHECKING:
+        _async_startup_backfill: Any
+        _build_snapshot: Any
+        _discovery_refresh_task: Any
+        _drain_task: Any
+        _handle_config_entry_changed: Any
+        _handler_attached: Any
+        _log_handler: Any
+        _unsub_dispatcher: Any
+        async_refresh_discovery: Any
+        async_set_updated_data: Any
+        auth: Any
+        catalog: Any
+        config: Any
+        config_backup: Any
+        entry: Any
+        hass: Any
+        instance_id: Any
+        redactor: Any
+        store: Any
 
     @property
     def pending_drafts(self) -> dict[str, PendingDraft]:

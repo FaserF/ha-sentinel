@@ -39,11 +39,15 @@ from .template_engine import IssueTemplateEngine
 _is_deterministic_deprecation_warning = is_deterministic_deprecation_warning
 
 
-from .coordinator_part1 import _HaSentinelCoordinatorPart1Mixin
-from .coordinator_part2 import _HaSentinelCoordinatorPart2Mixin
+from .coordinator_part1 import _HaSentinelCoordinatorPart1Mixin  # noqa: E402
+from .coordinator_part2 import _HaSentinelCoordinatorPart2Mixin  # noqa: E402
 
 
-class HaSentinelCoordinator(_HaSentinelCoordinatorPart1Mixin, _HaSentinelCoordinatorPart2Mixin, DataUpdateCoordinator[dict[str, Any]]):
+class HaSentinelCoordinator(
+    _HaSentinelCoordinatorPart1Mixin,
+    _HaSentinelCoordinatorPart2Mixin,
+    DataUpdateCoordinator[dict[str, Any]],
+):
     """Coordinates log monitoring, catalog opt-in, redaction, dedup, analytics, and security."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -89,33 +93,3 @@ class HaSentinelCoordinator(_HaSentinelCoordinatorPart1Mixin, _HaSentinelCoordin
         self._last_discovery_at: datetime | None = None
         self._addon_startup_counts: dict[str, int] = {}
         self._unavailable_repos: set[str] = set()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
