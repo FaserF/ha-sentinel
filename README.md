@@ -83,6 +83,8 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 | `draft_notify_service` | `config:scope, options:general` | `string/auto` | Optional Push Notify Service (e.g. notify.mobile_app_phone) |
 | `custom_redactions` | `config:scope, options:redaction` | `string/auto` | Extra Private Domains / Words to Redact (comma-separated) |
 | `privacy_accepted` | `config:privacy` | `string/auto` | I understand and accept this data processing |
+| `sentinel_issues_opt_in` | `config:privacy` | `string/auto` | Optional: Share redacted error & diagnostic reports via HA Sentinel |
+| `sentinel_analytics_opt_in` | `config:privacy` | `string/auto` | Optional: Share anonymous usage counters via HA Sentinel |
 | `enabled_targets` | `config:bulk_opt_in` | `string/auto` | Monitored Integrations |
 | `backup_repo` | `options:config_backup` | `option` | Target GitHub Repository (owner/repo) |
 | `backup_branch` | `options:config_backup` | `option` | Target Branch |
@@ -99,8 +101,6 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 | `analytics_cooldown_days` | `options:analytics_security` | `option` | Anonymous GitHub analytics reporting cooldown |
 | `security_scan_enabled` | `options:analytics_security` | `option` | Enable dynamic custom integration security analysis (OSV.dev & GHSA) |
 | `security_scan_interval_hours` | `options:analytics_security` | `option` | Security scan interval (hours) |
-| `notify_issue_created` | `options:general, options:edit_target` | `option` | Notify on autonomous issue creation (opt-out) |
-| `notify_issue_resolved` | `options:general, options:edit_target` | `option` | Notify when reported issues are resolved (default) |
 
 ## 🔌 Services & Endpoints
 
