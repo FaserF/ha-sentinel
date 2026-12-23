@@ -46,8 +46,8 @@ Every integration and Supervisor add-on listed below is validated by HA Sentinel
 | [FaserF/ha-tasmota-update](https://github.com/FaserF/ha-tasmota-update) | `tasmota_fwupdate` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-webserver](https://github.com/FaserF/ha-webserver) | `webserver_app` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-whatsapp](https://github.com/FaserF/ha-whatsapp) | `whatsapp` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
-| [FaserF/ha-wurstserver](https://github.com/FaserF/ha-wurstserver) | `wurstserver` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
-| [FaserF/ha-zorneding](https://github.com/FaserF/ha-zorneding) | `zorneding` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| FaserF/ha-wurstserver (private) | `wurstserver` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| FaserF/ha-zorneding (private) | `zorneding` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 
 ## Supervisor Add-ons (1)
 
@@ -94,5 +94,5 @@ Every integration and Supervisor add-on listed below is validated by HA Sentinel
 | [FaserF/ha-tasmota-update](https://github.com/FaserF/ha-tasmota-update) | `tasmota_fwupdate` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
 | [FaserF/ha-webserver](https://github.com/FaserF/ha-webserver) | `webserver_app` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
 | [FaserF/ha-whatsapp](https://github.com/FaserF/ha-whatsapp) | `whatsapp` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
-| [FaserF/ha-wurstserver](https://github.com/FaserF/ha-wurstserver) | `wurstserver` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
-| [FaserF/ha-zorneding](https://github.com/FaserF/ha-zorneding) | `zorneding` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| FaserF/ha-wurstserver (private) | `wurstserver` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| FaserF/ha-zorneding (private) | `zorneding` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
