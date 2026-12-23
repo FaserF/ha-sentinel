@@ -80,11 +80,11 @@ async def _setup_entry(
             return_value=False,
         ),
         patch(
-            "custom_components.ha_sentinel.coordinator.is_hassio",
+            "custom_components.ha_sentinel.coordinator_part1.is_hassio",
             return_value=False,
         ),
         patch(
-            "custom_components.ha_sentinel.log_monitor.async_fetch_core_logs",
+            "custom_components.ha_sentinel.coordinator_part1.async_fetch_core_logs",
             return_value=[],
         ),
         patch(
