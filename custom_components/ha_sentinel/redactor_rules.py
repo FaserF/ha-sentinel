@@ -71,6 +71,15 @@ SAFE_HARVEST_STOPWORDS: frozenset[str] = frozenset(
         "custom",
         "addons",
         "latest",
+        "switch",
+        "location",
+        "secret",
+        "config",
+        "storage",
+        "scripts",
+        "backups",
+        "workflows",
+        "github",
     }
 )
 

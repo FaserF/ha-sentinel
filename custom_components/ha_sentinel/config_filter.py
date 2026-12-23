@@ -17,6 +17,10 @@ HARD_DENY_PATTERNS: tuple[str, ...] = (
     ".cloud/**",
     ".git",
     ".git/**",
+    ".github",
+    ".github/**",
+    ".ha_mcp",
+    ".ha_mcp/**",
     ".ha_sentinel_rollback",
     ".ha_sentinel_rollback/**",
     ".ha_run.lock",
@@ -72,7 +76,6 @@ DEFAULT_ALLOW_PATTERNS: tuple[str, ...] = (
     "README.md",
     "README.MD",
     ".gitignore",
-    ".github/**",
 )
 
 DEFAULT_PULL_EXCLUDE_PATTERNS: tuple[str, ...] = (
@@ -231,6 +234,8 @@ def collect_sanitized_config_files(
 
     skip_top_dirs = {
         ".git",
+        ".github",
+        ".ha_mcp",
         ".storage",
         ".cloud",
         ".ha_sentinel_rollback",

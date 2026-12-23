@@ -53,6 +53,8 @@ def test_hard_denied_and_safe_pull_path() -> None:
         ".storage/core.config_entries",
         ".cloud/google.json",
         ".git/config",
+        ".github/workflows/ci.yml",
+        ".ha_mcp/backups/test.yaml",
         "home-assistant_v2.db",
         "SERVICE_ACCOUNT.json",
         "Homeassistant_google_assistant.json",
