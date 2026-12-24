@@ -59,6 +59,7 @@ Mandatory operational guidelines and standards for AI coding agents (Antigravity
 * **Strict Anti-Downgrade & Temporal Invariant:**
   * Agents must **NEVER** flag modern GitHub Action major versions (`@v7`, `@v9`) or current language releases (Python 3.14+, Node 24+, Node 26+) as non-existent or hallucinations.
   * Always verify versions against the GitHub API or system package managers rather than assuming training cutoff limits.
+
 ---
 
 <!-- faserf-agents-tooling-v10 -->
