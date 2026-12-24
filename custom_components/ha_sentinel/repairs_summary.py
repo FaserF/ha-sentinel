@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import voluptuous as vol
@@ -75,7 +76,7 @@ def async_sync_opt_in_summary_repair(
         data={
             "kind": "opt_in_summary",
             "target_keys": ",".join(target_options.keys()),
-            "target_options": target_options,
+            "target_options": json.dumps(target_options),
             "count": len(pending_targets),
             "targets": sample,
         },
@@ -164,7 +165,7 @@ def async_sync_security_summary_repair(
         },
         data={
             "kind": "security_advisory_summary",
-            "finding_ids": [f.finding_id for f in unique],
+            "finding_ids": ",".join(f.finding_id for f in unique),
             "total": len(unique),
             "critical": critical_count,
             "high": high_count,
@@ -253,11 +254,22 @@ class BulkOptInRepairFlow(RepairsFlow):
     ) -> data_entry_flow.FlowResult:
         """Apply per-integration opt-in decisions with optional diagnostics/analytics."""
         raw_opts = self._data.get("target_options")
-        target_options: dict[str, str] = (
-            {str(k): str(v) for k, v in raw_opts.items()}
-            if isinstance(raw_opts, dict)
-            else {}
-        )
+        if isinstance(raw_opts, str):
+            try:
+                parsed_opts = json.loads(raw_opts)
+            except ValueError:
+                parsed_opts = {}
+            target_options = (
+                {str(k): str(v) for k, v in parsed_opts.items()}
+                if isinstance(parsed_opts, dict)
+                else {}
+            )
+        else:
+            target_options = (
+                {str(k): str(v) for k, v in raw_opts.items()}
+                if isinstance(raw_opts, dict)
+                else {}
+            )
         raw_keys = self._data.get("target_keys") or ""
         all_keys = (
             [k.strip() for k in raw_keys.split(",") if k.strip()]
