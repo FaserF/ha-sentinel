@@ -193,6 +193,15 @@
           "accounts": "Add Secondary GitHub Account",
           "auth": "Update GitHub Tokens",
           "config_backup": "Config-Backup & Auto-Sync"
+        },
+        "sections": {
+          "github_api": {
+            "name": "GitHub API (Optional)",
+            "description": "Optionaler GitHub-API-Token für höhere Limits (5.000 Anfr./h). Wenn HA Sentinel installiert und mit GitHub verbunden ist, wird es automatisch genutzt.",
+            "data": {
+              "github_token": "GitHub Personal Access Token (optionales Override)"
+            }
+          }
         }
       },
       "config_backup": {
