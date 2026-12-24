@@ -5,6 +5,11 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
+from .redactor_harvest import (
+    harvest_literal_pattern,
+    harvested_literal_matches,
+    strip_non_ip_literals,
+)
 from .shared_specs import load_shared_spec
 
 _REDACTOR_SPEC = load_shared_spec("redactor-rules.json")
@@ -442,12 +447,6 @@ def is_sensitive_key(key: str) -> bool:
             return True
     return False
 
-
-from .redactor_harvest import (
-    harvest_literal_pattern,
-    harvested_literal_matches,
-    strip_non_ip_literals,
-)
 
 __all__ = [
     "filter_harvested_literals",
