@@ -443,11 +443,18 @@ def is_sensitive_key(key: str) -> bool:
     return False
 
 
-_SHORT_WORD_RE = re.compile(r"^[A-Za-z0-9_]+$")
-_VERSION_4PART_RE = re.compile(
-    r"(?i)\b(?:version|targetabi|v)[\s:=*`\"']{0,8}\d+\.\d+\.\d+\.\d+\b"
+from .redactor_harvest import (
+    harvest_literal_pattern,
+    harvested_literal_matches,
+    strip_non_ip_literals,
 )
-_LOOPBACK_IP_RE = re.compile(r"\b(?:0\.0\.0\.0|127\.0\.0\.1)\b")
+
+__all__ = [
+    "filter_harvested_literals",
+    "harvest_literal_pattern",
+    "harvested_literal_matches",
+    "strip_non_ip_literals",
+]
 
 
 def filter_harvested_literals(literals: Iterable[str]) -> set[str]:
@@ -460,47 +467,3 @@ def filter_harvested_literals(literals: Iterable[str]) -> set[str]:
         if len(lit) >= min_len:
             filtered.add(lit)
     return filtered
-
-
-def harvest_literal_pattern(lit: str) -> str:
-    """Return boundary-guarded regex for short alphanumeric literals."""
-    escaped = re.escape(lit)
-    if len(lit) < 12 and _SHORT_WORD_RE.fullmatch(lit):
-        return rf"(?<![A-Za-z0-9_]){escaped}(?![A-Za-z0-9_])"
-    return escaped
-
-
-def strip_non_ip_literals(text: str) -> str:
-    """Strip HA proxy CIDRs, 4-part versions, and loopback bind literals before IP leak check."""
-    cleaned = re.sub(r"\b172\.30\.3[23]\.0/2[34]\b", "", text)
-    cleaned = _VERSION_4PART_RE.sub("", cleaned)
-    return _LOOPBACK_IP_RE.sub("", cleaned)
-
-
-_HA_ENTITY_PREFIX_RE = re.compile(
-    r"(?:^|[^A-Za-z0-9_])(?:person|sensor|binary_sensor|device_tracker|switch|light|climate|"
-    r"cover|media_player|notify|input_boolean|input_text|input_number|input_select|"
-    r"input_datetime|automation|script|scene|zone|group|camera|lock|vacuum|fan|"
-    r"button|number|select|calendar|weather|update|todo)\.$",
-    re.IGNORECASE,
-)
-
-
-def harvested_literal_matches(lit: str, text: str) -> bool:
-    """Return True if a harvested literal survives in text using boundary matching."""
-    if len(lit) < 12 and _SHORT_WORD_RE.fullmatch(lit):
-        pat = re.compile(harvest_literal_pattern(lit))
-        for match in pat.finditer(text):
-            start, end = match.start(), match.end()
-            # Skip matches that are HA entity IDs (e.g. person.<name>, sensor.<name>)
-            prefix = text[max(0, start - 24) : start]
-            if _HA_ENTITY_PREFIX_RE.search(prefix):
-                continue
-            # Skip bare YAML mapping keys (e.g. "  <lit>:")
-            line_start = text.rfind("\n", 0, start) + 1
-            after = text[end : end + 2]
-            if after.startswith(":") and not text[line_start:start].strip():
-                continue
-            return True
-        return False
-    return lit in text

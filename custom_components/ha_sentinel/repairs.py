@@ -34,6 +34,8 @@ from .notifications import (
 )
 from .repairs_summary import (
     BulkOptInRepairFlow,
+    ConfigPullAvailableRepairFlow,
+    LeakGuardRepairFlow,
     SecurityAdvisorySummaryRepairFlow,
     async_clear_issues_by_prefix,
     async_sync_opt_in_summary_repair,
@@ -372,113 +374,6 @@ class PendingDraftRepairFlow(RepairsFlow):
                 "repo": str(self._data.get("repo", "")),
                 "title": str(self._data.get("title", "")),
                 "excerpt": str(self._data.get("excerpt", "")),
-            },
-        )
-
-
-class LeakGuardRepairFlow(RepairsFlow):
-    """Interactive repair flow for Leak Guard blocks (issue draft or config backup)."""
-
-    def __init__(self, issue_id: str, data: dict[str, Any] | None) -> None:
-        """Initialize leak guard repair flow."""
-        super().__init__()
-        self._issue_id = issue_id
-        self._data = data or {}
-
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> data_entry_flow.FlowResult:
-        """Acknowledge block or retry config backup."""
-        is_backup = self._data.get("kind") == "config_backup_leak_blocked"
-        if user_input is not None:
-            action = str(user_input.get("action") or "dismiss")
-            if is_backup and action == "retry_backup":
-                entries = self.hass.config_entries.async_entries(DOMAIN)
-                coord = entries[0].runtime_data if entries else None
-                if coord is None:
-                    return self.async_abort(reason="action_failed")
-                try:
-                    await coord.config_backup.async_backup_config(reason="repair_retry")
-                    ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
-                    coord.async_set_updated_data(coord._build_snapshot())
-                except Exception as err:
-                    LOGGER.warning("Config backup retry failed: %s", err)
-                    return self.async_abort(reason="action_failed")
-                return self.async_create_entry(data={})
-            ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
-            return self.async_create_entry(data={})
-
-        options = ["retry_backup", "dismiss"] if is_backup else ["dismiss"]
-        default_action = "retry_backup" if is_backup else "dismiss"
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("action", default=default_action): SelectSelector(
-                        SelectSelectorConfig(
-                            options=options,
-                            translation_key="leak_guard_repair_action",
-                            mode=SelectSelectorMode.LIST,
-                        )
-                    )
-                }
-            ),
-            description_placeholders={
-                "target": str(self._data.get("target") or "config_backup"),
-                "reasons": str(self._data.get("reasons") or ""),
-                "files": str(self._data.get("files") or ""),
-            },
-        )
-
-
-class ConfigPullAvailableRepairFlow(RepairsFlow):
-    """Interactive repair flow to pull or dismiss an available remote config update."""
-
-    def __init__(self, issue_id: str, data: dict[str, Any] | None) -> None:
-        """Initialize config pull repair flow."""
-        super().__init__()
-        self._issue_id = issue_id
-        self._data = data or {}
-
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> data_entry_flow.FlowResult:
-        """Apply remote config update or dismiss this reminder."""
-        if user_input is not None:
-            action = str(user_input.get("action") or "dismiss")
-            if action == "pull_now":
-                entries = self.hass.config_entries.async_entries(DOMAIN)
-                coord = entries[0].runtime_data if entries else None
-                if coord is None:
-                    return self.async_abort(reason="action_failed")
-                try:
-                    await coord.config_backup.async_pull_config(
-                        commit_sha=str(self._data.get("full_sha") or "") or None
-                    )
-                    coord.async_set_updated_data(coord._build_snapshot())
-                except Exception as err:
-                    LOGGER.error("Config pull repair action failed: %s", err)
-                    return self.async_abort(reason="action_failed")
-            ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
-            return self.async_create_entry(data={})
-
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("action", default="pull_now"): SelectSelector(
-                        SelectSelectorConfig(
-                            options=["pull_now", "dismiss"],
-                            translation_key="config_pull_repair_action",
-                            mode=SelectSelectorMode.LIST,
-                        )
-                    )
-                }
-            ),
-            description_placeholders={
-                "repo": str(self._data.get("repo") or ""),
-                "branch": str(self._data.get("branch") or "main"),
-                "sha": str(self._data.get("sha") or ""),
             },
         )
 

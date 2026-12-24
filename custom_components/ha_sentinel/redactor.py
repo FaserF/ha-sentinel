@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import base64
 import math
 import re
 from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
 
 import yaml
 from homeassistant.components.hassio import get_supervisor_client
@@ -19,18 +17,15 @@ from homeassistant.helpers.hassio import is_hassio
 from .const import (
     CONF_CUSTOM_REDACTION_REGEXES,
     CONF_CUSTOM_REDACTIONS,
-    CONF_FALLBACK_TOKEN,
     CONF_FALLBACK_USER,
-    CONF_GITHUB_TOKEN,
     CONF_OWNER_ALLOWLIST,
-    CONF_PRIVATE_KEY,
     CONF_STRICT_ENTROPY_GUARD,
     DEFAULT_STRICT_ENTROPY_GUARD,
-    DOMAIN,
     FINGERPRINT_PREFIX,
     LOGGER,
 )
 from .models import RedactionResult, TargetInfo
+from .redactor_harvest import async_harvest_secrets_with_sources
 from .redactor_rules import (
     HIGH_ENTROPY_CANDIDATE_RE,
     LEAK_CHECK_PATTERNS,
@@ -302,81 +297,14 @@ class PrivacyRedactor:
 
     async def async_refresh_secrets(self, hass: HomeAssistant) -> int:
         """Layer 1: Harvest sensitive values from config entries, secrets.yaml, and add-ons."""
-        collected: dict[str, str] = {}
-        entry_domains: set[str] = set()
-
-        for entry in hass.config_entries.async_entries():
-            if entry.domain:
-                entry_domains.add(entry.domain)
-            if entry.domain == DOMAIN:
-                for key in (CONF_GITHUB_TOKEN, CONF_FALLBACK_TOKEN, CONF_PRIVATE_KEY):
-                    val = entry.data.get(key)
-                    if isinstance(val, str) and len(val.strip()) >= 6:
-                        collected[val.strip()] = f"config_entry:{DOMAIN}.{key}"
-                continue
-            prefix = f"config_entry:{entry.domain}"
-            collected.update(
-                _walk_sensitive_with_sources(dict(entry.data), source_prefix=prefix)
-            )
-            collected.update(
-                _walk_sensitive_with_sources(dict(entry.options), source_prefix=prefix)
-            )
-
-        secrets_path = Path(hass.config.path("secrets.yaml"))
-        collected.update(
-            await hass.async_add_executor_job(
-                _read_secrets_yaml_with_sources, secrets_path
-            )
+        self._harvested_sources = await async_harvest_secrets_with_sources(
+            hass,
+            _walk_sensitive_with_sources,
+            _read_secrets_yaml_with_sources,
+            self._public_exclusion_set,
+            is_hassio_fn=is_hassio,
+            get_supervisor_fn=get_supervisor_client,
         )
-
-        if is_hassio(hass):
-            supervisor = get_supervisor_client(hass)
-            if supervisor is not None:
-                try:
-                    addons = await supervisor.addons.list()
-                    for addon in addons:
-                        slug = getattr(addon, "slug", "")
-                        if not slug:
-                            continue
-                        try:
-                            info = await supervisor.addons.addon_info(slug)
-                            opts = getattr(info, "options", None)
-                            if isinstance(opts, dict):
-                                collected.update(
-                                    _walk_sensitive_with_sources(
-                                        opts, source_prefix=f"addon:{slug}"
-                                    )
-                                )
-                        except Exception as err:
-                            LOGGER.debug(
-                                "Skipping options harvest for add-on %s: %s", slug, err
-                            )
-                except Exception as err:
-                    LOGGER.debug("Supervisor secret harvest skipped: %s", err)
-
-        public_lower = self._public_exclusion_set(entry_domains)
-        filtered_collected = {
-            item: src
-            for item, src in collected.items()
-            if item.lower() not in public_lower
-        }
-
-        expanded: dict[str, str] = {}
-        for item, src in filtered_collected.items():
-            expanded[item] = src
-            url_enc = quote(item, safe="")
-            if url_enc != item and len(url_enc) >= 8:
-                expanded[url_enc] = src
-            if len(item) >= 8:
-                b64 = base64.b64encode(item.encode("utf-8", errors="ignore")).decode(
-                    "ascii"
-                )
-                if len(b64) >= 12:
-                    expanded[b64] = src
-
-        self._harvested_sources = {
-            lit: src for lit, src in expanded.items() if lit.lower() not in public_lower
-        }
         return self.register_harvested_literals(self._harvested_sources.keys())
 
     def register_harvested_literals(self, literals: Iterable[str]) -> int:

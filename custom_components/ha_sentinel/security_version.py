@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
 import re
 from typing import Any
@@ -12,6 +13,99 @@ from .dedup import parse_comparable_version
 from .models import SecurityFinding
 
 _CLAUSE_RE = re.compile(r"^(<=|>=|==|!=|<|>|=)\s*(.+)$")
+_VALID_IOT_CLASSES = frozenset(
+    {
+        "assumed_state",
+        "calculated",
+        "cloud_polling",
+        "cloud_push",
+        "local_polling",
+        "local_push",
+    }
+)
+
+
+def make_finding_id(*parts: str) -> str:
+    """Generate a short deterministic finding ID."""
+    return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()[:14]
+
+
+def check_manifest_hygiene(
+    domain: str, manifest: dict[str, Any], repo: str | None
+) -> list[SecurityFinding]:
+    """Run dynamic HA 2026.12 compatibility & hygiene checks on a manifest dict."""
+    findings: list[SecurityFinding] = []
+    name = str(manifest.get("name") or domain)
+    version = str(manifest.get("version") or "").strip()
+
+    if not version:
+        findings.append(
+            SecurityFinding(
+                finding_id=make_finding_id("hygiene", domain, "missing_version"),
+                domain=domain,
+                integration_name=name,
+                repo=repo,
+                source="hygiene",
+                severity="medium",
+                title=f"Missing version in manifest.json ({domain})",
+                summary="Home Assistant 2026.12 requires a valid version key in every custom integration manifest.",
+            )
+        )
+    else:
+        try:
+            Version(version.lstrip("vV"))
+        except InvalidVersion:
+            if parse_comparable_version(version) is None:
+                findings.append(
+                    SecurityFinding(
+                        finding_id=make_finding_id(
+                            "hygiene", domain, "invalid_version"
+                        ),
+                        domain=domain,
+                        integration_name=name,
+                        repo=repo,
+                        source="hygiene",
+                        severity="low",
+                        title=f"Non-standard version format in {domain}",
+                        summary=f"Manifest version '{version}' is not PEP 440 / SemVer compliant.",
+                        installed_version=version,
+                    )
+                )
+
+    iot_class = str(manifest.get("iot_class") or "").strip()
+    if iot_class and iot_class not in _VALID_IOT_CLASSES:
+        findings.append(
+            SecurityFinding(
+                finding_id=make_finding_id("hygiene", domain, "invalid_iot_class"),
+                domain=domain,
+                integration_name=name,
+                repo=repo,
+                source="hygiene",
+                severity="low",
+                title=f"Unsupported iot_class '{iot_class}' in {domain}",
+                summary="Manifest declares an iot_class value unrecognized by Home Assistant 2026.12.",
+                installed_version=version,
+            )
+        )
+
+    for required_key in ("documentation", "codeowners"):
+        if not manifest.get(required_key):
+            findings.append(
+                SecurityFinding(
+                    finding_id=make_finding_id(
+                        "hygiene", domain, f"missing_{required_key}"
+                    ),
+                    domain=domain,
+                    integration_name=name,
+                    repo=repo,
+                    source="hygiene",
+                    severity="info",
+                    title=f"Missing '{required_key}' metadata in {domain}",
+                    summary=f"Manifest lacks '{required_key}', reducing supportability and Quality Scale compliance.",
+                    installed_version=version,
+                )
+            )
+    return findings
 
 
 def _parse_ver(raw: str | None) -> tuple[Version | None, tuple[int, ...] | None]:

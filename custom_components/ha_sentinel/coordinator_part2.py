@@ -21,9 +21,10 @@ from .event_pipeline import (
     is_deterministic_deprecation_warning,
 )
 from .instance_id import async_get_sentinel_instance_id
-from .models import PendingDraft, ReporterStats
+from .models import PendingDraft, ReporterStats, SecurityFinding
 from .profiles import DEFAULT_PROFILES, PROFILE_REGISTRY
 from .repairs import (
+    async_clear_draft_alert,
     async_clear_issues_by_prefix,
     async_sync_draft_alerts,
 )
@@ -52,7 +53,9 @@ class _HaSentinelCoordinatorPart2Mixin:
         entry: Any
         hass: Any
         instance_id: Any
+        learning: Any
         redactor: Any
+        security_analyzer: Any
         store: Any
 
     @property
@@ -96,6 +99,48 @@ class _HaSentinelCoordinatorPart2Mixin:
             if repo:
                 mapped[repo] = data
         return mapped
+
+    async def async_run_security_scan(
+        self, *, force: bool = True, reset_snooze: bool = False
+    ) -> list[SecurityFinding]:
+        """Run dynamic custom integration security & compatibility analysis."""
+        if reset_snooze:
+            self.store.clear_snoozed_security_findings()
+        snoozed = set(self.store.snoozed_security_findings.keys())
+        findings = await self.security_analyzer.async_scan_all(
+            self.hass, force=force, snoozed_ids=snoozed
+        )
+        self.stats.security_findings_count = len(findings)
+        self.stats.security_critical_count = sum(
+            1
+            for f in findings
+            if f.severity in ("critical", "high") and f.finding_id not in snoozed
+        )
+        if self.security_analyzer.last_scan_at is not None:
+            self.stats.last_security_scan_at = (
+                self.security_analyzer.last_scan_at.isoformat()
+            )
+        self.store.dirty = True
+        await self.store.async_save()
+        self.async_set_updated_data(self._build_snapshot())
+        return findings
+
+    async def async_dismiss_draft(
+        self, draft_id: str, *, learn_rule: bool = False
+    ) -> None:
+        """Dismiss a draft, record its fingerprint, optionally learn suppression, and clear alert."""
+        draft = self.pending_drafts.pop(draft_id, None)
+        await async_clear_draft_alert(self.hass, draft_id, config=self.config)
+        if draft is not None:
+            self.store.dismissed_fps.add(draft.fingerprint)
+            self.store.set_cooldown(draft.fingerprint)
+            self.learning.record_dismissal(
+                draft.target_key,
+                draft.title,
+                threshold=1 if learn_rule else 2,
+            )
+        await self.store.async_save()
+        self.async_set_updated_data(self._build_snapshot())
 
     async def _async_sync_draft_alerts(self) -> None:
         """Reconcile active Repair/notification alerts with persisted drafts."""
