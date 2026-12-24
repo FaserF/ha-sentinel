@@ -38,6 +38,10 @@ from .redactor_rules import (
     PUBLIC_GITHUB_REPO_URL_RE,
     SAFE_HARVEST_STOPWORDS,
     SCRUBBER_RULES,
+    filter_harvested_literals,
+    harvest_literal_pattern,
+    harvested_literal_matches,
+    strip_non_ip_literals,
 )
 from .redactor_rules import is_ignored_public_host as _is_ignored_public_host
 from .redactor_rules import is_non_sensitive_key as _is_non_sensitive_key
@@ -332,11 +336,11 @@ class PrivacyRedactor:
 
     def register_harvested_literals(self, literals: Iterable[str]) -> int:
         """Register pre-harvested secret literals and compile the Layer 1 matcher."""
-        self._harvested_literals = {lit for lit in literals if len(lit) >= 4}
+        self._harvested_literals = filter_harvested_literals(list(literals))
         if self._harvested_literals:
             ordered = sorted(self._harvested_literals, key=len, reverse=True)
             self._harvested_pattern = re.compile(
-                "|".join(re.escape(lit) for lit in ordered)
+                "|".join(harvest_literal_pattern(lit) for lit in ordered)
             )
         else:
             self._harvested_pattern = None
@@ -448,9 +452,7 @@ class PrivacyRedactor:
                 reasons.append("custom_redaction_survived")
                 break
 
-        # Allow standard Home Assistant Supervisor internal Docker proxy CIDRs
-        # (e.g. trusted_proxies: 172.30.33.0/24) which are identical on every HA OS host.
-        leak_check_text = re.sub(r"\b172\.30\.3[23]\.0/2[34]\b", "", without_marker)
+        leak_check_text = strip_non_ip_literals(without_marker)
         for name, pattern in LEAK_CHECK_PATTERNS:
             if pattern.search(leak_check_text):
                 reasons.append(f"pattern_survived:{name}")
@@ -459,7 +461,7 @@ class PrivacyRedactor:
             if (
                 lit
                 and lit.lower() not in self._target_public_values
-                and lit in public_scrubbed
+                and harvested_literal_matches(lit, public_scrubbed)
             ):
                 reasons.append("harvested_secret_survived")
                 break

@@ -390,6 +390,11 @@ def apply_target_policies(
             target.enabled = bool(sub["auto_reporting"])
         elif override.enabled is not None:
             target.enabled = bool(override.enabled)
+        elif (
+            target.kind == TARGET_ADDON
+            and target.short_name.lower() == "ha_test_instance"
+        ):
+            target.enabled = False
         elif decision is not None and "auto_reporting" in decision:
             target.enabled = bool(decision["auto_reporting"])
         elif target.entry_issues_opt_in is not None:
@@ -399,24 +404,20 @@ def apply_target_policies(
         else:
             target.enabled = owner_matched and target.full_repo is not None
 
-        # Enforce untested-repo confirmation gate for non-official third-party repos
-        if (
-            target.enabled
-            and not target.is_official
-            and not target.is_faserf
-            and not target.owner_matched
-            and not target.untested_confirmed
+        # Enforce untested-repo gate for non-official third-party repos
+        if not (
+            target.is_official
+            or target.is_faserf
+            or target.owner_matched
+            or target.untested_confirmed
         ):
             target.enabled = False
-
         if override.mode is not None:
             target.mode = override.mode
         elif global_dry_run:
             target.mode = MODE_DRY_RUN
-        elif require_approval:
-            target.mode = MODE_APPROVAL
         else:
-            target.mode = MODE_AUTO
+            target.mode = MODE_APPROVAL if require_approval else MODE_AUTO
 
         target.min_severity = (
             str(sub["min_severity"])

@@ -10,6 +10,7 @@
     "Name or service not known|Temporary failure in name resolution",
     "Cannot connect to host|Host is unreachable|Network is unreachable|No route to host|Connection refused|Connection reset",
     "context deadline exceeded|Client\\.Timeout exceeded",
+    "HttpClient\\.Timeout|request was canceled due to the configured HttpClient",
     "(?:status(?:\\s+code)?|HTTP(?:\\s+Error)?|error)\\s*['\":\\s]*(?:502|503|504)\\b",
     "\\b(?:502 Bad Gateway|503 Service Unavailable|504 Gateway Timeout|Bad Gateway|Service Unavailable|Gateway Timeout)\\b",
     "Unable to discover the device|is not reachable|Connection error (?:updating|fetching)",
@@ -26,6 +27,7 @@
   ],
   "rate_limit": [
     "\\b(?:429 Too Many Requests|Rate limit exceeded|Retry-After|quota exceeded|secondary rate limit)\\b",
+    "\\bRateLimitedException\\b|\\brate[- ]?limited\\b",
     "(?:HTTP(?:\\s+Error)?|status(?:\\s+code)?)\\s*['\":\\s]*429\\b"
   ],
   "lifecycle": [

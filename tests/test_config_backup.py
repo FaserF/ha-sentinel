@@ -369,6 +369,7 @@ async def test_backup_agent_ignores_stream_and_rejects_delete() -> None:
 async def test_bidirectional_sync_remote_wins_and_auto_push_and_state_persist(
     tmp_path: Path,
 ) -> None:
+    (tmp_path / "sensor.yaml").write_text("- platform: template\n", encoding="utf-8")
     hass = MagicMock()
     hass.config.config_dir = str(tmp_path)
     hass.services.has_service.side_effect = lambda d, s: (

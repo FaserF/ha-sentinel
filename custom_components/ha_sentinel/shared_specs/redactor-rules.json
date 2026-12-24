@@ -17,7 +17,11 @@
     "installation", "summary", "severity", "channel", "logger", "automated",
     "integration", "plugin", "plugins", "admin", "system", "homeassistant",
     "home-assistant", "jellyfin", "entities", "entity", "sensor", "update",
-    "sqlite"
+    "sqlite", "binary_sensor", "switch", "button", "number", "select", "light",
+    "media_player", "worker", "coordinator", "client", "server", "config",
+    "status", "active", "enabled", "disabled", "primary", "secondary",
+    "public", "private", "token", "secret", "password", "username", "emby",
+    "youtube", "streamhub", "custom_components"
   ],
   "scrubbers": [
     {
@@ -108,6 +112,24 @@
       "name": "win_user_path",
       "pattern": "C:\\\\Users\\\\[^\\\\\\s]+",
       "replacement": "C:\\Users\\[REDACTED_USER]",
+      "ignore_case": true
+    },
+    {
+      "name": "media_path",
+      "pattern": "/data/(?:tv|movies|youtube|anime|animekai|emby|merged|mediathek|music|books|podcasts|recordings)[^\\r\\n\"'<>`]+",
+      "replacement": "[REDACTED_MEDIA_PATH]",
+      "ignore_case": true
+    },
+    {
+      "name": "docker_internal_host",
+      "pattern": "((?:tcp|postgres(?:ql)?|mysql|mariadb|redis|amqp|https?)://)([a-zA-Z0-9_-]*(?:postgres|mariadb|mysql|redis|consumet|mcphub|omniroute|hermes|agx|paseo|komodo|shielddns|jellyfin)[a-zA-Z0-9_-]*)(:\\d+)?(?=[/?#:\\s\"'<>`]|$)",
+      "replacement": "$1[REDACTED_HOST]$3",
+      "ignore_case": true
+    },
+    {
+      "name": "url_query_pii",
+      "pattern": "([?&](?:via|station|eva|from|to|origin|dest|lat|lon|address|city|zip|plz|user|email|phone|key|token|secret|auth|sig|signature|api[_-]?key)=)([^&\\s\"'<>\\)\\]]+)",
+      "replacement": "$1[REDACTED]",
       "ignore_case": true
     }
   ]

@@ -212,7 +212,12 @@ class IntegrationLogHandler(logging.Handler):
 
     def emit(self, record: logging.LogRecord) -> None:
         """Fast-path filter and enqueue matching custom integration events."""
-        if record.levelno < self._min_global_level or IN_REPORTER_PIPELINE.get():
+        min_allowed = min(self._min_global_level, logging.WARNING)
+        if (
+            not self._active_levels
+            or record.levelno < min_allowed
+            or IN_REPORTER_PIPELINE.get()
+        ):
             return
 
         try:
@@ -238,8 +243,26 @@ class IntegrationLogHandler(logging.Handler):
 
         target_key = f"{TARGET_INTEGRATION}:{domain}"
         required_level = self._active_levels.get(target_key)
-        if required_level is None or record.levelno < required_level:
+        if required_level is None:
             return
+        if record.levelno < required_level:
+            is_dep_warn = record.levelno == logging.WARNING and (
+                record.name.startswith("homeassistant.helpers.frame")
+                or (
+                    record.name.startswith("homeassistant.config_entries")
+                    and any(
+                        kw in message.lower()
+                        for kw in (
+                            "deprecat",
+                            "will stop working",
+                            "will be removed",
+                            "detected that custom integration",
+                        )
+                    )
+                )
+            )
+            if not is_dep_warn:
+                return
 
         raw_tb = ""
         if record.exc_info and record.exc_info[0] is not None:

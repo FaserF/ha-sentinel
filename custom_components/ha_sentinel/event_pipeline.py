@@ -78,7 +78,9 @@ async def _async_process_event_inner(
     target = coord.targets.get(event.target_key)
     if target is None or not target.enabled or not target.full_repo:
         return "target_disabled"
-    if event.levelno < coord._target_min_levelno(target):
+    if event.levelno < coord._target_min_levelno(
+        target
+    ) and not is_deterministic_deprecation_warning(event):
         return "below_severity"
     if coord.store.is_target_flood_paused(target.target_key):
         coord.stats.rate_limited_suppressed += 1

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 from .shared_specs import load_shared_spec
 
@@ -123,7 +124,9 @@ PLACEHOLDER_TOKENS: frozenset[str] = frozenset(
         "[REDACTED_GPS]",
         "[REDACTED_UUID]",
         "[REDACTED_PATH]",
+        "[REDACTED_MEDIA_PATH]",
         "[REDACTED_CUSTOM]",
+        "[REDACTED]",
     }
 )
 
@@ -249,6 +252,30 @@ SCRUBBER_RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
         "os_user_path",
         re.compile(r"(?:/home/|/Users/|C:\\Users\\)([^/\\\s'\"]+)", re.IGNORECASE),
         r"/home/[REDACTED_PATH]",
+    ),
+    (
+        "media_path",
+        re.compile(
+            r"/data/(?:tv|movies|youtube|anime|animekai|emby|merged|mediathek|music|books|podcasts|recordings)[^\r\n\"'<>`]+",
+            re.IGNORECASE,
+        ),
+        "[REDACTED_MEDIA_PATH]",
+    ),
+    (
+        "docker_internal_host",
+        re.compile(
+            r"((?:tcp|postgres(?:ql)?|mysql|mariadb|redis|amqp|https?)://)([a-zA-Z0-9_-]*(?:postgres|mariadb|mysql|redis|consumet|mcphub|omniroute|hermes|agx|paseo|komodo|shielddns|jellyfin)[a-zA-Z0-9_-]*)(:\d+)?(?=[/?#:\s\"'<>`]|$)",
+            re.IGNORECASE,
+        ),
+        r"\1[REDACTED_HOST]\3",
+    ),
+    (
+        "url_query_pii",
+        re.compile(
+            r"([?&](?:via|station|eva|from|to|origin|dest|lat|lon|address|city|zip|plz|user|email|phone|key|token|secret|auth|sig|signature|api[_-]?key)=)([^&\s\"'<>\)\]]+)",
+            re.IGNORECASE,
+        ),
+        r"\1[REDACTED]",
     ),
 )
 
@@ -409,3 +436,44 @@ def is_sensitive_key(key: str) -> bool:
         elif kw in token_set:
             return True
     return False
+
+
+_SHORT_WORD_RE = re.compile(r"^[A-Za-z0-9_]+$")
+_VERSION_4PART_RE = re.compile(
+    r"(?i)\b(?:version|targetabi|v)[\s:=*`\"']{0,8}\d+\.\d+\.\d+\.\d+\b"
+)
+_LOOPBACK_IP_RE = re.compile(r"\b(?:0\.0\.0\.0|127\.0\.0\.1)\b")
+
+
+def filter_harvested_literals(literals: Iterable[str]) -> set[str]:
+    """Filter harvested literals to avoid stopwords and short lowercase words."""
+    filtered: set[str] = set()
+    for lit in literals:
+        if lit.lower() in SAFE_HARVEST_STOPWORDS:
+            continue
+        min_len = 6 if (lit.isascii() and lit.isalpha() and lit.islower()) else 4
+        if len(lit) >= min_len:
+            filtered.add(lit)
+    return filtered
+
+
+def harvest_literal_pattern(lit: str) -> str:
+    """Return boundary-guarded regex for short alphanumeric literals."""
+    escaped = re.escape(lit)
+    if len(lit) < 12 and _SHORT_WORD_RE.fullmatch(lit):
+        return rf"(?<![A-Za-z0-9_]){escaped}(?![A-Za-z0-9_])"
+    return escaped
+
+
+def strip_non_ip_literals(text: str) -> str:
+    """Strip HA proxy CIDRs, 4-part versions, and loopback bind literals before IP leak check."""
+    cleaned = re.sub(r"\b172\.30\.3[23]\.0/2[34]\b", "", text)
+    cleaned = _VERSION_4PART_RE.sub("", cleaned)
+    return _LOOPBACK_IP_RE.sub("", cleaned)
+
+
+def harvested_literal_matches(lit: str, text: str) -> bool:
+    """Return True if a harvested literal survives in text using boundary matching."""
+    if len(lit) < 12 and _SHORT_WORD_RE.fullmatch(lit):
+        return re.search(harvest_literal_pattern(lit), text) is not None
+    return lit in text
