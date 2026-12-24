@@ -15,7 +15,6 @@
     "@faserf/ha-ui": "^10.0.0"
   },
   "devDependencies": {
-    "@faserf/toolchain": "^10.0.0",
-    "vite": "^8.4.4"
+    "@faserf/toolchain": "^10.0.0"
   }
 }
