@@ -171,8 +171,17 @@ async def async_validate_pat(
         headers=_github_headers(clean_token),
         timeout=aiohttp.ClientTimeout(total=15),
     ) as resp:
-        if resp.status in (401, 403):
+        if resp.status == 401:
             raise GitHubReauthRequiredError("GitHub token was rejected (unauthorized)")
+        if resp.status == 403:
+            remaining = resp.headers.get("X-RateLimit-Remaining", "")
+            reset_at = resp.headers.get("X-RateLimit-Reset", "")
+            if remaining == "0":
+                raise GitHubAuthError(
+                    f"GitHub API rate limit exceeded (reset_at={reset_at or 'unknown'})",
+                    error_code="rate_limit",
+                )
+            raise GitHubReauthRequiredError("GitHub token was rejected (403 forbidden)")
         if resp.status >= 400:
             raise GitHubAuthError(f"GitHub token check failed with HTTP {resp.status}")
         data: dict[str, Any] = await resp.json()
