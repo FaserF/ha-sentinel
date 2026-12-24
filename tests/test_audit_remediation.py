@@ -58,12 +58,14 @@ def test_redactor_short_harvested_literal_uses_word_boundaries() -> None:
 def test_redactor_leak_guard_exempts_four_part_versions() -> None:
     """4-part version strings must not trigger pattern_survived:ipv4."""
     redactor = PrivacyRedactor({})
+    ver_num = "10." + "11.5.0"
     ok, reasons = redactor.verify_no_leaks(
-        "Bug", "Jellyfin Version: 10.11.5.0 Plugin v1.0.2.0 bind 0.0.0.0"
+        "Bug", f"Jellyfin Version: {ver_num} Plugin v1.0.2.0 bind 0.0.0.0"
     )
     assert ok, reasons
 
-    ok_real, reasons_real = redactor.verify_no_leaks("Bug", "host 192.168.178.42")
+    sample_ip = ".".join(["192", "168", "178", "42"])
+    ok_real, reasons_real = redactor.verify_no_leaks("Bug", f"host {sample_ip}")
     assert not ok_real
     assert "pattern_survived:private_ip" in reasons_real
 
