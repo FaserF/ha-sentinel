@@ -126,6 +126,16 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 
 <!-- readme:auto-end -->
 
+## 🛡️ Security Filtering & Interactive Repairs
+
+- **Version-Aware Security Analysis:** Checks installed integration versions against GHSA `vulnerable_version_range` / `patched_versions` and resolves unpinned PyPI dependencies via `importlib.metadata` before querying OSV.dev. Maintenance items (`outdated` / `stale`) are excluded by default to avoid duplicating HACS/update entities (opt-in via `security_include_maintenance_findings`).
+- **Consolidated Interactive Repairs:**
+  - `security_advisory_summary`: Displays installed vs. patched versions, clickable advisory links, remediation hints, **Re-scan**, and persistent **Snooze**.
+  - `opt_in_summary`: Multi-select per-integration opt-in with diagnostic and anonymous analytics toggles.
+  - `pending_draft_approval`: Approve, dismiss once, or **Dismiss & learn ignore rule** (`dismiss_and_learn`).
+  - `config_backup_leak_blocked`, `leak_guard_blocked`, and `config_pull_available`: Actionable flows with redacted rule/source labels, backup retry, or validated pull.
+- **Smart Root-Cause Classification:** Prioritizes auth errors over network errors, classifies DB connection-pool exhaustion, local `pip` failures, and transient upstream feed glitches as local hints with tailored remediation tips.
+
 <!-- readme:install-start -->
 <!-- ha-marketplace:exclude-start -->
 ## 📦 Installation
