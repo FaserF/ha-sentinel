@@ -52,7 +52,72 @@ LOCAL_INSTANCE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         ),
         "Another service or add-on is already bound to the configured local port.",
     ),
+    (
+        re.compile(
+            r"\b(?:Error 1040:\s*Too many connections|too many clients already|max_connections|executing log batch statement:\s*invalid connection)\b",
+            re.IGNORECASE,
+        ),
+        "Database connection limit reached; increase MariaDB/PostgreSQL max_connections or reduce add-on pool size.",
+    ),
+    (
+        re.compile(
+            r"\b(?:Unable to install package|Could not find a version that satisfies the requirement)\b",
+            re.IGNORECASE,
+        ),
+        "Local Python/pip package installation failed; check DNS/PyPI connectivity, pinned version availability, or disk space.",
+    ),
 )
+
+UPSTREAM_TRANSIENT_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(
+            r"missing index entry for https?://|\bupstream returned empty\b|Error fetching or parsing order page",
+            re.IGNORECASE,
+        ),
+        "External upstream feed or web page returned incomplete/changed data; usually transient or caused by an upstream outage.",
+    ),
+)
+
+
+def _build_network_hint(haystack: str) -> str:
+    """Return a context-aware local remediation hint for network/HTTP failures."""
+    low = haystack.lower()
+    if any(
+        tok in low
+        for tok in (
+            "dns",
+            "name or service not known",
+            "temporary failure in name resolution",
+            "gaierror",
+            "nameresolutionfailure",
+        )
+    ):
+        return "DNS resolution failed; check router/Tailscale DNS settings, AdGuard/ShieldDNS, or hostname spelling."
+    if any(
+        tok in low
+        for tok in (
+            "502",
+            "503",
+            "504",
+            "bad gateway",
+            "service unavailable",
+            "gateway timeout",
+        )
+    ):
+        return "Upstream service/reverse proxy returned HTTP 502/503/504; check if the target container or server is restarting."
+    if any(tok in low for tok in ("ssl", "tls", "certificate", "handshake")):
+        return "TLS/SSL handshake failed; check certificates, reverse proxy config, or system clock."
+    if any(tok in low for tok in ("timeout", "timed out", "deadline exceeded")):
+        return "Connection timed out; verify the target host is online, responsive, and not overloaded."
+    if any(
+        tok in low
+        for tok in ("connection refused", "connection reset", "errno 111", "errno 104")
+    ):
+        return "Target host refused or reset the connection; check that the service/port is running and reachable."
+    return (
+        "Check local network connectivity, DNS resolution, or remote host availability."
+    )
+
 
 CODE_BUG_EXCEPTION_TYPES: frozenset[str] = frozenset(
     {
@@ -161,8 +226,19 @@ def classify_log_event(
             confidence=0.88,
             reason="local_network_error",
             should_report_github=False,
-            local_action_hint="Check local network connectivity, DNS resolution, or remote host availability.",
+            local_action_hint=_build_network_hint(haystack),
         )
+
+    # 4b. Transient upstream feed/page glitches (local hint, avoid issue spam)
+    for pat, hint in UPSTREAM_TRANSIENT_PATTERNS:
+        if pat.search(haystack):
+            return ClassificationResult(
+                category=CATEGORY_UPSTREAM_DEPENDENCY,
+                confidence=0.86,
+                reason="upstream_transient_feed_error",
+                should_report_github=False,
+                local_action_hint=hint,
+            )
 
     # 5. External upstream dependency / protocol errors (e.g. Baileys / WhatsApp Web)
     if any(p.search(haystack) for p in UPSTREAM_DEPENDENCY_PATTERNS):

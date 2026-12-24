@@ -40,7 +40,7 @@ AUTH_PATTERNS: tuple[re.Pattern[str], ...] = compile_regex_list(
     _FILTER_SPEC.get("auth", [])
 ) + (
     re.compile(
-        r"INVALID USERNAME/PASSWORD|Invalid credentials|Authentication failed",
+        r"INVALID USERNAME/PASSWORD|Invalid credentials|Authentication failed|Authentication error|Invalid Bearer|Bad credentials|Invalid\s+\w+\s+password|gpsoauth|login failed",
         re.IGNORECASE,
     ),
     re.compile(

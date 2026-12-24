@@ -101,8 +101,10 @@ ANALYTICS_DISCUSSION_CATEGORY: Final = "Analytics"
 
 CONF_SECURITY_SCAN_ENABLED: Final = "security_scan_enabled"
 CONF_SECURITY_SCAN_INTERVAL_HOURS: Final = "security_scan_interval_hours"
+CONF_SECURITY_INCLUDE_MAINTENANCE: Final = "security_include_maintenance_findings"
 DEFAULT_SECURITY_SCAN_ENABLED: Final = True
 DEFAULT_SECURITY_SCAN_INTERVAL_HOURS: Final = 24
+DEFAULT_SECURITY_INCLUDE_MAINTENANCE: Final = False
 OSV_QUERYBATCH_URL: Final = "https://api.osv.dev/v1/querybatch"
 OSV_VULN_URL_TEMPLATE: Final = "https://api.osv.dev/v1/vulns/{vuln_id}"
 

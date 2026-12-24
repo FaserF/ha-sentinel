@@ -211,7 +211,8 @@ async def test_public_owner_repo_not_harvested_and_template_urls_allowed(
         "Title", "Leaked ActualRealSecretValue999"
     )
     assert ok_sec is False
-    assert "harvested_secret_survived" in reasons_sec
+    assert any(r.startswith("harvested_secret_survived") for r in reasons_sec)
+    assert any("openwrt.api_key" in r for r in reasons_sec)
 
     ok_cust, reasons_cust = redactor.verify_no_leaks(
         "Title", "Host my-private-domain.example failed"

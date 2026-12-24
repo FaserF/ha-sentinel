@@ -58,22 +58,30 @@ class HaSentinelSecurityAlertSensor(
 
     @property
     def is_on(self) -> bool:
-        """Return True if any critical or high security findings are present."""
+        """Return True if any non-snoozed critical or high security findings are present."""
+        snoozed = set(
+            getattr(self.coordinator.store, "snoozed_security_findings", {}).keys()
+        )
         return any(
-            f.severity in ("critical", "high")
+            f.severity in ("critical", "high") and f.finding_id not in snoozed
             for f in self.coordinator.security_analyzer.findings
         )
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Expose summary of critical/high advisories."""
-        severe = [
-            f.to_dict()
+        """Expose summary of active critical/high advisories."""
+        snoozed = set(
+            getattr(self.coordinator.store, "snoozed_security_findings", {}).keys()
+        )
+        all_severe = [
+            f
             for f in self.coordinator.security_analyzer.findings
             if f.severity in ("critical", "high")
         ]
+        severe = [f.to_dict() for f in all_severe if f.finding_id not in snoozed]
         return {
             "critical_or_high_count": len(severe),
+            "snoozed_count": len(all_severe) - len(severe),
             "advisories": severe[:20],
             "last_scan_at": self.coordinator.stats.last_security_scan_at,
         }

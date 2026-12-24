@@ -25,10 +25,20 @@ def _load_redactor_helpers() -> dict[str, object]:
         "is_non_sensitive_key",
         "is_sensitive_key",
     }
-    red_keep = {"_is_public_github_url", "_walk_sensitive_values"}
+    red_keep = {
+        "_shannon_entropy",
+        "_is_public_github_url",
+        "_walk_sensitive_with_sources",
+        "_walk_sensitive_values",
+    }
+
+    import math
+    from collections import Counter
 
     ns: dict[str, object] = {
         "re": re,
+        "math": math,
+        "Counter": Counter,
         "Any": object,
         "SENSITIVE_KEY_KEYWORDS": tuple(rules_spec.get("sensitive_key_keywords") or ()),
         "NON_SENSITIVE_KEYS": frozenset(rules_spec.get("non_sensitive_keys") or ()),

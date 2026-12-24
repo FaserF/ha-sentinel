@@ -400,81 +400,156 @@
       }
     }
   },
+  "selector": {
+    "security_repair_action": {
+      "options": {
+        "rescan": "Alle Integrationen jetzt erneut scannen",
+        "snooze": "Aktuelle Hinweise bestätigen & stummschalten"
+      }
+    },
+    "draft_repair_action": {
+      "options": {
+        "approve": "Freigeben & GitHub-Issue erstellen",
+        "dismiss": "Diesen Issue-Entwurf verwerfen",
+        "dismiss_and_learn": "Verwerfen & Ignorier-Regel lernen (ähnliche unterdrücken)"
+      }
+    },
+    "leak_guard_repair_action": {
+      "options": {
+        "retry_backup": "Config-Backup jetzt erneut versuchen",
+        "dismiss": "Bestätigen & schließen"
+      }
+    },
+    "config_pull_repair_action": {
+      "options": {
+        "pull_now": "Remote-Config jetzt prüfen & anwenden",
+        "dismiss": "Hinweis verwerfen"
+      }
+    }
+  },
   "issues": {
     "integration_opt_in_summary": {
       "title": "HA Sentinel für {count} Integrationen aktivieren?",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Sammel-Opt-In ({count} Integrationen)",
-            "description": "**{count}** unterstützte Integrationen warten auf eine HA-Sentinel-Entscheidung: {targets}.\n\n- [Datenschutz & Redaktion]({privacy_url})\n- [Unterstützte Integrationen]({supported_url})\n\nWähle eine Option für alle offenen Integrationen auf einmal (kein Repair-Spam).",
+            "title": "Offene Integrationen konfigurieren ({count})",
+            "description": "**{count}** unterstützte Integrationen warten auf eine HA-Sentinel-Entscheidung: {targets}.\n\n- [Datenschutz & Redaktion]({privacy_url})\n- [Unterstützte Integrationen]({supported_url})\n\nWähle die Integrationen aus, die überwacht werden sollen. Nicht ausgewählte Integrationen werden ohne Einzel-Repair-Spam abgelehnt.",
             "data": {
-              "decision": "Entscheidung für alle offenen Integrationen"
+              "selected_targets": "Zu überwachende Integrationen",
+              "diagnostic_reporting": "Redaktierte Diagnose-Metadaten einbeziehen",
+              "analytics_enabled": "Optionale anonyme Nutzungszähler aktivieren"
             }
           }
         }
       }
     },
     "security_advisory_summary": {
-      "title": "Sicherheitshinweise: {total} Treffer ({critical} kritisch, {high} hoch)",
-      "description": "HA Sentinel hat **{total}** kritische/hohe Sicherheitshinweise in einem Repair zusammengefasst:\n\n{details}"
+      "title": "Sicherheitshinweise: {total} aktiv ({critical} kritisch, {high} hoch)",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Aktive Sicherheitshinweise prüfen ({total})",
+            "description": "HA Sentinel hat **{total}** aktive kritische/hohe Sicherheitsfunde für deine installierten Versionen erkannt:\n\n{details}\n\nAktualisiere betroffene Integrationen zuerst und scanne dann erneut — oder schalte diese Hinweise stumm, bis ein neues Advisory erscheint.",
+            "data": {
+              "action": "Aktion"
+            }
+          }
+        },
+        "abort": {
+          "action_failed": "Die Sicherheits-Aktion konnte nicht ausgeführt werden. Bitte Home-Assistant-Logs prüfen."
+        }
+      }
     },
     "config_backup_auth_failed": {
       "title": "GitHub-Config-Backup Authentifizierung fehlgeschlagen ({repo})",
       "description": "HA Sentinel erhielt `401 Bad credentials` beim Prüfen von `{repo}` (`{branch}`). Bitte Token in den HA-Sentinel-Optionen aktualisieren oder neu anmelden."
     },
-    "integration_opt_in": {
-      "title": "Enable HA Sentinel for {target}?",
+    "config_backup_leak_blocked": {
+      "title": "Config-Backup durch Leak Guard blockiert",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Automated Reporting Opt-In for {target}",
-            "description": "**{target}** (`{repo}`) is officially supported by HA Sentinel.\n\nChoose whether HA Sentinel may automatically submit deduplicated, redacted error/warning reports and diagnostics as GitHub issues.\n\n- [What data is collected & how redaction works]({privacy_url})\n- [Supported Integrations Overview]({supported_url})\n\n**Disclaimer:** Redaction errors can occur and isolated sensitive data might remain unmasked. Officially supported integrations are tested against HA Sentinel's redaction and template rules.",
+            "title": "Sensible Daten vor dem Push zu GitHub geschützt",
+            "description": "HA Sentinel hat das Hochladen deiner Home-Assistant-Konfiguration blockiert, weil der Leak Guard potenziell sensible Einträge erkannt hat (Werte werden niemals angezeigt):\n\n`{files}`\n\nLagere echte Secrets nach `secrets.yaml` (`!secret`) aus oder passe Ausnahmen an und starte das Backup anschließend erneut.",
             "data": {
-              "opt_in_error_reporting": "Allow automated error & warning reporting to GitHub",
-              "opt_in_diagnostics": "Allow redacted diagnostic metadata in issue reports",
-              "opt_in_analytics": "Allow anonymous usage analytics via GitHub Discussions"
+              "action": "Aktion"
+            }
+          }
+        },
+        "abort": {
+          "action_failed": "Erneuter Backup-Versuch fehlgeschlagen. Bitte die gemeldeten Dateien in den Home-Assistant-Logs prüfen."
+        }
+      }
+    },
+    "integration_opt_in": {
+      "title": "HA Sentinel für {target} aktivieren?",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Automatische Fehlerberichte für {target}",
+            "description": "**{target}** (`{repo}`) wird offiziell von HA Sentinel unterstützt.\n\nWähle aus, ob HA Sentinel deduplizierte, redaktierte Fehler-/Warnberichte und Diagnosedaten automatisch als GitHub-Issues melden darf.\n\n- [Welche Daten erfasst werden & wie die Redaktion funktioniert]({privacy_url})\n- [Übersicht unterstützter Integrationen]({supported_url})\n\n**Hinweis:** Redaktionsfehler können nicht vollständig ausgeschlossen werden. Offiziell unterstützte Integrationen sind gegen die HA-Sentinel-Redaktions- und Template-Regeln getestet.",
+            "data": {
+              "opt_in_error_reporting": "Automatische Fehler- & Warnberichte an GitHub erlauben",
+              "opt_in_diagnostics": "Redaktierte Diagnose-Metadaten in Issue-Berichten erlauben",
+              "opt_in_analytics": "Anonyme Nutzungsstatistiken über GitHub Discussions erlauben"
             }
           }
         }
       }
     },
     "security_advisory_detected": {
-      "title": "Security advisory ({severity}) in {integration}",
-      "description": "HA Sentinel detected a **{severity}** security finding for **{integration}**:\n\n**{title}**\n\n{summary}\n\nMore details: {advisory_url}"
+      "title": "Sicherheitshinweis ({severity}) in {integration}",
+      "description": "HA Sentinel hat einen **{severity}**-Sicherheitsfund für **{integration}** erkannt:\n\n**{title}**\n\n{summary}\n\nWeitere Details: {advisory_url}"
     },
     "pending_draft_approval": {
-      "title": "Review GitHub issue draft for {target}",
+      "title": "GitHub-Issue-Entwurf für {target} prüfen",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Review sanitized issue for {repo}",
-            "description": "HA Sentinel prepared an issue for **{target}** (`{repo}`):\n\n**Title:** `{title}`\n\n```\n{excerpt}\n```\n\nChoose whether to publish this issue to GitHub or dismiss it permanently.",
+            "title": "Bereinigten Entwurf für {repo} prüfen",
+            "description": "HA Sentinel hat einen Issue-Entwurf für **{target}** (`{repo}`) vorbereitet:\n\n**Titel:** `{title}`\n\n```\n{excerpt}\n```\n\nWähle aus, ob der Entwurf auf GitHub veröffentlicht, einmalig verworfen oder dauerhaft als Ignorier-Regel gelernt werden soll.",
             "data": {
-              "action": "Action"
+              "action": "Aktion"
             }
           }
         },
         "abort": {
-          "action_failed": "Could not publish the draft to GitHub. Check logs and credentials."
+          "action_failed": "Der Entwurf konnte nicht auf GitHub veröffentlicht werden. Bitte Logs und Zugangsdaten prüfen."
         }
       }
     },
     "config_pull_available": {
       "title": "GitHub-Config-Update verfügbar ({sha})",
-      "description": "Neuer Commit `{sha}` ist auf `{repo}` (`{branch}`) verfügbar. Rufe `ha_sentinel.pull_config` auf oder drücke **Config jetzt pullen**, um ihn zu validieren und anzuwenden."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Remote-Config-Commit {sha} anwenden?",
+            "description": "Neuer Commit `{sha}` ist auf `{repo}` (`{branch}`) verfügbar. Wähle aus, ob er jetzt geprüft und angewendet werden soll (mit automatischem Rollback bei Fehlern) oder ob der Hinweis verworfen werden soll.",
+            "data": {
+              "action": "Aktion"
+            }
+          }
+        },
+        "abort": {
+          "action_failed": "Config-Pull fehlgeschlagen oder zurückgerollt. Bitte Home-Assistant-Logs prüfen."
+        }
+      }
     },
     "config_pull_failed": {
       "title": "GitHub-Config-Pull zurückgerollt ({sha})",
       "description": "Commit `{sha}` von `{repo}` hat die Home-Assistant-Config-Validierung nicht bestanden und wurde automatisch zurückgerollt.\n\nFehler: `{error}`"
     },
     "leak_guard_blocked": {
-      "title": "Pre-Flight Leak Guard blocked report for {target}",
+      "title": "Pre-Flight Leak Guard hat Bericht für {target} blockiert",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Sensitive data prevented from leaving Home Assistant",
-            "description": "HA Sentinel aborted creating a GitHub issue for **{target}** because Layer 4 Pre-Flight Leak Guard detected potentially sensitive patterns: `{reasons}`.\n\nNo data was sent to GitHub. Confirm to acknowledge and dismiss this alert."
+            "title": "Sensible Daten vor dem Versand geschützt",
+            "description": "HA Sentinel hat die Erstellung eines GitHub-Issues für **{target}** abgebrochen, weil der Layer-4-Pre-Flight-Leak-Guard potenziell sensible Muster erkannt hat: `{reasons}`.\n\nEs wurden keine Daten an GitHub gesendet.",
+            "data": {
+              "action": "Aktion"
+            }
           }
         }
       }
@@ -493,10 +568,10 @@
   },
   "exceptions": {
     "not_configured": {
-      "message": "HA Sentinel is not configured."
+      "message": "HA Sentinel ist nicht konfiguriert."
     },
     "not_loaded": {
-      "message": "HA Sentinel is currently not loaded."
+      "message": "HA Sentinel ist derzeit nicht geladen."
     }
   }
 }

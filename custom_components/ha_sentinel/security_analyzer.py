@@ -13,8 +13,10 @@ from packaging.requirements import InvalidRequirement, Requirement
 from packaging.version import InvalidVersion, Version
 
 from .const import (
+    CONF_SECURITY_INCLUDE_MAINTENANCE,
     CONF_SECURITY_SCAN_ENABLED,
     CONF_SECURITY_SCAN_INTERVAL_HOURS,
+    DEFAULT_SECURITY_INCLUDE_MAINTENANCE,
     DEFAULT_SECURITY_SCAN_ENABLED,
     DEFAULT_SECURITY_SCAN_INTERVAL_HOURS,
     GITHUB_API_BASE,
@@ -27,6 +29,11 @@ from .discovery import parse_github_repo
 from .github_client import GitHubClient
 from .models import SecurityFinding
 from .repairs import async_sync_security_summary_repair
+from .security_version import (
+    build_security_recommendation,
+    is_version_affected_by_ghsa,
+    resolve_installed_pypi_version,
+)
 
 _VALID_IOT_CLASSES = frozenset(
     {
@@ -206,7 +213,11 @@ class DynamicSecurityAnalyzer:
         return (datetime.now(UTC) - self.last_scan_at) >= self.scan_interval
 
     async def async_scan_all(
-        self, hass: HomeAssistant, *, force: bool = False
+        self,
+        hass: HomeAssistant,
+        *,
+        force: bool = False,
+        snoozed_ids: set[str] | None = None,
     ) -> list[SecurityFinding]:
         """Scan all installed custom integrations via live OSV, GHSA, Releases, and hygiene."""
         if not force and not self.is_scan_due():
@@ -221,7 +232,7 @@ class DynamicSecurityAnalyzer:
             return list(self.findings)
 
         findings: list[SecurityFinding] = []
-        osv_items: list[tuple[str, str, str | None, str, str | None]] = []
+        osv_items: list[tuple[str, str, str | None, str, str]] = []
 
         for domain, integration in sorted(custom.items()):
             manifest = dict(getattr(integration, "manifest", {}) or {})
@@ -235,12 +246,16 @@ class DynamicSecurityAnalyzer:
             # 1. HA 2026.12.2 Manifest Hygiene
             findings.extend(check_manifest_hygiene(domain, manifest, full_repo))
 
-            # 2. Collect PyPI requirements for batched OSV.dev query
+            # 2. Collect PyPI requirements with a resolvable version for OSV.dev batch query
             for raw_req in manifest.get("requirements") or []:
                 parsed_req = parse_pypi_requirement(str(raw_req))
                 if parsed_req:
                     pkg_name, pinned_ver = parsed_req
-                    osv_items.append((domain, name, full_repo, pkg_name, pinned_ver))
+                    resolved_ver = resolve_installed_pypi_version(pkg_name, pinned_ver)
+                    if resolved_ver:
+                        osv_items.append(
+                            (domain, name, full_repo, pkg_name, resolved_ver)
+                        )
 
             # 3. GitHub Advisory Database + Release/Maintenance checks
             if parsed:
@@ -254,15 +269,19 @@ class DynamicSecurityAnalyzer:
         if osv_items:
             findings.extend(await self._async_query_osv_batch(osv_items))
 
+        for finding in findings:
+            if not finding.recommendation:
+                finding.recommendation = build_security_recommendation(finding)
+
         self.findings = findings
         self.last_scan_at = datetime.now(UTC)
 
-        async_sync_security_summary_repair(hass, findings)
+        async_sync_security_summary_repair(hass, findings, snoozed_ids=snoozed_ids)
 
         return list(self.findings)
 
     async def _async_query_osv_batch(
-        self, items: list[tuple[str, str, str | None, str, str | None]]
+        self, items: list[tuple[str, str, str | None, str, str]]
     ) -> list[SecurityFinding]:
         """Query OSV.dev querybatch API dynamically for all integration requirements."""
         queries: list[dict[str, Any]] = []
@@ -353,29 +372,47 @@ class DynamicSecurityAnalyzer:
         findings: list[SecurityFinding] = []
         full_repo = f"{owner}/{repo}"
 
-        # 1. Repo security advisories (GHSA) with ETag cache
+        # 1. Repo security advisories (GHSA) with ETag cache & version-range filtering
         advisories = await self._async_fetch_repo_advisories(owner, repo)
         for adv in advisories:
+            is_affected, fixed_ver = is_version_affected_by_ghsa(installed_version, adv)
+            if not is_affected:
+                LOGGER.debug(
+                    "Skipping patched GHSA %s for %s (installed=%s, fixed=%s)",
+                    adv.get("ghsa_id"),
+                    full_repo,
+                    installed_version,
+                    fixed_ver,
+                )
+                continue
             ghsa_id = str(adv.get("ghsa_id") or "")
             summary = str(adv.get("summary") or "Published security advisory")
             severity = _normalize_severity(str(adv.get("severity") or "high"))
             url = str(adv.get("html_url") or "")
-            findings.append(
-                SecurityFinding(
-                    finding_id=_finding_id("ghsa", domain, ghsa_id or summary),
-                    domain=domain,
-                    integration_name=name,
-                    repo=full_repo,
-                    source="ghsa",
-                    severity=severity,
-                    title=f"GitHub Security Advisory {ghsa_id or full_repo}",
-                    summary=summary[:300],
-                    advisory_url=url,
-                    installed_version=installed_version,
-                )
+            finding = SecurityFinding(
+                finding_id=_finding_id("ghsa", domain, ghsa_id or summary),
+                domain=domain,
+                integration_name=name,
+                repo=full_repo,
+                source="ghsa",
+                severity=severity,
+                title=f"GitHub Security Advisory {ghsa_id or full_repo}",
+                summary=summary[:300],
+                advisory_url=url,
+                installed_version=installed_version,
+                fixed_version=fixed_ver,
             )
+            finding.recommendation = build_security_recommendation(finding)
+            findings.append(finding)
 
-        # 2. Repo metadata: archived / unmaintained
+        include_maintenance = bool(
+            self._config.get(
+                CONF_SECURITY_INCLUDE_MAINTENANCE,
+                DEFAULT_SECURITY_INCLUDE_MAINTENANCE,
+            )
+        )
+
+        # 2. Repo metadata: archived (always) / unmaintained (opt-in maintenance)
         repo_info = await self._github.async_get_repo_info(owner, repo)
         if isinstance(repo_info, dict):
             if repo_info.get("archived"):
@@ -394,7 +431,7 @@ class DynamicSecurityAnalyzer:
                     )
                 )
             pushed_raw = str(repo_info.get("pushed_at") or "").strip()
-            if pushed_raw:
+            if include_maintenance and pushed_raw:
                 try:
                     pushed_dt = datetime.fromisoformat(
                         pushed_raw.replace("Z", "+00:00")
@@ -419,26 +456,29 @@ class DynamicSecurityAnalyzer:
                 except ValueError:
                     pass
 
-        # 3. Compare installed manifest version against latest GitHub release/tag
-        latest_tag = await self._github.async_get_latest_release(owner, repo)
-        inst_v = parse_comparable_version(installed_version)
-        latest_v = parse_comparable_version(latest_tag)
-        if inst_v and latest_v and inst_v < latest_v:
-            findings.append(
-                SecurityFinding(
-                    finding_id=_finding_id("release", domain, f"outdated_{latest_tag}"),
-                    domain=domain,
-                    integration_name=name,
-                    repo=full_repo,
-                    source="release",
-                    severity="low",
-                    title=f"Outdated integration {name} ({installed_version} < {latest_tag})",
-                    summary=f"Installed version {installed_version} is behind latest release {latest_tag}.",
-                    advisory_url=f"https://github.com/{full_repo}/releases",
-                    installed_version=installed_version,
-                    fixed_version=str(latest_tag or ""),
+        # 3. Compare installed manifest version against latest release (opt-in maintenance)
+        if include_maintenance:
+            latest_tag = await self._github.async_get_latest_release(owner, repo)
+            inst_v = parse_comparable_version(installed_version)
+            latest_v = parse_comparable_version(latest_tag)
+            if inst_v and latest_v and inst_v < latest_v:
+                findings.append(
+                    SecurityFinding(
+                        finding_id=_finding_id(
+                            "release", domain, f"outdated_{latest_tag}"
+                        ),
+                        domain=domain,
+                        integration_name=name,
+                        repo=full_repo,
+                        source="release",
+                        severity="low",
+                        title=f"Outdated integration {name} ({installed_version} < {latest_tag})",
+                        summary=f"Installed version {installed_version} is behind latest release {latest_tag}.",
+                        advisory_url=f"https://github.com/{full_repo}/releases",
+                        installed_version=installed_version,
+                        fixed_version=str(latest_tag or ""),
+                    )
                 )
-            )
         return findings
 
     async def _async_fetch_repo_advisories(

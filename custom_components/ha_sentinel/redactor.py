@@ -67,11 +67,16 @@ def _is_public_github_url(val: str) -> bool:
     return authority.split(":", 1)[0].lower() in ("github.com", "www.github.com")
 
 
-def _walk_sensitive_values(
-    obj: Any, *, key_hint: str = "", force_all: bool = False, from_secrets: bool = False
-) -> set[str]:
-    """Recursively harvest sensitive string literals from dicts/lists."""
-    found: set[str] = set()
+def _walk_sensitive_with_sources(
+    obj: Any,
+    *,
+    source_prefix: str = "",
+    key_hint: str = "",
+    force_all: bool = False,
+    from_secrets: bool = False,
+) -> dict[str, str]:
+    """Recursively harvest sensitive string literals mapped to redacted source labels."""
+    found: dict[str, str] = {}
     if isinstance(obj, dict):
         for k, v in obj.items():
             k_str = str(k)
@@ -80,16 +85,30 @@ def _walk_sensitive_values(
                 if (not from_secrets and _is_non_sensitive_key(k_str))
                 else (force_all or _is_sensitive_key(k_str))
             )
+            label = (
+                f"{source_prefix}{k_str}"
+                if from_secrets or not source_prefix
+                else f"{source_prefix}.{k_str}"
+            )
+            if from_secrets and source_prefix.endswith(":"):
+                label = f"{source_prefix}{k_str}"
             found.update(
-                _walk_sensitive_values(
-                    v, key_hint=k_str, force_all=child_force, from_secrets=from_secrets
+                _walk_sensitive_with_sources(
+                    v,
+                    source_prefix=label
+                    if (not from_secrets or source_prefix.endswith(":"))
+                    else source_prefix,
+                    key_hint=k_str,
+                    force_all=child_force,
+                    from_secrets=from_secrets,
                 )
             )
     elif isinstance(obj, list):
         for item in obj:
             found.update(
-                _walk_sensitive_values(
+                _walk_sensitive_with_sources(
                     item,
+                    source_prefix=source_prefix,
                     key_hint=key_hint,
                     force_all=force_all,
                     from_secrets=from_secrets,
@@ -97,55 +116,66 @@ def _walk_sensitive_values(
             )
     elif isinstance(obj, str) and force_all:
         val = obj.strip()
-        if not from_secrets and (
-            _is_public_github_url(val) or _is_ignored_public_host(val)
+        src_label = source_prefix or key_hint or "unknown"
+        if _is_ignored_public_host(val) or (
+            not from_secrets and _is_public_github_url(val)
         ):
             return found
         if "://" in val:
             authority = val.split("://", 1)[1].split("/", 1)[0]
             host = authority.split("@")[-1].split(":")[0]
-            if (
-                not from_secrets
-                and "@" not in authority
-                and _is_ignored_public_host(host)
-            ):
+            if "@" not in authority and _is_ignored_public_host(host):
                 return found
             if len(val) >= 6 and val.lower() not in SAFE_HARVEST_STOPWORDS:
-                found.add(val)
+                found[val] = src_label
             if (
                 len(host) >= 6
                 and host.lower() not in SAFE_HARVEST_STOPWORDS
-                and (from_secrets or not _is_ignored_public_host(host))
+                and not _is_ignored_public_host(host)
             ):
-                found.add(host)
+                found[host] = f"{src_label}.host"
         elif len(val) >= 6 and val.lower() not in SAFE_HARVEST_STOPWORDS:
             if (
                 not from_secrets
                 and key_hint.lower() == "key"
-                and re.fullmatch(r"[a-z][a-z0-9_]{2,24}", val)
+                and re.fullmatch(r"[a-zA-Z0-9_.-]{3,32}", val)
+                and _shannon_entropy(val) < 3.8
             ):
                 return found
             if not re.fullmatch(r"\d{1,5}", val):
-                found.add(val)
+                found[val] = src_label
             if "@" in val:
                 local = val.split("@", 1)[0].strip()
                 if len(local) >= 4:
-                    found.add(f"{local}@")
+                    found[f"{local}@"] = src_label
     return found
 
 
-def _read_secrets_yaml(path: Path) -> set[str]:
-    """Load /config/secrets.yaml synchronously inside executor."""
+def _walk_sensitive_values(
+    obj: Any, *, key_hint: str = "", force_all: bool = False, from_secrets: bool = False
+) -> set[str]:
+    """Recursively harvest sensitive string literals from dicts/lists."""
+    return set(
+        _walk_sensitive_with_sources(
+            obj, key_hint=key_hint, force_all=force_all, from_secrets=from_secrets
+        ).keys()
+    )
+
+
+def _read_secrets_yaml_with_sources(path: Path) -> dict[str, str]:
+    """Load /config/secrets.yaml synchronously inside executor with key labels."""
     if not path.is_file():
-        return set()
+        return {}
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8", errors="replace"))
     except Exception as err:
         LOGGER.debug("Could not parse %s for secret harvesting: %s", path, err)
-        return set()
+        return {}
     if not isinstance(raw, dict):
-        return set()
-    return _walk_sensitive_values(raw, force_all=True, from_secrets=True)
+        return {}
+    return _walk_sensitive_with_sources(
+        raw, source_prefix="secrets.yaml:", force_all=True, from_secrets=True
+    )
 
 
 class PrivacyRedactor:
@@ -154,6 +184,7 @@ class PrivacyRedactor:
     def __init__(self, config: dict[str, Any]) -> None:
         """Initialize redactor with user custom rules."""
         self._harvested_literals: set[str] = set()
+        self._harvested_sources: dict[str, str] = {}
         self._harvested_pattern: re.Pattern[str] | None = None
         self._custom_literals: list[str] = []
         self._custom_literal_patterns: list[re.Pattern[str]] = []
@@ -271,7 +302,7 @@ class PrivacyRedactor:
 
     async def async_refresh_secrets(self, hass: HomeAssistant) -> int:
         """Layer 1: Harvest sensitive values from config entries, secrets.yaml, and add-ons."""
-        collected: set[str] = set()
+        collected: dict[str, str] = {}
         entry_domains: set[str] = set()
 
         for entry in hass.config_entries.async_entries():
@@ -281,14 +312,21 @@ class PrivacyRedactor:
                 for key in (CONF_GITHUB_TOKEN, CONF_FALLBACK_TOKEN, CONF_PRIVATE_KEY):
                     val = entry.data.get(key)
                     if isinstance(val, str) and len(val.strip()) >= 6:
-                        collected.add(val.strip())
+                        collected[val.strip()] = f"config_entry:{DOMAIN}.{key}"
                 continue
-            collected.update(_walk_sensitive_values(dict(entry.data)))
-            collected.update(_walk_sensitive_values(dict(entry.options)))
+            prefix = f"config_entry:{entry.domain}"
+            collected.update(
+                _walk_sensitive_with_sources(dict(entry.data), source_prefix=prefix)
+            )
+            collected.update(
+                _walk_sensitive_with_sources(dict(entry.options), source_prefix=prefix)
+            )
 
         secrets_path = Path(hass.config.path("secrets.yaml"))
         collected.update(
-            await hass.async_add_executor_job(_read_secrets_yaml, secrets_path)
+            await hass.async_add_executor_job(
+                _read_secrets_yaml_with_sources, secrets_path
+            )
         )
 
         if is_hassio(hass):
@@ -304,7 +342,11 @@ class PrivacyRedactor:
                             info = await supervisor.addons.addon_info(slug)
                             opts = getattr(info, "options", None)
                             if isinstance(opts, dict):
-                                collected.update(_walk_sensitive_values(opts))
+                                collected.update(
+                                    _walk_sensitive_with_sources(
+                                        opts, source_prefix=f"addon:{slug}"
+                                    )
+                                )
                         except Exception as err:
                             LOGGER.debug(
                                 "Skipping options harvest for add-on %s: %s", slug, err
@@ -314,25 +356,28 @@ class PrivacyRedactor:
 
         public_lower = self._public_exclusion_set(entry_domains)
         filtered_collected = {
-            item for item in collected if item.lower() not in public_lower
+            item: src
+            for item, src in collected.items()
+            if item.lower() not in public_lower
         }
 
-        expanded: set[str] = set()
-        for item in filtered_collected:
-            expanded.add(item)
+        expanded: dict[str, str] = {}
+        for item, src in filtered_collected.items():
+            expanded[item] = src
             url_enc = quote(item, safe="")
             if url_enc != item and len(url_enc) >= 8:
-                expanded.add(url_enc)
+                expanded[url_enc] = src
             if len(item) >= 8:
                 b64 = base64.b64encode(item.encode("utf-8", errors="ignore")).decode(
                     "ascii"
                 )
                 if len(b64) >= 12:
-                    expanded.add(b64)
+                    expanded[b64] = src
 
-        return self.register_harvested_literals(
-            lit for lit in expanded if lit.lower() not in public_lower
-        )
+        self._harvested_sources = {
+            lit: src for lit, src in expanded.items() if lit.lower() not in public_lower
+        }
+        return self.register_harvested_literals(self._harvested_sources.keys())
 
     def register_harvested_literals(self, literals: Iterable[str]) -> int:
         """Register pre-harvested secret literals and compile the Layer 1 matcher."""
@@ -463,7 +508,12 @@ class PrivacyRedactor:
                 and lit.lower() not in self._target_public_values
                 and harvested_literal_matches(lit, public_scrubbed)
             ):
-                reasons.append("harvested_secret_survived")
+                src = self._harvested_sources.get(lit, "")
+                reasons.append(
+                    f"harvested_secret_survived:{src}"
+                    if src
+                    else "harvested_secret_survived"
+                )
                 break
 
         if self._strict_entropy:

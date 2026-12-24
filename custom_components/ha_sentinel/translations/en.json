@@ -400,28 +400,87 @@
       }
     }
   },
+  "selector": {
+    "security_repair_action": {
+      "options": {
+        "rescan": "Re-scan all integrations now",
+        "snooze": "Acknowledge & snooze current advisories"
+      }
+    },
+    "draft_repair_action": {
+      "options": {
+        "approve": "Approve & create GitHub issue",
+        "dismiss": "Dismiss this issue draft",
+        "dismiss_and_learn": "Dismiss & learn ignore rule (suppress similar)"
+      }
+    },
+    "leak_guard_repair_action": {
+      "options": {
+        "retry_backup": "Retry config backup now",
+        "dismiss": "Acknowledge & dismiss"
+      }
+    },
+    "config_pull_repair_action": {
+      "options": {
+        "pull_now": "Validate & apply remote config now",
+        "dismiss": "Dismiss reminder"
+      }
+    }
+  },
   "issues": {
     "integration_opt_in_summary": {
       "title": "Enable HA Sentinel for {count} integrations?",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Bulk Opt-In ({count} integrations)",
-            "description": "**{count}** supported integrations are waiting for an HA Sentinel decision: {targets}.\n\n- [Privacy & Redaction]({privacy_url})\n- [Supported Integrations]({supported_url})\n\nChoose one option below to apply to all pending integrations without individual Repair spam.",
+            "title": "Configure Pending Integrations ({count})",
+            "description": "**{count}** supported integrations are waiting for an HA Sentinel decision: {targets}.\n\n- [Privacy & Redaction]({privacy_url})\n- [Supported Integrations]({supported_url})\n\nSelect the integrations you want to monitor. Unselected integrations are marked as declined without individual Repair spam.",
             "data": {
-              "decision": "Decision for all pending integrations"
+              "selected_targets": "Integrations to monitor",
+              "diagnostic_reporting": "Include redacted diagnostic metadata",
+              "analytics_enabled": "Enable optional anonymous usage counters"
             }
           }
         }
       }
     },
     "security_advisory_summary": {
-      "title": "Security advisories: {total} findings ({critical} critical, {high} high)",
-      "description": "HA Sentinel consolidated **{total}** critical/high security findings into a single Repair:\n\n{details}"
+      "title": "Security advisories: {total} active ({critical} critical, {high} high)",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Review Active Security Advisories ({total})",
+            "description": "HA Sentinel detected **{total}** active critical/high findings affecting your installed versions:\n\n{details}\n\nUpdate affected integrations first, then re-scan to auto-clear — or snooze these findings until a new advisory appears.",
+            "data": {
+              "action": "Action"
+            }
+          }
+        },
+        "abort": {
+          "action_failed": "Could not complete the security repair action. Check Home Assistant logs."
+        }
+      }
     },
     "config_backup_auth_failed": {
       "title": "GitHub config backup authentication failed ({repo})",
       "description": "HA Sentinel received `401 Bad credentials` while checking `{repo}` (`{branch}`). Re-authenticate or update your GitHub backup token in HA Sentinel options."
+    },
+    "config_backup_leak_blocked": {
+      "title": "Config backup blocked by Leak Guard",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Sensitive data prevented from pushing to GitHub",
+            "description": "HA Sentinel blocked pushing your Home Assistant configuration because Leak Guard flagged potentially sensitive entries (values are never shown):\n\n`{files}`\n\nMove real secrets to `secrets.yaml` (using `!secret`) or add false-positive exclusions, then retry the backup.",
+            "data": {
+              "action": "Action"
+            }
+          }
+        },
+        "abort": {
+          "action_failed": "Backup retry failed. Check which files remain flagged in the Home Assistant logs."
+        }
+      }
     },
     "integration_opt_in": {
       "title": "Enable HA Sentinel for {target}?",
@@ -449,7 +508,7 @@
         "step": {
           "init": {
             "title": "Review sanitized issue for {repo}",
-            "description": "HA Sentinel prepared an issue for **{target}** (`{repo}`):\n\n**Title:** `{title}`\n\n```\n{excerpt}\n```\n\nChoose whether to publish this issue to GitHub or dismiss it permanently.",
+            "description": "HA Sentinel prepared an issue for **{target}** (`{repo}`):\n\n**Title:** `{title}`\n\n```\n{excerpt}\n```\n\nChoose whether to publish this issue to GitHub, dismiss it once, or dismiss and learn an ignore rule for similar messages.",
             "data": {
               "action": "Action"
             }
@@ -462,7 +521,20 @@
     },
     "config_pull_available": {
       "title": "GitHub config update available ({sha})",
-      "description": "New commit `{sha}` is available on `{repo}` (`{branch}`). Call `ha_sentinel.pull_config` or press **Pull config now** to validate and apply it."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Apply remote config commit {sha}?",
+            "description": "New commit `{sha}` is available on `{repo}` (`{branch}`). Choose whether to validate and apply it now (with automatic rollback on error) or dismiss this reminder.",
+            "data": {
+              "action": "Action"
+            }
+          }
+        },
+        "abort": {
+          "action_failed": "Config pull failed or was rolled back. Check Home Assistant logs."
+        }
+      }
     },
     "config_pull_failed": {
       "title": "GitHub config pull rolled back ({sha})",
@@ -474,7 +546,10 @@
         "step": {
           "init": {
             "title": "Sensitive data prevented from leaving Home Assistant",
-            "description": "HA Sentinel aborted creating a GitHub issue for **{target}** because Layer 4 Pre-Flight Leak Guard detected potentially sensitive patterns: `{reasons}`.\n\nNo data was sent to GitHub. Confirm to acknowledge and dismiss this alert."
+            "description": "HA Sentinel aborted creating a GitHub issue for **{target}** because Layer 4 Pre-Flight Leak Guard detected potentially sensitive patterns: `{reasons}`.\n\nNo data was sent to GitHub.",
+            "data": {
+              "action": "Action"
+            }
           }
         }
       }

@@ -23,7 +23,7 @@
   "auth": [
     "\\b(?:ConfigEntryAuthFailed|InvalidAuth|AuthenticationError)\\b",
     "(?:HTTP(?:\\s+Error)?|status(?:\\s+code)?)\\s*['\":\\s]*(?:401|403)\\b",
-    "\\b(?:401 Unauthorized|403 Forbidden|Invalid credentials|Authentication failed|Invalid API key|Token expired|Access denied)\\b"
+    "\\b(?:401 Unauthorized|403 Forbidden|Invalid credentials|Authentication failed|Authentication error|Invalid API key|Invalid Bearer|Bad credentials|Invalid\\s+\\w+\\s+password|gpsoauth|Token expired|Access denied|Login failed)\\b"
   ],
   "rate_limit": [
     "\\b(?:429 Too Many Requests|Rate limit exceeded|Retry-After|quota exceeded|secondary rate limit)\\b",

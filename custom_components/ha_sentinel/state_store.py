@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections import deque
+from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -74,8 +75,28 @@ class ReporterStateStore:
         self.learned_rules: dict[str, LearnedRule] = {}
         self.classification_counts: dict[str, int] = {}
         self.local_hints: list[dict[str, str]] = []
+        self.snoozed_security_findings: dict[str, str] = {}
         self.config_backup_state: dict[str, Any] = {}
         self.dirty = False
+
+    def snooze_security_findings(self, finding_ids: Iterable[str]) -> None:
+        """Persist acknowledged/snoozed security finding IDs."""
+        now_iso = datetime.now(UTC).isoformat()
+        for fid in finding_ids:
+            clean = str(fid).strip()
+            if clean:
+                self.snoozed_security_findings[clean] = now_iso
+        self.dirty = True
+
+    def is_security_finding_snoozed(self, finding_id: str) -> bool:
+        """Return True if finding_id is currently snoozed."""
+        return str(finding_id).strip() in self.snoozed_security_findings
+
+    def clear_snoozed_security_findings(self) -> None:
+        """Clear all snoozed security finding acknowledgements."""
+        if self.snoozed_security_findings:
+            self.snoozed_security_findings.clear()
+            self.dirty = True
 
     def record_classification(
         self,
@@ -444,6 +465,11 @@ class ReporterStateStore:
             for h in (data.get("local_hints") or [])
             if isinstance(h, dict)
         ][-20:]
+        self.snoozed_security_findings = {
+            str(k): str(v)
+            for k, v in (data.get("snoozed_security_findings") or {}).items()
+            if str(k).strip()
+        }
         raw_cb = data.get("config_backup_state")
         self.config_backup_state = dict(raw_cb) if isinstance(raw_cb, dict) else {}
         for r_key, r_raw in (data.get("learned_rules") or {}).items():
@@ -504,6 +530,7 @@ class ReporterStateStore:
             "analytics_last_sent": self.analytics_last_sent,
             "classification_counts": self.classification_counts,
             "local_hints": self.local_hints[-20:],
+            "snoozed_security_findings": self.snoozed_security_findings,
             "config_backup_state": self.config_backup_state,
             "learned_rules": {k: v.to_dict() for k, v in self.learned_rules.items()},
             "tracked_issues": {k: v.to_dict() for k, v in self.tracked_issues.items()},

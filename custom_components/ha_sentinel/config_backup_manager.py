@@ -31,6 +31,7 @@ from .config_backup_io import (
 )
 from .config_filter import (
     DEFAULT_PULL_EXCLUDE_PATTERNS,
+    ConfigSecretLeakError,
     collect_sanitized_config_files,
 )
 from .const import (
@@ -259,6 +260,7 @@ class ConfigBackupManager:
             self.last_error = None
             self.rate_limit_reset_at = None
             self._persist_state()
+            ir.async_delete_issue(self.hass, DOMAIN, "config_backup_leak_blocked")
             return ConfigBackupResult(
                 False, head_sha, len(collection.files), 0, "No config changes detected"
             )
@@ -285,6 +287,7 @@ class ConfigBackupManager:
         self.rate_limit_reset_at = None
         self._head_etag = None
         self._persist_state()
+        ir.async_delete_issue(self.hass, DOMAIN, "config_backup_leak_blocked")
         return ConfigBackupResult(
             True, new_sha, len(collection.files), len(tree_entries), msg
         )
@@ -362,7 +365,7 @@ class ConfigBackupManager:
                     self.hass,
                     DOMAIN,
                     "config_pull_available",
-                    is_fixable=False,
+                    is_fixable=True,
                     is_persistent=True,
                     severity=ir.IssueSeverity.WARNING,
                     translation_key="config_pull_available",
@@ -370,6 +373,13 @@ class ConfigBackupManager:
                         "repo": f"{owner}/{repo}",
                         "branch": branch,
                         "sha": remote_sha[:7],
+                    },
+                    data={
+                        "kind": "config_pull_available",
+                        "repo": f"{owner}/{repo}",
+                        "branch": branch,
+                        "sha": remote_sha[:7],
+                        "full_sha": remote_sha,
                     },
                 )
             return self.sync_status
@@ -474,6 +484,30 @@ class ConfigBackupManager:
                 await self.async_backup_config(
                     reason="auto_sync", head_sha=self.last_synced_sha
                 )
+            except ConfigSecretLeakError as err:
+                self.sync_status = "error"
+                self.last_error = str(err)
+                files_list = ", ".join(err.findings[:10])
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    "config_backup_leak_blocked",
+                    is_fixable=True,
+                    is_persistent=True,
+                    severity=ir.IssueSeverity.ERROR,
+                    translation_key="config_backup_leak_blocked",
+                    translation_placeholders={
+                        "files": files_list,
+                        "reasons": files_list,
+                    },
+                    data={
+                        "kind": "config_backup_leak_blocked",
+                        "target": "config_backup",
+                        "files": files_list,
+                        "reasons": files_list,
+                    },
+                )
+                LOGGER.warning("Bidirectional config auto-push failed: %s", err)
             except GitHubRateLimitError as err:
                 self._record_rate_limit(err)
             except Exception as err:

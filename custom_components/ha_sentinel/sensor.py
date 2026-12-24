@@ -93,10 +93,17 @@ def _suppressed_attrs(coord: HaSentinelCoordinator) -> dict[str, Any]:
 
 
 def _security_attrs(coord: HaSentinelCoordinator) -> dict[str, Any]:
+    snoozed = set(getattr(coord.store, "snoozed_security_findings", {}).keys())
+    active = [
+        f for f in coord.security_analyzer.findings if f.finding_id not in snoozed
+    ]
     return {
-        "critical_or_high": coord.stats.security_critical_count,
+        "critical_or_high": sum(
+            1 for f in active if f.severity in ("critical", "high")
+        ),
+        "snoozed_count": len(coord.security_analyzer.findings) - len(active),
         "last_scan_at": coord.stats.last_security_scan_at,
-        "findings": [f.to_dict() for f in coord.security_analyzer.findings[:25]],
+        "findings": [f.to_dict() for f in active[:25]],
     }
 
 

@@ -391,6 +391,8 @@ _NON_SENSITIVE_SCHEMA_KEYS: frozenset[str] = frozenset(
         "translation_key",
         "config_key",
         "icon_key",
+        "user_id",
+        "server_type",
     }
 )
 
@@ -411,6 +413,9 @@ def is_non_sensitive_key(key: str) -> bool:
             "_state_key",
             "_entity_key",
             "_attribute_key",
+            "_type",
+            "_mode",
+            "_format",
         )
     )
 
@@ -472,8 +477,30 @@ def strip_non_ip_literals(text: str) -> str:
     return _LOOPBACK_IP_RE.sub("", cleaned)
 
 
+_HA_ENTITY_PREFIX_RE = re.compile(
+    r"(?:^|[^A-Za-z0-9_])(?:person|sensor|binary_sensor|device_tracker|switch|light|climate|"
+    r"cover|media_player|notify|input_boolean|input_text|input_number|input_select|"
+    r"input_datetime|automation|script|scene|zone|group|camera|lock|vacuum|fan|"
+    r"button|number|select|calendar|weather|update|todo)\.$",
+    re.IGNORECASE,
+)
+
+
 def harvested_literal_matches(lit: str, text: str) -> bool:
     """Return True if a harvested literal survives in text using boundary matching."""
     if len(lit) < 12 and _SHORT_WORD_RE.fullmatch(lit):
-        return re.search(harvest_literal_pattern(lit), text) is not None
+        pat = re.compile(harvest_literal_pattern(lit))
+        for match in pat.finditer(text):
+            start, end = match.start(), match.end()
+            # Skip matches that are HA entity IDs (e.g. person.<name>, sensor.<name>)
+            prefix = text[max(0, start - 24) : start]
+            if _HA_ENTITY_PREFIX_RE.search(prefix):
+                continue
+            # Skip bare YAML mapping keys (e.g. "  <lit>:")
+            line_start = text.rfind("\n", 0, start) + 1
+            after = text[end : end + 2]
+            if after.startswith(":") and not text[line_start:start].strip():
+                continue
+            return True
+        return False
     return lit in text

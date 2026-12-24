@@ -263,6 +263,7 @@ class SecurityFinding:
     package: str = ""
     installed_version: str = ""
     fixed_version: str = ""
+    recommendation: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize finding for sensors, WebSocket API, and diagnostics."""
@@ -279,6 +280,7 @@ class SecurityFinding:
             "package": self.package,
             "installed_version": self.installed_version,
             "fixed_version": self.fixed_version,
+            "recommendation": self.recommendation,
         }
 
 
