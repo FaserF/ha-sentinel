@@ -228,6 +228,7 @@ class _HaSentinelCoordinatorPart2Mixin:
                     self.hass,
                     _async_deferred_init(event),
                     "ha_sentinel_deferred_init",
+                    eager_start=False,
                 )
 
             unsub_holder.append(
