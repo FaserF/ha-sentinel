@@ -163,7 +163,9 @@ class DynamicSecurityAnalyzer:
                 parsed_req = parse_pypi_requirement(str(raw_req))
                 if parsed_req:
                     pkg_name, pinned_ver = parsed_req
-                    resolved_ver = resolve_installed_pypi_version(pkg_name, pinned_ver)
+                    resolved_ver = await hass.async_add_executor_job(
+                        resolve_installed_pypi_version, pkg_name, pinned_ver
+                    )
                     if resolved_ver:
                         osv_items.append(
                             (domain, name, full_repo, pkg_name, resolved_ver)
