@@ -488,24 +488,6 @@
       "updated_at": "2026-12-23T03:00:53.597639+00:00"
     },
     {
-      "repository": "FaserF/ha-revera",
-      "domain": "revera",
-      "name": "Revera Media Hub",
-      "owner": "FaserF",
-      "visibility": "public",
-      "default_metrics": [
-        "main_entities_count",
-        "analytics_opt_in",
-        "auto_issue_opt_in"
-      ],
-      "custom_metrics_supported": true,
-      "discovery_pr_url": null,
-      "discussion_number": null,
-      "status": "superseded",
-      "added_at": "2026-12-23T03:00:53.597639+00:00",
-      "updated_at": "2026-12-23T20:00:18.808710+00:00"
-    },
-    {
       "repository": "FaserF/ha-rewe",
       "domain": "rewe",
       "name": "REWE",

@@ -450,22 +450,6 @@
       "updated_at": "2026-12-23T03:00:53.597639+00:00"
     },
     {
-      "repository": "FaserF/ha-revera",
-      "domain": "revera",
-      "name": "Revera Media Hub",
-      "owner": "FaserF",
-      "visibility": "public",
-      "features": [
-        "automated_error_reporting",
-        "diagnostic_reporting",
-        "issue_notifications"
-      ],
-      "status": "superseded",
-      "superseded_by": "FaserF/ha-smarthome-launcher",
-      "added_at": "2026-12-23T03:00:53.597639+00:00",
-      "updated_at": "2026-12-23T20:00:18.808710+00:00"
-    },
-    {
       "repository": "FaserF/ha-shielddns",
       "domain": "shielddns",
       "name": "ShieldDNS",
