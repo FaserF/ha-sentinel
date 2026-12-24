@@ -46,5 +46,12 @@ secrets/
 Thumbs.db
 *.tmp
 
+# Crash dumps & core artifacts
+core
+core.[0-9]*
+*.core
+hs_err_pid*
+replay_pid*
+
 # Built frontend assets (packaged on release)
 custom_components/*/static/
