@@ -158,13 +158,10 @@ class FaserFIntegrationSelfUpdateEntity(UpdateEntity):
         *,
         owner_repo: str | None = None,
         component_dir: Path | None = None,
-        manifest: dict[str, Any] | None = None,
     ) -> None:
         self.hass = hass
         self._entry = entry
-        self._manifest = (
-            manifest if manifest is not None else load_component_manifest(component_dir)
-        )
+        self._manifest = load_component_manifest(component_dir)
         self._domain = str(
             self._manifest.get("domain") or getattr(entry, "domain", "integration")
         )
@@ -246,6 +243,8 @@ class FaserFIntegrationSelfUpdateEntity(UpdateEntity):
             ttl_seconds=DEFAULT_TTL_SECONDS,
             require_asset=True,
             exact_asset=self._asset_name,
+            hass=self.hass,
+            entry=self._entry,
         )
         res = self._cache.last_result
         if res is not None and res.target is not None:
@@ -301,11 +300,7 @@ async def async_setup_self_update(
     component_dir: Path | None = None,
 ) -> bool:
     """Add the native self-update entity at most once per integration domain."""
-    add_executor_job = getattr(hass, "async_add_executor_job", None)
-    if callable(add_executor_job):
-        manifest = await add_executor_job(load_component_manifest, component_dir)
-    else:
-        manifest = load_component_manifest(component_dir)
+    manifest = load_component_manifest(component_dir)
     domain = str(manifest.get("domain") or getattr(entry, "domain", "integration"))
     flag_key = f"{domain}_self_update_added"
     if hass.data.get(flag_key):
@@ -316,7 +311,6 @@ async def async_setup_self_update(
         entry,
         owner_repo=owner_repo,
         component_dir=component_dir,
-        manifest=manifest,
     )
     async_add_entities([entity])
     return True
