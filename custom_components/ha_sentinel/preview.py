@@ -37,6 +37,7 @@ def build_coordinator_snapshot(coord: HaSentinelCoordinator) -> dict[str, Any]:
         "filtered_local": coord.stats.filtered_local,
         "rate_limited_suppressed": coord.stats.rate_limited_suppressed,
         "leak_guard_blocks": coord.stats.leak_guard_blocks,
+        "retry_queue_depth": coord.retry_outbox.pending_count,
         "github_api_remaining": coord.github.rate_limit_remaining,
         "last_issue_url": coord.stats.last_issue_url,
         "last_scan_at": coord.stats.last_scan_at,

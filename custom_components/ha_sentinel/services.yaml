@@ -120,3 +120,87 @@ pull_config:
       required: false
       selector:
         text:
+
+execute_with_retry:
+  name: Execute service with persistent retry outbox
+  description: Call a target Home Assistant service with optional instant fallback and persistent idempotent exponential-backoff retry queueing on failure.
+  fields:
+    service:
+      name: Target service
+      description: Primary Home Assistant service in domain.service format.
+      required: true
+      selector:
+        text:
+    data:
+      name: Service data
+      description: JSON/YAML payload passed to the target service.
+      required: false
+      selector:
+        object:
+    target:
+      name: Service target
+      description: Optional Home Assistant target mapping (entity_id, device_id, area_id).
+      required: false
+      selector:
+        object:
+    fallback_service:
+      name: Instant fallback service
+      description: Optional fallback service called immediately once if the primary service fails.
+      required: false
+      selector:
+        text:
+    fallback_data:
+      name: Fallback service data
+      description: Optional payload override for the instant fallback service.
+      required: false
+      selector:
+        object:
+    idempotency_key:
+      name: Idempotency key
+      description: Optional deduplication key for persistent retry coalescing.
+      required: false
+      selector:
+        text:
+    replace_tag:
+      name: Replace tag
+      description: Optional tag used to coalesce repeated retries and track occurrence_count.
+      required: false
+      selector:
+        text:
+    triage_tier:
+      name: Triage tier
+      description: Notification triage tier (urgent, normal, or digest).
+      required: false
+      default: normal
+      selector:
+        select:
+          options:
+            - urgent
+            - normal
+            - digest
+    topic:
+      name: Topic slug
+      description: Optional canonical notification topic slug.
+      required: false
+      default: assistant
+      selector:
+        text:
+    emit_pre_triage:
+      name: Emit Hermes pre-triage webhook
+      description: When enabled via config/env, emit a pre-triage webhook event to Hermes.
+      required: false
+      default: false
+      selector:
+        boolean:
+
+flush_retry_outbox:
+  name: Flush persistent retry outbox
+  description: Replay queued retry outbox entries immediately when target services are healthy.
+  fields:
+    force:
+      name: Ignore backoff window
+      description: Replay all pending entries immediately rather than waiting for next_retry_ts.
+      required: false
+      default: true
+      selector:
+        boolean:

@@ -74,6 +74,7 @@ class _HaSentinelCoordinatorPart1Mixin:
         learning: Any
         pending_drafts: Any
         redactor: Any
+        retry_outbox: Any
         security_analyzer: Any
         stats: Any
         store: Any
@@ -83,6 +84,15 @@ class _HaSentinelCoordinatorPart1Mixin:
     def _handle_config_entry_changed(self, *_: Any) -> None:
         """Refresh harvested secrets and target discovery when config entries change."""
         self.hass.async_create_task(self.redactor.async_refresh_secrets(self.hass))
+        if (
+            getattr(self, "retry_outbox", None) is not None
+            and self.retry_outbox.pending_count > 0
+        ):
+            self.hass.async_create_task(
+                self.retry_outbox.async_flush_outbox(
+                    force=True, reason="config_entry_changed"
+                )
+            )
         if (
             self._discovery_refresh_task is not None
             and not self._discovery_refresh_task.done()
@@ -346,6 +356,10 @@ class _HaSentinelCoordinatorPart1Mixin:
         await self._async_drain_log_queue()
         for label, coro in (
             ("retry_queue", async_flush_retry_queue(self)),
+            (
+                "retry_outbox",
+                self.retry_outbox.async_flush_outbox(force=False, reason="periodic"),
+            ),
             ("resolved_issues", async_check_resolved_issues(self)),
         ):
             try:

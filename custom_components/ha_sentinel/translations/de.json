@@ -372,6 +372,9 @@
       },
       "config_sync_status": {
         "name": "Config-Sync-Status"
+      },
+      "retry_queue_depth": {
+        "name": "Retry-Warteschlangentiefe"
       }
     },
     "button": {

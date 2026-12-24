@@ -15,6 +15,8 @@ from .const import (
     SERVICE_BACKUP_CONFIG,
     SERVICE_CLEAR_COOLDOWNS,
     SERVICE_DISMISS_DRAFT,
+    SERVICE_EXECUTE_WITH_RETRY,
+    SERVICE_FLUSH_RETRY_OUTBOX,
     SERVICE_PREVIEW_DRAFT,
     SERVICE_PULL_CONFIG,
     SERVICE_REPORT_ANALYTICS,
@@ -140,6 +142,37 @@ def async_register_services(hass: HomeAssistant) -> None:
             "error": res.error,
         }
 
+    async def handle_execute_with_retry(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _get_coordinator(hass)
+        try:
+            return await coordinator.retry_outbox.async_execute_with_retry(
+                service=str(call.data["service"]),
+                data=call.data.get("data"),
+                target=call.data.get("target"),
+                fallback_service=call.data.get("fallback_service"),
+                fallback_data=call.data.get("fallback_data"),
+                fallback_target=call.data.get("fallback_target"),
+                idempotency_key=call.data.get("idempotency_key"),
+                replace_tag=call.data.get("replace_tag"),
+                triage_tier=str(call.data.get("triage_tier", "normal")),
+                topic=str(call.data.get("topic", "assistant")),
+                emit_pre_triage=bool(call.data.get("emit_pre_triage", False)),
+            )
+        except ValueError as err:
+            raise ServiceValidationError(str(err)) from err
+        except Exception as err:
+            raise HomeAssistantError(f"Execute with retry failed: {err}") from err
+
+    async def handle_flush_retry_outbox(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _get_coordinator(hass)
+        force = bool(call.data.get("force", True))
+        try:
+            return await coordinator.retry_outbox.async_flush_outbox(
+                force=force, reason="service"
+            )
+        except Exception as err:
+            raise HomeAssistantError(f"Flush retry outbox failed: {err}") from err
+
     hass.services.async_register(DOMAIN, SERVICE_SCAN_NOW, handle_scan_now)
     hass.services.async_register(
         DOMAIN,
@@ -205,5 +238,33 @@ def async_register_services(hass: HomeAssistant) -> None:
         SERVICE_PULL_CONFIG,
         handle_pull_config,
         schema=vol.Schema({vol.Optional("commit_sha"): cv.string}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_EXECUTE_WITH_RETRY,
+        handle_execute_with_retry,
+        schema=vol.Schema(
+            {
+                vol.Required("service"): cv.string,
+                vol.Optional("data"): dict,
+                vol.Optional("target"): dict,
+                vol.Optional("fallback_service"): cv.string,
+                vol.Optional("fallback_data"): dict,
+                vol.Optional("fallback_target"): dict,
+                vol.Optional("idempotency_key"): cv.string,
+                vol.Optional("replace_tag"): cv.string,
+                vol.Optional("triage_tier", default="normal"): cv.string,
+                vol.Optional("topic", default="assistant"): cv.string,
+                vol.Optional("emit_pre_triage", default=False): cv.boolean,
+            }
+        ),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_FLUSH_RETRY_OUTBOX,
+        handle_flush_retry_outbox,
+        schema=vol.Schema({vol.Optional("force", default=True): cv.boolean}),
         supports_response=SupportsResponse.OPTIONAL,
     )

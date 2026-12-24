@@ -298,7 +298,10 @@ LEAK_CHECK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
     (
         "bearer",
-        re.compile(r"\bBearer\s+(?!\[REDACTED)[A-Za-z0-9._~+/=-]{8,}", re.IGNORECASE),
+        re.compile(
+            r"\bBearer\s+(?!\[REDACTED)(?!authentication\b|authorization\b|validation\b|credentials\b|certificate\b|header\b|prefix\b|scheme\b)[A-Za-z0-9._~+/=-]{8,}",
+            re.IGNORECASE,
+        ),
     ),
     ("url_cred", re.compile(r"://[^:@/\s\[]+:[^@/\s\]]+@")),
     (
@@ -353,6 +356,17 @@ NON_SENSITIVE_KEYS: frozenset[str] = frozenset(
         "addon",
         "add_on",
         "target_overrides",
+        "target_key",
+        "auth_method",
+        "auth_source",
+        "docs_url",
+        "documentation_url",
+        "help_url",
+        "release_url",
+        "changelog_url",
+        "icon_url",
+        "image_url",
+        "logo_url",
         "author",
         "maintainer",
     }

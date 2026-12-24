@@ -222,6 +222,14 @@ SERVICE_RUN_SECURITY_SCAN: Final = "run_security_scan"
 SERVICE_REPORT_ANALYTICS: Final = "report_analytics"
 SERVICE_BACKUP_CONFIG: Final = "backup_config"
 SERVICE_PULL_CONFIG: Final = "pull_config"
+SERVICE_EXECUTE_WITH_RETRY: Final = "execute_with_retry"
+SERVICE_FLUSH_RETRY_OUTBOX: Final = "flush_retry_outbox"
+
+# Hermes pre-triage webhook (env/config-gated; zero hardcoded URLs or chat IDs)
+CONF_HERMES_PRETRIAGE_ENABLED: Final = "hermes_pretriage_enabled"
+CONF_HERMES_WEBHOOK_URL: Final = "hermes_webhook_url"
+CONF_HERMES_WEBHOOK_TOKEN: Final = "hermes_webhook_token"
+CONF_HERMES_TOPIC_IDS: Final = "hermes_topic_ids"
 
 # Config Backup & Auto-Sync (GitHub Git Data API)
 DATA_BACKUP_AGENT_LISTENERS: Final = f"{DOMAIN}_backup_agent_listeners"

@@ -120,6 +120,10 @@ def _backup_attrs(coord: HaSentinelCoordinator) -> dict[str, Any]:
     }
 
 
+def _retry_outbox_attrs(coord: HaSentinelCoordinator) -> dict[str, Any]:
+    return coord.retry_outbox.sensor_attributes()
+
+
 SENSORS: tuple[SentinelSensorDescription, ...] = (
     SentinelSensorDescription(
         key="monitored_targets",
@@ -198,6 +202,15 @@ SENSORS: tuple[SentinelSensorDescription, ...] = (
         icon="mdi:source-branch-sync",
         value_fn=lambda c: c.config_backup.sync_status,
         attrs_fn=_backup_attrs,
+    ),
+    SentinelSensorDescription(
+        key="retry_queue_depth",
+        translation_key="retry_queue_depth",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:tray-arrow-up",
+        value_fn=lambda c: c.retry_outbox.pending_count,
+        attrs_fn=_retry_outbox_attrs,
     ),
 )
 
