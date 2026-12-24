@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import math
 import re
+import time
 from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
@@ -189,6 +191,8 @@ class PrivacyRedactor:
         self._public_github_users: set[str] = set()
         self._public_github_repos: set[str] = {"faserf/ha-sentinel"}
         self._target_public_values: set[str] = set()
+        self._refresh_lock = asyncio.Lock()
+        self._last_refresh_monotonic: float = 0.0
         self.update_config(config)
 
     def update_config(self, config: dict[str, Any]) -> None:
@@ -295,17 +299,34 @@ class PrivacyRedactor:
                 exclusions.add(dom.strip().lower())
         return exclusions
 
-    async def async_refresh_secrets(self, hass: HomeAssistant) -> int:
+    async def async_refresh_secrets(
+        self, hass: HomeAssistant, *, force: bool = False
+    ) -> int:
         """Layer 1: Harvest sensitive values from config entries, secrets.yaml, and add-ons."""
-        self._harvested_sources = await async_harvest_secrets_with_sources(
-            hass,
-            _walk_sensitive_with_sources,
-            _read_secrets_yaml_with_sources,
-            self._public_exclusion_set,
-            is_hassio_fn=is_hassio,
-            get_supervisor_fn=get_supervisor_client,
-        )
-        return self.register_harvested_literals(self._harvested_sources.keys())
+        if (
+            not force
+            and self._last_refresh_monotonic > 0
+            and (time.monotonic() - self._last_refresh_monotonic) < 30.0
+        ):
+            return len(self._harvested_literals)
+        async with self._refresh_lock:
+            if (
+                not force
+                and self._last_refresh_monotonic > 0
+                and (time.monotonic() - self._last_refresh_monotonic) < 30.0
+            ):
+                return len(self._harvested_literals)
+            self._harvested_sources = await async_harvest_secrets_with_sources(
+                hass,
+                _walk_sensitive_with_sources,
+                _read_secrets_yaml_with_sources,
+                self._public_exclusion_set,
+                is_hassio_fn=is_hassio,
+                get_supervisor_fn=get_supervisor_client,
+            )
+            count = self.register_harvested_literals(self._harvested_sources.keys())
+            self._last_refresh_monotonic = time.monotonic()
+            return count
 
     def register_harvested_literals(self, literals: Iterable[str]) -> int:
         """Register pre-harvested secret literals and compile the Layer 1 matcher."""
