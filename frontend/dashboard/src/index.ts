@@ -13,10 +13,10 @@ export class HaSentinelSummaryCard extends LitElement {
     .title { font-weight: 600; font-size: 1.05rem; }
     .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
     .metric { background: var(--secondary-background-color); border-radius: 8px; padding: 8px; text-align: center; }
-    .val { font-size: 1.15rem; font-weight: 700; color: var(--primary-color); }
+    .val { font-size: 1.15rem; font-weight: 700; color: var(--primary-color); font-variant-numeric: tabular-nums; }
     .lbl { font-size: 0.72rem; color: var(--secondary-text-color); }
     .actions { display: flex; gap: 8px; justify-content: flex-end; }
-    button { border: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; background: var(--primary-color); color: var(--text-primary-color, #fff); }
+    button { border: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; background: var(--primary-color); color: var(--text-primary-color, var(--card-background-color)); }
     a { text-decoration: none; color: var(--primary-color); font-weight: 500; align-self: center; font-size: 0.85rem; }
   `;
 
@@ -73,7 +73,7 @@ export class HaSentinelBadge extends LitElement {
   @property({ attribute: false }) public hass?: HassLike;
 
   static styles = css`
-    a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--warning-color, #f59e0b); color: #111; font-size: 0.8rem; font-weight: 600; text-decoration: none; }
+    a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--warn, var(--warning-color)); color: var(--bg, var(--primary-text-color)); font-size: 0.8rem; font-weight: 600; text-decoration: none; font-variant-numeric: tabular-nums; }
   `;
 
   protected render() {

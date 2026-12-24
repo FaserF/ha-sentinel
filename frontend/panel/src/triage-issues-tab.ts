@@ -39,7 +39,7 @@ export class HaSentinelTriageIssuesTab extends LitElement {
     :host { display: block; }
     .subnav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .pill-btn { border: 1px solid var(--ha-ui-glass-border, var(--border)); background: var(--surface-2); color: var(--primary-text-color); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
-    .pill-btn.active { background: var(--accent); color: var(--accent-fg, #fff); border-color: transparent; }
+    .pill-btn.active { background: var(--accent); color: var(--accent-ink, var(--bg)); border-color: transparent; }
     .card { background: var(--surface); border: 1px solid var(--ha-ui-glass-border, var(--border)); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
     .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .filters { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
@@ -47,17 +47,25 @@ export class HaSentinelTriageIssuesTab extends LitElement {
     input[type="text"], select, textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--ha-ui-glass-border, var(--border)); background: var(--surface-2); color: var(--primary-text-color); font: inherit; }
     textarea { min-height: 70px; resize: vertical; margin-top: 6px; }
     button.btn { border: 1px solid var(--ha-ui-glass-border, var(--border)); background: var(--surface-2); color: var(--primary-text-color); border-radius: 8px; padding: 7px 12px; cursor: pointer; font: inherit; font-size: 0.82rem; font-weight: 600; }
-    button.btn.primary { background: var(--accent); color: var(--accent-fg, #fff); border-color: transparent; }
+    button.btn.primary { background: var(--accent); color: var(--accent-ink, var(--bg)); border-color: transparent; }
     button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: var(--surface-2); }
-    .badge.open { color: #16a34a; border: 1px solid #16a34a55; }
-    .badge.closed { color: #9333ea; border: 1px solid #9333ea55; }
+    .badge.open { color: var(--ok); border: 1px solid var(--ok); }
+    .badge.closed { color: var(--info, var(--accent)); border: 1px solid var(--info, var(--accent)); }
     .badge.mine { color: var(--accent); border: 1px solid var(--accent); }
     .meta { font-size: 0.78rem; color: var(--muted); margin: 4px 0 8px; }
     pre { white-space: pre-wrap; word-break: break-word; background: var(--surface-2); padding: 10px; border-radius: 8px; font-size: 0.78rem; max-height: 220px; overflow: auto; }
     .banner { padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; margin-bottom: 10px; border: 1px solid var(--ha-ui-glass-border, var(--border)); background: var(--surface-2); }
     .banner.err { color: var(--neg); border-color: var(--neg); }
-    .banner.ok { border-color: #16a34a88; }
+    .banner.ok { border-color: var(--ok); }
+    .row-end { justify-content: flex-end; }
+    .row-end-gap { justify-content: flex-end; margin-top: 8px; }
+    .title-gap { margin-left: 6px; }
+    .comments-head { font-weight: 700; margin-top: 10px; }
+    .diag-box { margin-top: 12px; border-top: 1px solid var(--ha-ui-glass-border, var(--border)); padding-top: 10px; }
+    .diag-check { display: flex; align-items: center; gap: 6px; margin-top: 6px; cursor: pointer; }
+    .preview-box { margin-top: 8px; }
+    .meta-center { align-self: center; margin: 0; }
     a { color: var(--accent); text-decoration: none; font-size: 0.82rem; font-weight: 600; }
     .comment { border-top: 1px solid var(--ha-ui-glass-border, var(--border)); padding-top: 8px; margin-top: 8px; font-size: 0.82rem; }
   `;
@@ -177,7 +185,7 @@ export class HaSentinelTriageIssuesTab extends LitElement {
           </div>
           <div class="meta">${d.repo} · ${d.occurrences}x · ${d.last_seen}</div>
           <pre>${d.body_preview}</pre>
-          <div class="row" style="justify-content:flex-end">
+          <div class="row row-end">
             <button class="btn" @click=${() => { void navigator.clipboard?.writeText(d.body_preview); this._msg = "Markdown copied."; }}>Copy Markdown</button>
             <button class="btn" @click=${() => this._emitAction({ type: "ha_sentinel/dismiss_draft", draft_id: d.draft_id }, "Draft dismissed (+ learned).")}>Dismiss</button>
             <button class="btn primary" @click=${() => this._emitAction({ type: "ha_sentinel/approve_draft", draft_id: d.draft_id }, "Submitted to GitHub.")}>Submit to GitHub</button>
@@ -196,31 +204,31 @@ export class HaSentinelTriageIssuesTab extends LitElement {
           <div>
             <span class="badge ${d.state}">${d.state.toUpperCase()}</span>
             ${d.is_tracked_by_instance ? html`<span class="badge mine">Tracked by HA</span>` : nothing}
-            <strong style="margin-left:6px">#${d.number}: ${d.title}</strong>
+            <strong class="title-gap">#${d.number}: ${d.title}</strong>
           </div>
           <button class="btn" @click=${() => { this._selectedIssue = undefined; this._commentPreview = undefined; }}>Close</button>
         </div>
         <div class="meta">${d.repo} · by ${d.author || "unknown"} · ${d.comments_count} comments · <a href=${d.html_url} target="_blank" rel="noopener">Open on GitHub ↗</a></div>
         <pre>${d.body || "(No description provided)"}</pre>
         ${d.comments.length
-          ? html`<div class="meta" style="font-weight:700;margin-top:10px">Recent Comments (${d.comments.length})</div>
+          ? html`<div class="meta comments-head">Recent Comments (${d.comments.length})</div>
               ${d.comments.map((c) => html`<div class="comment"><strong>${c.author || "user"}</strong> <span class="meta">${c.created_at}</span><div>${c.body}</div></div>`)}`
           : nothing}
-        <div style="margin-top:12px;border-top:1px solid var(--ha-ui-glass-border, var(--border));padding-top:10px">
+        <div class="diag-box">
           <strong>+1 / Attach Redacted Diagnostics</strong>
           <textarea placeholder="Optional note (e.g. happens after every restart)..." .value=${this._note} @input=${(e: Event) => (this._note = (e.target as HTMLTextAreaElement).value)}></textarea>
-          <label class="meta" style="display:flex;align-items:center;gap:6px;margin-top:6px;cursor:pointer">
+          <label class="meta diag-check">
             <input type="checkbox" .checked=${this._includeDiag} @change=${(e: Event) => (this._includeDiag = (e.target as HTMLInputElement).checked)} />
             Include redacted recent target & companion add-on logs
           </label>
-          <div class="row" style="justify-content:flex-end;margin-top:8px">
+          <div class="row row-end-gap">
             <button class="btn" ?disabled=${this._posting} @click=${() => void this._sendReaction(true)}>Preview Redacted +1</button>
             <button class="btn primary" ?disabled=${this._posting || (this._commentPreview ? !this._commentPreview.leak_guard_passed : false)} @click=${() => void this._sendReaction(false)}>
               ${this._posting ? "Posting..." : "Post +1 Comment"}
             </button>
           </div>
           ${this._commentPreview
-            ? html`<div style="margin-top:8px">
+            ? html`<div class="preview-box">
                 <div class="meta">${this._commentPreview.leak_guard_passed ? "Leak Guard: PASS" : `Leak Guard: BLOCKED (${this._commentPreview.leak_guard_reasons.join(", ")})`} · ${this._commentPreview.replacements_count ?? 0} redacted</div>
                 <pre>${this._commentPreview.body}</pre>
               </div>`
@@ -251,7 +259,7 @@ export class HaSentinelTriageIssuesTab extends LitElement {
                   ? html`<select .value=${this._targetKey} @change=${(e: Event) => { this._targetKey = (e.target as HTMLSelectElement).value; void this._loadIssues(this._targetKey); }}>
                       ${this.targets.map((t) => html`<option value=${t.target_key} ?selected=${t.target_key === this._targetKey}>${t.name} (${t.repo})</option>`)}
                     </select>`
-                  : html`<div class="meta" style="align-self:center;margin:0">Issues created or commented on by this Home Assistant instance.</div>`}
+                  : html`<div class="meta meta-center">Issues created or commented on by this Home Assistant instance.</div>`}
                 <select .value=${this._stateFilter} @change=${(e: Event) => { this._stateFilter = (e.target as HTMLSelectElement).value as "open" | "closed" | "all"; void this._loadIssues(); }}>
                   <option value="open">Open</option>
                   <option value="closed">Closed</option>
@@ -272,7 +280,7 @@ export class HaSentinelTriageIssuesTab extends LitElement {
                           <div>
                             <span class="badge ${it.state}">${it.state.toUpperCase()}</span>
                             ${it.is_tracked_by_instance ? html`<span class="badge mine">Tracked</span>` : nothing}
-                            <strong style="margin-left:6px">#${it.number}: ${it.title}</strong>
+                            <strong class="title-gap">#${it.number}: ${it.title}</strong>
                           </div>
                           <button class="btn" @click=${() => void this._openDetail(it)}>Inspect / +1</button>
                         </div>

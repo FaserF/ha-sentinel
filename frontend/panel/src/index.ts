@@ -10,7 +10,9 @@ import {
   type ConfigViewState,
   type HaNavItem,
   fetchOpenGitHubIssues,
+  fmtNumber,
   haAboutStyles,
+  haChartStyles,
   haConfigStyles,
   haControlStyles,
   haPanelShellStyles,
@@ -18,6 +20,8 @@ import {
   haUiTokens,
   loadIntegrationOptionsFlow,
   renderAboutView,
+  renderAsyncView,
+  renderBarComparison,
   renderConfigView,
   renderEmptyState,
   renderHaNav,
@@ -61,29 +65,30 @@ export class HaSentinelPanel extends LitElement {
     haPanelShellStyles,
     haUiPrimitiveStyles,
     haControlStyles,
+    haChartStyles,
     haAboutStyles,
     haConfigStyles,
     css`
-      pre.draft-pre {
-        white-space: pre-wrap;
-        background: var(--surface-2);
-        padding: 10px 12px;
-        border-radius: 10px;
-        font-size: 0.78rem;
-        max-height: 180px;
-        overflow: auto;
-        border: 1px solid var(--ha-ui-glass-border);
-      }
-      .toggle-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 10px 0;
-        border-bottom: 1px solid var(--ha-ui-glass-border);
-      }
-      .toggle-row:last-child {
-        border-bottom: none;
-      }
+      pre.draft-pre { white-space: pre-wrap; background: var(--surface-2); padding: 10px 12px; border-radius: 10px; font-size: 0.78rem; max-height: 180px; overflow: auto; border: 1px solid var(--ha-ui-glass-border); }
+      .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--ha-ui-glass-border); }
+      .toggle-row:last-child { border-bottom: none; }
+      .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .row-between-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+      .row-actions-end { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }
+      .row-actions-start { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+      .meta-line { font-size: 0.8rem; color: var(--muted); margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+      .meta-note { font-size: 0.76rem; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+      .body-copy { font-size: 0.86rem; line-height: 1.45; }
+      .item-line { font-size: 0.84rem; padding: 4px 0; }
+      .muted-copy { font-size: 0.84rem; color: var(--muted); }
+      .eyebrow-gap { margin-bottom: 8px; }
+      .kpi-card { margin: 0; }
+      .kpi-num { font-size: 1.35rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+      .kpi-lbl { font-size: 0.76rem; color: var(--muted); }
+      .finding-link-wrap { margin-top: 8px; }
+      .finding-link { padding: 5px 10px; font-size: 0.78rem; }
+      .toggle-label { font-size: 0.88rem; }
+      .rule-title { margin-left: 6px; }
     `,
   ];
 
@@ -218,13 +223,13 @@ export class HaSentinelPanel extends LitElement {
   private _renderDraft(d: PendingDraft) {
     return html`
       <div class="ha-glass-card interactive">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+        <div class="row-between-top">
           <strong>${d.title}</strong>
           ${renderStatusPill(d.severity, d.severity === "critical" || d.severity === "high" ? "neg" : "warn")}
         </div>
-        <div style="font-size:0.8rem;color:var(--muted);margin:4px 0 8px">${d.repo} · ${d.occurrences}x · ${d.last_seen}</div>
+        <div class="meta-line">${d.repo} · ${fmtNumber(d.occurrences)}x · ${d.last_seen}</div>
         <pre class="draft-pre">${d.body_preview}</pre>
-        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px">
+        <div class="row-actions-end">
           <button class="ha-ui-btn" @click=${() => { void navigator.clipboard?.writeText(d.body_preview); this._msg = "Markdown copied."; }}>Copy Markdown</button>
           <button class="ha-ui-btn" @click=${() => this._action({ type: "ha_sentinel/dismiss_draft", draft_id: d.draft_id }, "Draft dismissed (+ learned).")}>Dismiss</button>
           <button class="ha-ui-btn primary" @click=${() => this._action({ type: "ha_sentinel/approve_draft", draft_id: d.draft_id }, "Submitted to GitHub.")}>Submit to GitHub</button>
@@ -240,22 +245,36 @@ export class HaSentinelPanel extends LitElement {
     return html`
       <div class="ha-tab-enter">
         <div class="ha-glass-card">
-          <div class="ha-hero-eyebrow" style="margin-bottom:8px">Root-Cause Classification</div>
-          ${counts.length
-            ? html`<div class="ha-kpi-grid">${counts.map(([k, v]) => html`<div class="ha-glass-card" style="margin:0"><div style="font-size:1.3rem;font-weight:800">${v}</div><div class="ha-hero-sub">${k}</div></div>`)}</div>`
-            : html`<div style="font-size:0.84rem;color:var(--muted)">No classified events recorded yet.</div>`}
+          <div class="ha-hero-eyebrow eyebrow-gap">Root-Cause Classification</div>
+          ${renderAsyncView(
+            { data: counts },
+            {
+              emptyHeading: "No classified events yet",
+              emptyDescription: "Run a scan to classify integration issues by root cause.",
+              renderData: (items) => html`
+                ${renderBarComparison(
+                  items.map(([k, v]) => ({
+                    label: k,
+                    value: Number(v) || 0,
+                    displayValue: fmtNumber(Number(v) || 0),
+                    color: "var(--accent)",
+                  })),
+                )}
+              `,
+            },
+          )}
         </div>
         <div class="ha-glass-card">
-          <div class="ha-hero-eyebrow" style="margin-bottom:8px">Ecosystem Pairs (${pairs.length})</div>
+          <div class="ha-hero-eyebrow eyebrow-gap">Ecosystem Pairs (${fmtNumber(pairs.length)})</div>
           ${pairs.length
-            ? pairs.map((p) => html`<div style="font-size:0.84rem;padding:4px 0"><strong>${p.integration_name}</strong> (v${p.integration_version}) ↔ ${p.companions.map((c) => `${c.name} (v${c.version})`).join(", ")}</div>`)
-            : html`<div style="font-size:0.84rem;color:var(--muted)">No paired Integration + Supervisor Add-on services detected.</div>`}
+            ? pairs.map((p) => html`<div class="item-line"><strong>${p.integration_name}</strong> (v${p.integration_version}) ↔ ${p.companions.map((c) => `${c.name} (v${c.version})`).join(", ")}</div>`)
+            : html`<div class="muted-copy">No paired Integration + Supervisor Add-on services detected.</div>`}
         </div>
         <div class="ha-glass-card">
-          <div class="ha-hero-eyebrow" style="margin-bottom:8px">Local Instance Hints (${hints.length})</div>
+          <div class="ha-hero-eyebrow eyebrow-gap">Local Instance Hints (${fmtNumber(hints.length)})</div>
           ${hints.length
-            ? hints.map((h) => html`<div style="font-size:0.84rem;padding:4px 0">${renderStatusPill(h.category, "accent")} <strong>${h.target_key}</strong>: ${h.hint}</div>`)
-            : html`<div style="font-size:0.84rem;color:var(--muted)">No local instance issues detected.</div>`}
+            ? hints.map((h) => html`<div class="item-line">${renderStatusPill(h.category, "accent")} <strong>${h.target_key}</strong>: ${h.hint}</div>`)
+            : html`<div class="muted-copy">No local instance issues detected.</div>`}
         </div>
       </div>
     `;
@@ -264,13 +283,13 @@ export class HaSentinelPanel extends LitElement {
   private _renderFinding(f: SecurityFinding) {
     return html`
       <div class="ha-glass-card interactive">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="row-between">
           <strong>${f.title}</strong>
           ${renderStatusPill(f.severity, f.severity === "critical" || f.severity === "high" ? "neg" : f.severity === "medium" ? "warn" : "neutral")}
         </div>
-        <div style="font-size:0.8rem;color:var(--muted);margin:4px 0 8px">${f.integration_name} (${f.domain}) · ${f.source}${f.repo ? ` · ${f.repo}` : ""}</div>
-        <div style="font-size:0.86rem;line-height:1.45">${f.summary}</div>
-        ${f.advisory_url ? html`<div style="margin-top:8px"><a class="ha-ui-btn" style="padding:5px 10px;font-size:0.78rem" href=${f.advisory_url} target="_blank" rel="noopener">View Advisory ↗</a></div>` : nothing}
+        <div class="meta-line">${f.integration_name} (${f.domain}) · ${f.source}${f.repo ? ` · ${f.repo}` : ""}</div>
+        <div class="body-copy">${f.summary}</div>
+        ${f.advisory_url ? html`<div class="finding-link-wrap"><a class="ha-ui-btn finding-link" href=${f.advisory_url} target="_blank" rel="noopener">View Advisory ↗</a></div>` : nothing}
       </div>
     `;
   }
@@ -280,7 +299,7 @@ export class HaSentinelPanel extends LitElement {
     const rules: LearnedRule[] = this._snap?.learned_rules ?? [];
     const toggle = (key: string, label: string, checked: boolean) => html`
       <label class="toggle-row">
-        <span style="font-size:0.88rem">${label}</span>
+        <span class="toggle-label">${label}</span>
         <input type="checkbox" .checked=${checked} @change=${(e: Event) => this._action({ type: "ha_sentinel/update_options", options: { [key]: (e.target as HTMLInputElement).checked } }, "Setting updated.")} />
       </label>
     `;
@@ -292,25 +311,25 @@ export class HaSentinelPanel extends LitElement {
           ${toggle("strict_entropy_guard", "Strict secret entropy guard", Boolean(o?.strict_entropy_guard))}
           ${toggle("security_scan_enabled", "Enable dynamic security analysis (OSV / GHSA)", o?.security_scan_enabled !== false)}
           ${toggle("sidebar_panel", "Show panel in sidebar", o?.sidebar_panel !== false)}
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <div class="row-actions-start">
             <button class="ha-ui-btn" @click=${() => this._action({ type: "ha_sentinel/clear_cooldowns" }, "Cooldowns cleared.")}>Clear Cooldowns</button>
             <button class="ha-ui-btn" @click=${() => this._action({ type: "ha_sentinel/reset_learning" }, "Learned rules reset.")}>Reset Learned Rules</button>
           </div>
         </div>
         <div class="ha-glass-card">
-          <div class="ha-hero-eyebrow" style="margin-bottom:8px">Adaptive Learned Rules (${rules.length})</div>
+          <div class="ha-hero-eyebrow eyebrow-gap">Adaptive Learned Rules (${fmtNumber(rules.length)})</div>
           ${rules.length
             ? rules.map((r) => html`
                 <div class="toggle-row">
                   <div>
                     ${renderStatusPill(r.suppressed ? "Suppressed" : "Tracking", r.suppressed ? "warn" : "neutral")}
-                    <strong style="margin-left:6px">${r.target_key}</strong> · ${r.sample_message}
-                    <div style="font-size:0.76rem;color:var(--muted);margin-top:3px">dismissals: ${r.dismissals}, invalid_closes: ${r.invalid_closes}</div>
+                    <strong class="rule-title">${r.target_key}</strong> · ${r.sample_message}
+                    <div class="meta-note">dismissals: ${fmtNumber(r.dismissals)}, invalid_closes: ${fmtNumber(r.invalid_closes)}</div>
                   </div>
                   <button class="ha-ui-btn" @click=${() => this._action({ type: "ha_sentinel/delete_learned_rule", signature: r.signature }, "Rule deleted.")}>Delete</button>
                 </div>
               `)
-            : html`<div style="font-size:0.84rem;color:var(--muted)">No adaptive rules learned yet.</div>`}
+            : html`<div class="muted-copy">No adaptive rules learned yet.</div>`}
         </div>
       </div>
     `;
@@ -359,10 +378,10 @@ export class HaSentinelPanel extends LitElement {
                       badge: renderStatusPill(this._snap.options?.dry_run ? "Dry Run" : "Live", this._snap.options?.dry_run ? "warn" : "pos"),
                     })}
                     <div class="ha-kpi-grid">
-                      <div class="ha-glass-card stat"><div class="v" style="font-size:1.35rem;font-weight:800;color:var(--accent)">${s?.pending_drafts ?? 0}</div><div class="k" style="font-size:0.76rem;color:var(--muted)">Pending Drafts</div></div>
-                      <div class="ha-glass-card stat"><div class="v" style="font-size:1.35rem;font-weight:800;color:var(--accent)">${s?.submitted ?? 0}</div><div class="k" style="font-size:0.76rem;color:var(--muted)">Submitted</div></div>
-                      <div class="ha-glass-card stat"><div class="v" style="font-size:1.35rem;font-weight:800;color:var(--accent)">${s?.security_findings ?? 0}</div><div class="k" style="font-size:0.76rem;color:var(--muted)">Security Findings</div></div>
-                      <div class="ha-glass-card stat"><div class="v" style="font-size:1.35rem;font-weight:800;color:var(--accent)">${s?.analytics_reports ?? 0}</div><div class="k" style="font-size:0.76rem;color:var(--muted)">Analytics Reports</div></div>
+                      <div class="ha-glass-card stat"><div class="v kpi-num">${fmtNumber(s?.pending_drafts ?? 0)}</div><div class="k kpi-lbl">Pending Drafts</div></div>
+                      <div class="ha-glass-card stat"><div class="v kpi-num">${fmtNumber(s?.submitted ?? 0)}</div><div class="k kpi-lbl">Submitted</div></div>
+                      <div class="ha-glass-card stat"><div class="v kpi-num">${fmtNumber(s?.security_findings ?? 0)}</div><div class="k kpi-lbl">Security Findings</div></div>
+                      <div class="ha-glass-card stat"><div class="v kpi-num">${fmtNumber(s?.analytics_reports ?? 0)}</div><div class="k kpi-lbl">Analytics Reports</div></div>
                     </div>
                   `
                 : nothing}

@@ -54,7 +54,7 @@ export class HaSentinelReportTab extends LitElement {
     .toggle:last-of-type { border-bottom: none; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
     button { border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; cursor: pointer; font: inherit; background: var(--surface); color: var(--primary-text-color); }
-    button.primary { background: var(--accent); color: var(--accent-fg, #fff); border-color: transparent; }
+    button.primary { background: var(--accent); color: var(--accent-ink, var(--bg)); border-color: transparent; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     .banner { padding: 10px 12px; border-radius: 8px; font-size: 0.84rem; margin-bottom: 12px; border: 1px solid var(--border); background: var(--surface-2); }
     .banner.warn { border-color: var(--warn); }
@@ -64,6 +64,8 @@ export class HaSentinelReportTab extends LitElement {
     pre { white-space: pre-wrap; background: var(--surface-2); padding: 12px; border-radius: 8px; font-size: 0.8rem; max-height: 360px; overflow: auto; }
     a { color: var(--accent); }
     .search-row { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+    .live-matches { margin-top: 8px; }
+    .live-matches-btn { margin-top: 6px; }
     @media (min-width: 640px) { .search-row { grid-template-columns: 220px 1fr; } }
   `;
 
@@ -344,10 +346,10 @@ export class HaSentinelReportTab extends LitElement {
                     }, 350);
                   }} />
                 ${this._liveMatches.length
-                  ? html`<div class="banner warn" style="margin-top:8px">
+                  ? html`<div class="banner warn live-matches">
                       <strong>Similar open issues found:</strong>
                       ${this._liveMatches.map((m) => html`<div><a href=${m.html_url} target="_blank" rel="noopener">#${m.number}: ${m.title}</a></div>`)}
-                      <button type="button" style="margin-top:6px" @click=${() => this.dispatchEvent(new CustomEvent("open-issue-tracker", { detail: { targetKey: this._selectedKey, query: this._title.trim() }, bubbles: true, composed: true }))}>
+                      <button type="button" class="live-matches-btn" @click=${() => this.dispatchEvent(new CustomEvent("open-issue-tracker", { detail: { targetKey: this._selectedKey, query: this._title.trim() }, bubbles: true, composed: true }))}>
                         Open in Triage & Issues (+1)
                       </button>
                     </div>`
