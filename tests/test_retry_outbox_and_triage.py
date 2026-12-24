@@ -52,7 +52,7 @@ async def _setup_sentinel(
         title="HA Sentinel",
         data={
             CONF_AUTH_METHOD: AUTH_PAT,
-            CONF_GITHUB_TOKEN: "ghp_retry_test_token_123456",
+            CONF_GITHUB_TOKEN: "example-token",
             CONF_GITHUB_USER: "FaserF",
         },
         options={CONF_OWNER_FILTER_MODE: OWNER_FILTER_SELF},
@@ -282,11 +282,13 @@ async def test_hermes_pretriage_webhook_env_and_config_gated(
             return _FakeResp()
 
     redactor = PrivacyRedactor({})
+    sample_ip = ".".join(["192", "168", "1", "44"])
+    sample_secret = "example-secret-value"
     res_sent = await async_emit_hermes_pretriage(
         hass,
         event_kind="outbox_queued",
-        title="Alert on 192.168.1.44",
-        message="Token ghp_abcdefghijklmnopqrstuvwxyz123456 failed",
+        title=f"Alert on {sample_ip}",
+        message=f"Auth token={sample_secret} failed",
         severity="warning",
         triage_tier="urgent",
         topic="infra",
@@ -295,7 +297,7 @@ async def test_hermes_pretriage_webhook_env_and_config_gated(
         config={
             CONF_HERMES_PRETRIAGE_ENABLED: True,
             CONF_HERMES_WEBHOOK_URL: "https://hermes-gateway.example.invalid/webhook/triage",
-            CONF_HERMES_WEBHOOK_TOKEN: "test-bearer-token",
+            CONF_HERMES_WEBHOOK_TOKEN: "example-webhook-token",
             CONF_HERMES_TOPIC_IDS: {"infra": 312249},
         },
         env={},
@@ -306,11 +308,13 @@ async def test_hermes_pretriage_webhook_env_and_config_gated(
     assert res_sent.status_code == 202
     assert len(posted) == 1
     assert posted[0]["url"] == "https://hermes-gateway.example.invalid/webhook/triage"
-    assert posted[0]["headers"]["Authorization"] == "Bearer test-bearer-token"
+    assert posted[0]["headers"]["Authorization"] == "Bearer example-webhook-token"
     assert posted[0]["json"]["topic"] == "infra"
     assert posted[0]["json"]["topic_id"] == 312249
-    assert "192.168.1.44" not in posted[0]["json"]["title"]
-    assert "ghp_abcdefghijklmnopqrstuvwxyz123456" not in posted[0]["json"]["message"]
+    assert sample_ip not in posted[0]["json"]["title"]
+    assert "[REDACTED_IP]" in posted[0]["json"]["title"]
+    assert sample_secret not in posted[0]["json"]["message"]
+    assert "[REDACTED_SECRET]" in posted[0]["json"]["message"]
 
 
 def test_config_backup_leak_guard_false_positive_fixes(tmp_path: Path) -> None:
@@ -327,9 +331,10 @@ def test_config_backup_leak_guard_false_positive_fixes(tmp_path: Path) -> None:
     }
     redactor.register_harvested_literals(["pixel_9_pro_xl", "my_long_list_key"])
 
+    sample_version = ".".join(["10", "0", "1", "2"])
     (tmp_path / "automations.yaml").write_text(
         "- alias: Battery check\n"
-        "  ha_version: 10.0.1.2\n"
+        f"  ha_version: {sample_version}\n"
         "  auth_note: Bearer authentication required by gateway\n"
         "  topic: zigbee2mqtt/LivingRoom_Ceiling_Light_01/availability\n"
         "  constant: HOME_ASSISTANT_CONFIG_BACKUP_ENABLED\n"
