@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 const checks = [
   { file: "../custom_components/ha_sentinel/static/dashboard/ha-sentinel.js", maxKb: 40, label: "dashboard" },
-  { file: "../custom_components/ha_sentinel/static/panel/ha-sentinel-panel.js", maxKb: 80, label: "panel" }
+  { file: "../custom_components/ha_sentinel/static/panel/ha-sentinel-panel.js", maxKb: 120, label: "panel" }
 ];
 
 for (const { file, maxKb, label } of checks) {

@@ -21,7 +21,7 @@ except ImportError:
     from typing import Any
 
     _LOGGER = logging.getLogger(__name__)
-    RETRY_BACKOFF_SCHEDULE_S: tuple[float, ...] = (5.0, 30.0, 120.0, 600.0, 1800.0)
+    RETRY_BACKOFF_SCHEDULE_S: tuple[float, ...] = (5.0, 30.0, 120.0, 600.0, 1800.0)  # type: ignore[no-redef]
     PrimarySender = Callable[[dict[str, Any]], Awaitable[Any]]
     FallbackSender = Callable[
         [dict[str, Any]], Awaitable[Mapping[str, Any] | bool | None]
