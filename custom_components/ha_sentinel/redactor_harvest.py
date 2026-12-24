@@ -23,22 +23,22 @@ from .const import (
 
 _SHORT_WORD_RE = re.compile(r"^[A-Za-z0-9_]+$")
 _VERSION_4PART_RE = re.compile(
-    r"(?i)\b(?:version|targetabi|v)[\s:=*`\"']{0,8}\d+\.\d+\.\d+\.\d+\b"
+    r"(?i)(?:^|[^A-Za-z0-9])(?:[a-z0-9_]*version|targetabi|v)[\s:=*`\"']{0,8}\d+\.\d+\.\d+\.\d+\b"
 )
 _LOOPBACK_IP_RE = re.compile(r"\b(?:0\.0\.0\.0|127\.0\.0\.1)\b")
 _HA_ENTITY_PREFIX_RE = re.compile(
     r"(?:^|[^A-Za-z0-9_])(?:person|sensor|binary_sensor|device_tracker|switch|light|climate|"
     r"cover|media_player|notify|input_boolean|input_text|input_number|input_select|"
     r"input_datetime|automation|script|scene|zone|group|camera|lock|vacuum|fan|"
-    r"button|number|select|calendar|weather|update|todo)\.$",
+    r"button|number|select|calendar|weather|update|todo)\.(?:[A-Za-z0-9_]*_)?$",
     re.IGNORECASE,
 )
 
 
 def harvest_literal_pattern(lit: str) -> str:
-    """Return boundary-guarded regex for short alphanumeric literals."""
+    """Return boundary-guarded regex for alphanumeric literals."""
     escaped = re.escape(lit)
-    if len(lit) < 12 and _SHORT_WORD_RE.fullmatch(lit):
+    if _SHORT_WORD_RE.fullmatch(lit):
         return rf"(?<![A-Za-z0-9_]){escaped}(?![A-Za-z0-9_])"
     return escaped
 
@@ -52,18 +52,16 @@ def strip_non_ip_literals(text: str) -> str:
 
 def harvested_literal_matches(lit: str, text: str) -> bool:
     """Return True if a harvested literal survives in text using boundary matching."""
-    if len(lit) < 12 and _SHORT_WORD_RE.fullmatch(lit):
+    if _SHORT_WORD_RE.fullmatch(lit):
         pat = re.compile(harvest_literal_pattern(lit))
         for match in pat.finditer(text):
             start, end = match.start(), match.end()
-            prefix = text[max(0, start - 24) : start]
+            prefix = text[max(0, start - 48) : start]
             if _HA_ENTITY_PREFIX_RE.search(prefix):
                 continue
             line_start = text.rfind("\n", 0, start) + 1
-            if (
-                text[end : end + 2].startswith(":")
-                and not text[line_start:start].strip()
-            ):
+            line_prefix = text[line_start:start].strip()
+            if text[end : end + 2].startswith(":") and line_prefix in ("", "-"):
                 continue
             return True
         return False

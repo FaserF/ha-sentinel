@@ -116,13 +116,13 @@ async def test_full_pipeline_sensors_services_diagnostics_and_health(
     )
     coord = entry.runtime_data
 
-    # Check minimal sensors (7 enabled + 1 disabled_by_default github_api_remaining)
+    # Check minimal sensors (8 enabled + 1 disabled_by_default github_api_remaining + retry_queue_depth)
     sensor_states = [
         s.entity_id
         for s in hass.states.async_all("sensor")
         if "ha_sentinel" in s.entity_id
     ]
-    assert len(sensor_states) == 9
+    assert len(sensor_states) == 10
     monitored = hass.states.get("sensor.ha_sentinel_monitored_targets")
     assert monitored is not None
     # FaserF integrations (ha_sentinel, openwrt, aegisbot) + FaserF add-ons (entramirror, dbf) = 5

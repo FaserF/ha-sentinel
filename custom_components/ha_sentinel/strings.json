@@ -372,6 +372,9 @@
       },
       "config_sync_status": {
         "name": "Config sync status"
+      },
+      "retry_queue_depth": {
+        "name": "Retry queue depth"
       }
     },
     "button": {

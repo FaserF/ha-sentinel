@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable, Coroutine
-from typing import Any, override
+from typing import TYPE_CHECKING, Any, override
 
 from homeassistant.components.backup import (
     AgentBackup,
     BackupAgent,
     BackupAgentError,
     BackupNotFound,
-    OnProgressCallback,
 )
 from homeassistant.core import HomeAssistant, callback
 
 from .const import DATA_BACKUP_AGENT_LISTENERS, DOMAIN, LOGGER
+
+if TYPE_CHECKING:
+    from homeassistant.components.backup import OnProgressCallback
 
 
 async def async_get_backup_agents(hass: HomeAssistant) -> list[BackupAgent]:

@@ -11,12 +11,14 @@ from homeassistant.core import HomeAssistant
 from .const import (
     CONF_FALLBACK_TOKEN,
     CONF_GITHUB_TOKEN,
+    CONF_HERMES_WEBHOOK_TOKEN,
     CONF_PRIVATE_KEY,
 )
 
 TO_REDACT = {
     CONF_GITHUB_TOKEN,
     CONF_FALLBACK_TOKEN,
+    CONF_HERMES_WEBHOOK_TOKEN,
     CONF_PRIVATE_KEY,
     "token",
     "private_key",
@@ -42,6 +44,8 @@ ISSUE_KEYS_TO_REDACT = {
     "excerpt",
     "reasons",
     "files",
+    "hermes_webhook_url",
+    "webhook_url",
 }
 
 

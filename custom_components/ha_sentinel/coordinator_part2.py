@@ -6,8 +6,8 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
-from homeassistant.core import Event
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EVENT_SERVICE_REGISTERED
+from homeassistant.core import Event, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .auth import GitHubAuthError, GitHubReauthRequiredError
@@ -44,6 +44,7 @@ class _HaSentinelCoordinatorPart2Mixin:
         _handler_attached: Any
         _log_handler: Any
         _unsub_dispatcher: Any
+        _unsub_service_registered: Any
         async_refresh_discovery: Any
         async_set_updated_data: Any
         auth: Any
@@ -55,6 +56,7 @@ class _HaSentinelCoordinatorPart2Mixin:
         instance_id: Any
         learning: Any
         redactor: Any
+        retry_outbox: Any
         security_analyzer: Any
         store: Any
 
@@ -149,6 +151,7 @@ class _HaSentinelCoordinatorPart2Mixin:
     async def async_setup(self) -> None:
         """Load persisted state, resolve instance ID, attach handlers, and defer network setup."""
         await self.store.async_load()
+        await self.retry_outbox.async_load()
         self.config_backup.load_persisted_state()
         self.instance_id = await async_get_sentinel_instance_id(self.hass)
         await self._async_sync_draft_alerts()
@@ -193,6 +196,24 @@ class _HaSentinelCoordinatorPart2Mixin:
             self.hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._handle_config_entry_changed
         )
 
+        @callback
+        def _on_service_registered(event: Event) -> None:
+            if self.retry_outbox.pending_count <= 0:
+                return
+            data = event.data or {}
+            domain = str(data.get("domain") or "").strip()
+            service = str(data.get("service") or "").strip()
+            if domain and service:
+                self.entry.async_create_background_task(
+                    self.hass,
+                    self.retry_outbox.async_handle_service_registered(domain, service),
+                    f"ha_sentinel_outbox_recover_{domain}_{service}",
+                )
+
+        self._unsub_service_registered = self.hass.bus.async_listen(
+            EVENT_SERVICE_REGISTERED, _on_service_registered
+        )
+
         # Defer heavy GitHub/Supervisor/discovery/backfill I/O so HA bootstrap is never blocked.
         async def _async_deferred_init(_event: Event | None = None) -> None:
             try:
@@ -209,6 +230,10 @@ class _HaSentinelCoordinatorPart2Mixin:
                 await self.async_refresh_discovery()
                 await self.redactor.async_refresh_secrets(self.hass)
                 await self._async_startup_backfill()
+                if self.retry_outbox.pending_count > 0:
+                    await self.retry_outbox.async_flush_outbox(
+                        force=False, reason="ha_started"
+                    )
                 self.async_set_updated_data(self._build_snapshot())
             except Exception as err:
                 LOGGER.debug("Deferred HA Sentinel initialization error: %s", err)
@@ -253,6 +278,10 @@ class _HaSentinelCoordinatorPart2Mixin:
         if self._unsub_dispatcher is not None:
             self._unsub_dispatcher()
             self._unsub_dispatcher = None
+        if self._unsub_service_registered is not None:
+            self._unsub_service_registered()
+            self._unsub_service_registered = None
+        await self.retry_outbox.async_shutdown()
         if self._drain_task is not None and not self._drain_task.done():
             self._drain_task.cancel()
         if (

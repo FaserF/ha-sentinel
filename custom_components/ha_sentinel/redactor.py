@@ -471,7 +471,11 @@ class PrivacyRedactor:
                 tok = match.group(0)
                 if re.fullmatch(r"[0-9a-fA-F]{32,64}", tok):
                     continue
-                if "_" in tok and tok.islower():
+                if "_" in tok and (tok.islower() or tok.isupper()):
+                    continue
+                if ("/" in tok or "-" in tok) and tok.islower():
+                    continue
+                if tok.count("/") >= 2 and "+" not in tok and "=" not in tok:
                     continue
                 if _shannon_entropy(tok) > 4.55:
                     reasons.append("high_entropy_token_suspected")

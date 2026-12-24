@@ -32,6 +32,7 @@ from .log_monitor import (
 )
 from .models import TargetInfo
 from .redactor import PrivacyRedactor
+from .retry_outbox_adapter import SentinelRetryOutboxAdapter
 from .security_analyzer import DynamicSecurityAnalyzer
 from .state_store import ReporterStateStore
 from .template_engine import IssueTemplateEngine
@@ -80,6 +81,7 @@ class HaSentinelCoordinator(
             session, self.github, self.config
         )
         self.config_backup = ConfigBackupManager(hass, self)
+        self.retry_outbox = SentinelRetryOutboxAdapter(hass, self)
 
         self.instance_id: str = ""
         self.targets: dict[str, TargetInfo] = {}
@@ -89,6 +91,7 @@ class HaSentinelCoordinator(
         self._process_lock = asyncio.Lock()
         self._in_flight_fps: set[str] = set()
         self._unsub_dispatcher: CALLBACK_TYPE | None = None
+        self._unsub_service_registered: CALLBACK_TYPE | None = None
         self._handler_attached = False
         self._last_discovery_at: datetime | None = None
         self._addon_startup_counts: dict[str, int] = {}

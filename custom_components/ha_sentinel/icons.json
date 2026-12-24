@@ -29,6 +29,9 @@
       },
       "github_api_remaining": {
         "default": "mdi:gauge"
+      },
+      "retry_queue_depth": {
+        "default": "mdi:tray-arrow-up"
       }
     }
   },
@@ -56,6 +59,12 @@
     },
     "report_analytics": {
       "service": "mdi:chart-box-outline"
+    },
+    "execute_with_retry": {
+      "service": "mdi:send-clock-outline"
+    },
+    "flush_retry_outbox": {
+      "service": "mdi:tray-arrow-up"
     }
   }
 }
