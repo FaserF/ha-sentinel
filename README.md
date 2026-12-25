@@ -1,14 +1,14 @@
 <!-- readme:header-start -->
 <!-- ha-marketplace:exclude-start -->
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=03a9f4&height=200&section=header&text=HA%20Sentinel&fontSize=44&fontColor=ffffff&fontAlignY=40&desc=HA%20Sentinel%3A%20Home%20Assistant%20guardian%20for%20automated%20deduplicated%20issue%20%26%20diagnostic%20repo...&descAlignY=68&descSize=18" alt="HA Sentinel Banner" width="100%">
+  <img src="https://opengraph.githubassets.com/1/FaserF/ha-sentinel" alt="HA Sentinel Banner" width="100%">
 </p>
 <!-- ha-marketplace:exclude-end -->
 
 # HA Sentinel
 
 <!-- ha-marketplace:exclude-start -->
-[![CI](https://github.com/FaserF/ha-sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/FaserF/ha-sentinel/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/FaserF/ha-sentinel/ci.yml?label=CI&style=flat-square)](https://github.com/FaserF/ha-sentinel/actions/workflows/ci.yml)
 [![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/ha-sentinel/latest/ha_sentinel.zip?label=Downloads%20(Current%20release)&style=flat-square)](https://github.com/FaserF/ha-sentinel/releases)
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/ha-sentinel?style=flat-square)](https://github.com/FaserF/ha-sentinel/releases)
 [![License](https://img.shields.io/github/license/FaserF/ha-sentinel.svg?style=flat-square)](LICENSE)
@@ -21,16 +21,13 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 
 ## 🧭 Quick Links
 
-| | | | |
-| :--- | :--- | :--- | :--- |
-| [📖 Docs](https://faserf.github.io/ha-sentinel/) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/ha-sentinel/issues) |
-| [🏠 All HA Projects](https://fabiseitz.de/ha) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+[📖 Docs](https://faserf.github.io/ha-sentinel/) · [✨ Features](#-features) · [📦 Installation](#-installation) · [🐛 Issues](https://github.com/FaserF/ha-sentinel/issues) · [🏠 All HA Projects](https://fabiseitz.de/ha) · [🤝 Contributing](#-contributing) · [❤️ Support](#-support-this-project) · [📄 License](#-license)
 <!-- readme:header-end -->
 
 <!-- readme:docs-start -->
-## 📖 Documentation & Guides
+## 📖 Website, Live Demo & Documentation
 
-> Browse the interactive documentation UI at **[https://faserf.github.io/ha-sentinel/](https://faserf.github.io/ha-sentinel/)** — featuring full-text search, dark/light mode, configuration guides, and FAQ.
+> Explore the website & interactive documentation at **[https://faserf.github.io/ha-sentinel/](https://faserf.github.io/ha-sentinel/)** — featuring full-text search, dark/light mode, configuration guides, and FAQ.
 
 [🛡️ Security](https://faserf.github.io/ha-sentinel/security/) · [📄 Integration Discovery](https://faserf.github.io/ha-sentinel/integration_discovery/) · [📄 Privacy And Redaction](https://faserf.github.io/ha-sentinel/privacy_and_redaction/)
 <!-- readme:docs-end -->
@@ -109,7 +106,7 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 
 | Connector | Protocol | Integration |
 | :--- | :--- | :--- |
-| **HA Sentinel** | `auto-discovery` | Automated issue diagnostics & redaction |
+| **Home Assistant Supervisor / Core** | `native` | Standardized `faserf-ha-templates` / `faserf-addon-sdk` lifecycle & repairs |
 
 ## 🛠️ Troubleshooting
 

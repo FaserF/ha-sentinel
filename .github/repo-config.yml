@@ -1,6 +1,4 @@
-# FaserF Fleet Repository Configuration
-# Schema version: 1.3
-
+# Repository Configuration
 type: ha-integration
 ha_integration:
   domain: ha_sentinel
@@ -62,7 +60,7 @@ readme:
     dynamic custom integration security analysis.'
   docs_url: https://faserf.github.io/ha-sentinel/
   banner:
-    mode: capsule
+    mode: github
   quick_links: true
   show_support: true
   show_agent_commands: true
