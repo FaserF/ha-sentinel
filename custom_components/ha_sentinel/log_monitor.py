@@ -222,7 +222,7 @@ class IntegrationLogHandler(logging.Handler):
 
         try:
             message = record.getMessage()
-        except Exception:
+        except (TypeError, ValueError, AttributeError):
             message = str(record.msg)
 
         # Loop-breaker: never self-report ha_sentinel submission/guard meta-errors

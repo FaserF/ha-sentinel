@@ -26,6 +26,12 @@ TO_REDACT = {
     "password",
     "authorization",
     "client_id",
+    "oauth_client_id",
+    "app_id",
+    "installation_id",
+    "hermes_webhook_url",
+    "webhook_url",
+    "backup_repo",
 }
 ISSUE_KEYS_TO_REDACT = {
     "repo",

@@ -58,11 +58,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaSentinelConfigEntry) -
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     async_notify_backup_listeners(hass)
-    entry.async_create_background_task(
-        hass,
-        coordinator.async_refresh(),
-        f"{DOMAIN}_first_refresh_{entry.entry_id}",
-    )
+    if hass.is_running:
+        entry.async_create_background_task(
+            hass,
+            coordinator.async_refresh(),
+            f"{DOMAIN}_first_refresh_{entry.entry_id}",
+            eager_start=False,
+        )
     return True
 
 

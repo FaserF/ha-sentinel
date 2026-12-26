@@ -8,7 +8,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import callback
 
-from .const import DOMAIN
+from .const import DOMAIN, LOGGER
 from .issue_tracker import (
     async_attach_reaction_comment,
     async_get_issue_detail,
@@ -189,6 +189,7 @@ async def ws_search_similar_issues(
             query=str(msg.get("query") or ""),
             limit=int(msg.get("limit", 5)),
         )
-    except Exception:
+    except Exception as err:
+        LOGGER.debug("Similar issues WS search failed: %s", err)
         matches = []
     connection.send_result(msg["id"], {"issues": matches})

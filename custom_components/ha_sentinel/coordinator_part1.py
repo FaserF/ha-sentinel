@@ -38,7 +38,6 @@ from .log_monitor import (
     parse_core_log_lines,
 )
 from .models import LogEvent, TargetInfo
-from .preview import async_render_preview, build_coordinator_snapshot
 from .repairs import (
     async_clear_draft_alert,
     async_clear_opt_in_repair,
@@ -46,6 +45,11 @@ from .repairs import (
     async_sync_opt_in_summary_repair,
 )
 from .submission import async_flush_retry_queue
+from .supervisor_client import (
+    async_list_addons,
+    format_exception,
+    reset_supervisor_backoff,
+)
 
 _is_deterministic_deprecation_warning = is_deterministic_deprecation_warning
 
@@ -330,16 +334,16 @@ class _HaSentinelCoordinatorPart1Mixin:
             await self.redactor.async_refresh_secrets(self.hass)
 
         addon_states: dict[str, str] = {}
-        if is_hassio(self.hass):
-            sup = get_supervisor_client(self.hass)
-            if sup is not None:
-                try:
-                    for addon in await sup.addons.list():
-                        slug = str(getattr(addon, "slug", "") or "")
-                        if slug:
-                            addon_states[slug] = str(getattr(addon, "state", "") or "")
-                except Exception as err:
-                    LOGGER.debug("Failed fetching Supervisor add-on states: %s", err)
+        addons = await async_list_addons(
+            self.hass,
+            is_hassio_fn=is_hassio,
+            get_supervisor_fn=get_supervisor_client,
+        )
+        if addons is not None:
+            for addon in addons:
+                slug = str(getattr(addon, "slug", "") or "")
+                if slug:
+                    addon_states[slug] = str(getattr(addon, "state", "") or "")
 
         addon_events = await async_poll_addon_logs(
             self.hass,
@@ -363,24 +367,31 @@ class _HaSentinelCoordinatorPart1Mixin:
             ("resolved_issues", async_check_resolved_issues(self)),
         ):
             try:
-                await coro
+                async with asyncio.timeout(20):
+                    await coro
             except Exception as err:
-                LOGGER.warning("Periodic %s check failed: %s", label, err)
+                LOGGER.warning(
+                    "Periodic %s check failed: %s", label, format_exception(err)
+                )
 
         if self.instance_id:
             try:
-                await self.analytics.async_report_due_targets(
-                    self.hass, self.targets, self.instance_id, force=False
-                )
+                async with asyncio.timeout(20):
+                    await self.analytics.async_report_due_targets(
+                        self.hass, self.targets, self.instance_id, force=False
+                    )
             except Exception as err:
-                LOGGER.warning("Periodic analytics reporting failed: %s", err)
+                LOGGER.warning(
+                    "Periodic analytics reporting failed: %s", format_exception(err)
+                )
 
         if self.security_analyzer.is_scan_due():
             try:
                 snoozed = set(self.store.snoozed_security_findings.keys())
-                findings = await self.security_analyzer.async_scan_all(
-                    self.hass, force=False, snoozed_ids=snoozed
-                )
+                async with asyncio.timeout(45):
+                    findings = await self.security_analyzer.async_scan_all(
+                        self.hass, force=False, snoozed_ids=snoozed
+                    )
                 self.stats.security_findings_count = len(findings)
                 self.stats.security_critical_count = sum(
                     1
@@ -393,7 +404,9 @@ class _HaSentinelCoordinatorPart1Mixin:
                         self.security_analyzer.last_scan_at.isoformat()
                     )
             except Exception as err:
-                LOGGER.warning("Periodic security scan failed: %s", err)
+                LOGGER.warning(
+                    "Periodic security scan failed: %s", format_exception(err)
+                )
 
         if self.github.rate_limit_remaining is None:
             await self.github.async_refresh_rate_limit()
@@ -421,6 +434,7 @@ class _HaSentinelCoordinatorPart1Mixin:
 
     async def async_scan_now(self) -> dict[str, Any]:
         """Force immediate catalog, discovery, secret refresh, and log scan."""
+        reset_supervisor_backoff(self.hass)
         await self.catalog.async_refresh(force=True)
         await self.async_refresh_discovery()
         await self.redactor.async_refresh_secrets(self.hass)
@@ -459,30 +473,3 @@ class _HaSentinelCoordinatorPart1Mixin:
         await self.store.async_save()
         self.async_set_updated_data(self._build_snapshot())
         return created
-
-    async def async_clear_cooldowns(self, target_key: str | None = None) -> None:
-        """Clear stored cooldowns and dismissals."""
-        self.store.clear_cooldowns(target_key)
-        await self.store.async_save()
-        self.async_set_updated_data(self._build_snapshot())
-
-    async def async_preview_draft(
-        self,
-        *,
-        draft_id: str | None = None,
-        target_key: str | None = None,
-        sample_message: str | None = None,
-        severity: str = "ERROR",
-    ) -> dict[str, Any]:
-        """Return full sanitized preview + leak guard + duplicate check without posting."""
-        return await async_render_preview(
-            self,
-            draft_id=draft_id,
-            target_key=target_key,
-            sample_message=sample_message,
-            severity=severity,
-        )
-
-    def _build_snapshot(self) -> dict[str, Any]:
-        """Build sensor-ready coordinator data snapshot."""
-        return build_coordinator_snapshot(self)

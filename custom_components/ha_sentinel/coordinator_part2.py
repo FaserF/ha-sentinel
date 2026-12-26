@@ -6,7 +6,11 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EVENT_SERVICE_REGISTERED
+from homeassistant.const import (
+    EVENT_HOMEASSISTANT_STARTED,
+    EVENT_HOMEASSISTANT_STOP,
+    EVENT_SERVICE_REGISTERED,
+)
 from homeassistant.core import Event, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
@@ -22,6 +26,7 @@ from .event_pipeline import (
 )
 from .instance_id import async_get_sentinel_instance_id
 from .models import PendingDraft, ReporterStats, SecurityFinding
+from .preview import async_render_preview, build_coordinator_snapshot
 from .profiles import DEFAULT_PROFILES, PROFILE_REGISTRY
 from .repairs import (
     async_clear_draft_alert,
@@ -269,6 +274,47 @@ class _HaSentinelCoordinatorPart2Mixin:
                     cb()
 
             self.entry.async_on_unload(_safe_unsub)
+
+        @callback
+        def _on_ha_stop(_event: Event) -> None:
+            if self._drain_task is not None and not self._drain_task.done():
+                self._drain_task.cancel()
+            if (
+                self._discovery_refresh_task is not None
+                and not self._discovery_refresh_task.done()
+            ):
+                self._discovery_refresh_task.cancel()
+
+        self.entry.async_on_unload(
+            self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _on_ha_stop)
+        )
+
+    async def async_clear_cooldowns(self, target_key: str | None = None) -> None:
+        """Clear stored cooldowns and dismissals."""
+        self.store.clear_cooldowns(target_key)
+        await self.store.async_save()
+        self.async_set_updated_data(self._build_snapshot())
+
+    async def async_preview_draft(
+        self,
+        *,
+        draft_id: str | None = None,
+        target_key: str | None = None,
+        sample_message: str | None = None,
+        severity: str = "ERROR",
+    ) -> dict[str, Any]:
+        """Return full sanitized preview + leak guard + duplicate check without posting."""
+        return await async_render_preview(
+            self,
+            draft_id=draft_id,
+            target_key=target_key,
+            sample_message=sample_message,
+            severity=severity,
+        )
+
+    def _build_snapshot(self) -> dict[str, Any]:
+        """Build sensor-ready coordinator data snapshot."""
+        return build_coordinator_snapshot(self)
 
     async def async_shutdown(self) -> None:
         """Detach log handler, cancel pending tasks, and persist state."""

@@ -29,7 +29,8 @@ def async_clear_issues_by_prefix(
     try:
         registry = ir.async_get(hass)
         issues = list(getattr(registry, "issues", {}).values())
-    except Exception:
+    except (AttributeError, KeyError, RuntimeError, TypeError) as err:
+        LOGGER.debug("Could not inspect issue registry for prefix %s: %s", prefix, err)
         return 0
     for issue in issues:
         if getattr(issue, "domain", None) != DOMAIN:
@@ -422,10 +423,12 @@ class ConfigPullAvailableRepairFlow(RepairsFlow):
                 if coord is None:
                     return self.async_abort(reason="action_failed")
                 try:
-                    await coord.config_backup.async_pull_config(
+                    pull_res = await coord.config_backup.async_pull_config(
                         commit_sha=str(self._data.get("full_sha") or "") or None
                     )
                     coord.async_set_updated_data(coord._build_snapshot())
+                    if not getattr(pull_res, "success", True):
+                        return self.async_abort(reason="action_failed")
                 except Exception as err:
                     LOGGER.error("Config pull repair action failed: %s", err)
                     return self.async_abort(reason="action_failed")

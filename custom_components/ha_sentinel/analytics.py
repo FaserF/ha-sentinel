@@ -118,14 +118,16 @@ def count_main_entities(hass: HomeAssistant, domain: str) -> int:
     """Count active primary (non-diagnostic, non-config, non-disabled) entities for domain."""
     try:
         entries = list(hass.config_entries.async_entries(domain))
-    except Exception:
+    except (AttributeError, KeyError, RuntimeError, TypeError) as err:
+        LOGGER.debug("Could not list config entries for %s: %s", domain, err)
         return 0
     if not entries:
         return 0
     entry_ids = {e.entry_id for e in entries if getattr(e, "entry_id", None)}
     try:
         ent_reg = er.async_get(hass)
-    except Exception:
+    except (AttributeError, KeyError, RuntimeError, TypeError) as err:
+        LOGGER.debug("Entity registry unavailable for %s count: %s", domain, err)
         return 0
     count = 0
     for eid in entry_ids:

@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import importlib
 import ipaddress
+import logging
 import os
 import time
 from collections.abc import Awaitable, Callable
@@ -198,7 +199,8 @@ async def probe_candidate_urls(
             ) as resp:
                 if resp.status < 500:
                     return base_url
-        except Exception:  # noqa: BLE001
+        except Exception as err:  # noqa: BLE001
+            logging.getLogger(__name__).debug("Probe helper skipped error: %s", err)
             return None
         return None
 
@@ -292,7 +294,8 @@ async def async_discover_local_service(
                         "host": str(addon.get("slug") or "").replace("_", "-"),
                         "state": addon.get("state", "unknown"),
                     }
-        except Exception:  # noqa: BLE001
+        except Exception as err:  # noqa: BLE001
+            logging.getLogger(__name__).debug("Probe helper skipped error: %s", err)
             return None
         return None
 

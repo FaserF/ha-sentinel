@@ -20,6 +20,12 @@ from .const import (
     DOMAIN,
     LOGGER,
 )
+from .supervisor_client import (
+    SUPERVISOR_TIMEOUT_SECONDS,
+    async_get_addon_info,
+    async_list_addons,
+    format_exception,
+)
 
 _SHORT_WORD_RE = re.compile(r"^[A-Za-z0-9_]+$")
 _VERSION_4PART_RE = re.compile(
@@ -97,28 +103,31 @@ async def async_harvest_secrets_with_sources(
     secrets_path = Path(hass.config.path("secrets.yaml"))
     collected.update(await hass.async_add_executor_job(read_secrets_fn, secrets_path))
 
-    if is_hassio_fn(hass):
+    addons = await async_list_addons(
+        hass,
+        timeout=SUPERVISOR_TIMEOUT_SECONDS,
+        is_hassio_fn=is_hassio_fn,
+        get_supervisor_fn=get_supervisor_fn,
+    )
+    if addons is not None:
         supervisor = get_supervisor_fn(hass)
-        if supervisor is not None:
+        for addon in addons:
+            slug = getattr(addon, "slug", "")
+            if not slug or supervisor is None:
+                continue
             try:
-                addons = await supervisor.addons.list()
-                for addon in addons:
-                    slug = getattr(addon, "slug", "")
-                    if not slug:
-                        continue
-                    try:
-                        info = await supervisor.addons.addon_info(slug)
-                        opts: Any = getattr(info, "options", None)
-                        if isinstance(opts, dict):
-                            collected.update(
-                                walk_fn(opts, source_prefix=f"addon:{slug}")
-                            )
-                    except Exception as err:
-                        LOGGER.debug(
-                            "Skipping options harvest for add-on %s: %s", slug, err
-                        )
+                info = await async_get_addon_info(
+                    supervisor, slug, timeout=SUPERVISOR_TIMEOUT_SECONDS
+                )
+                opts: Any = getattr(info, "options", None)
+                if isinstance(opts, dict):
+                    collected.update(walk_fn(opts, source_prefix=f"addon:{slug}"))
             except Exception as err:
-                LOGGER.debug("Supervisor secret harvest skipped: %s", err)
+                LOGGER.debug(
+                    "Skipping options harvest for add-on %s: %s",
+                    slug,
+                    format_exception(err),
+                )
 
     public_lower = public_exclusion_fn(entry_domains)
     expanded: dict[str, str] = {}

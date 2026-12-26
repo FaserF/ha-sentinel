@@ -5,7 +5,11 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING, Final
 
-from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
+from homeassistant.components.frontend import (
+    DATA_EXTRA_MODULE_URL,
+    add_extra_js_url,
+    remove_extra_js_url,
+)
 from homeassistant.core import callback
 
 from ..const import LOGGER
@@ -34,14 +38,20 @@ def _bundle_url() -> str | None:
 async def async_setup_dashboard_bundle(hass: HomeAssistant) -> CALLBACK_TYPE:
     """Register dashboard JS bundle via add_extra_js_url if built."""
     url = await hass.async_add_executor_job(_bundle_url)
+    registered = False
     if url is None:
         LOGGER.debug("No dashboard bundle built at %s", _bundle_file())
+    elif DATA_EXTRA_MODULE_URL not in hass.data:
+        LOGGER.debug(
+            "Skipping dashboard bundle registration: frontend extra module URL manager unavailable"
+        )
     else:
         add_extra_js_url(hass, url)
+        registered = True
 
     @callback
     def _async_unload() -> None:
-        if url is not None:
+        if registered and url is not None and DATA_EXTRA_MODULE_URL in hass.data:
             remove_extra_js_url(hass, url)
 
     return _async_unload

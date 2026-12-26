@@ -46,6 +46,7 @@ from .const import (
 from .github_client import GitHubClient
 from .models import TargetInfo, TargetOverride
 from .profiles import DEFAULT_PROFILES, PROFILE_REGISTRY
+from .supervisor_client import async_list_addons_and_repos
 
 _SLUG_HASH_RE = re.compile(r"^[0-9a-f]{6,12}_(.+)$", re.IGNORECASE)
 
@@ -178,20 +179,14 @@ async def async_discover_addons(
     include_core: bool = DEFAULT_INCLUDE_CORE_ADDONS,
 ) -> list[TargetInfo]:
     """Discover installed Supervisor add-ons mapped strictly to their add-on repository."""
-    if not is_hassio(hass):
+    result = await async_list_addons_and_repos(
+        hass,
+        is_hassio_fn=is_hassio,
+        get_supervisor_fn=get_supervisor_client,
+    )
+    if result is None:
         return []
-
-    supervisor = get_supervisor_client(hass)
-    if supervisor is None:
-        LOGGER.debug("Supervisor client unavailable despite is_hassio=True")
-        return []
-
-    try:
-        repositories = await supervisor.store.repositories_list()
-        addons = await supervisor.addons.list()
-    except Exception as err:
-        LOGGER.warning("Failed to query Supervisor add-ons/repositories: %s", err)
-        return []
+    repositories, addons = result
 
     repo_sources: dict[str, str] = {}
     for repo_obj in repositories:

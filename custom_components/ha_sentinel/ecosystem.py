@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 from typing import TYPE_CHECKING, Any
 
@@ -152,7 +153,8 @@ async def async_collect_ecosystem_context(
                         supervisor.addons, "logs", None
                     )
                     if logs_fn is not None:
-                        raw_logs = str(await logs_fn(comp.identifier) or "")
+                        async with asyncio.timeout(10.0):
+                            raw_logs = str(await logs_fn(comp.identifier) or "")
                 lines = [
                     ln.strip() for ln in (raw_logs or "").splitlines() if ln.strip()
                 ]
