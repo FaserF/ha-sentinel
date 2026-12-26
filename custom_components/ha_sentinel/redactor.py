@@ -412,10 +412,22 @@ class PrivacyRedactor:
             public_owners.add(self._public_github_user.lower())
 
         def _repl(match: re.Match[str]) -> str:
-            owner = match.group(1).lower()
-            repo = match.group(2).lower()
-            full_repo = f"{owner}/{repo}"
-            if full_repo in self._public_github_repos or owner in public_owners:
+            owner = (
+                match.group("gh_owner")
+                or match.group("raw_owner")
+                or match.group("pages_owner")
+                or ""
+            ).lower()
+            repo = (
+                match.group("gh_repo")
+                or match.group("raw_repo")
+                or match.group("pages_repo")
+                or ""
+            ).lower()
+            full_repo = f"{owner}/{repo}" if owner and repo else ""
+            if (full_repo and full_repo in self._public_github_repos) or (
+                owner and owner in public_owners
+            ):
                 return " "
             return match.group(0)
 

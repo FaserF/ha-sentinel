@@ -446,8 +446,8 @@ def test_redactor_schema_keys_entity_ids_and_fake_secrets_file(
     assert is_non_sensitive_key("server_type") is True
     assert is_non_sensitive_key("auth_mode") is True
 
-    # Entity IDs & YAML mapping keys do not trigger short literal false positives
-    assert harvested_literal_matches("alice1", "entity_id: person.alice1\n") is False
+    # Harvested secrets embedded in entity IDs are caught (no entity prefix exemption); YAML keys stay exempt
+    assert harvested_literal_matches("alice1", "entity_id: person.alice1\n") is True
     assert (
         harvested_literal_matches("alice1", "  alice1:\n    enabled: true\n") is False
     )

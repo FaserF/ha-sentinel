@@ -567,6 +567,37 @@
           }
         }
       }
+    },
+    "local_pii_leak_summary": {
+      "title": "Lokale Datenschutzprüfung: {count} mögliche PII-/Secret-Funde",
+      "description": "HA Sentinel hat **{count}** mögliche lokale Funde in Registries, aufgezeichneten Attributen oder Konfigurationsdateien erkannt (werden niemals an GitHub gesendet; Werte sind ausgeblendet):\n\n{details}"
+    },
+    "yaml_hygiene_summary": {
+      "title": "YAML-Hygieneprüfung: {count} Problem(e) gefunden",
+      "description": "HA Sentinel hat **{count}** YAML-Hygiene-Problem(e) erkannt (Redaktions-Platzhalter oder `input_*`-Helfer mit `initial:`):\n\n{details}"
+    },
+    "host_memory_exhaustion": {
+      "title": "Kritische Host-Speicherauslastung erkannt",
+      "description": "Arbeitsspeicher oder Swap des Hosts sind kritisch ausgelastet (`swap_used_pct`: {swap_used_pct}%, `mem_available_pct`: {mem_available_pct}%). Bitte speicherintensive Add-ons oder Integrationen prüfen."
+    },
+    "supervisor_stuck_freeze": {
+      "title": "Supervisor hängt im Freeze-Status ({minutes} Min.)",
+      "description": "Der Home-Assistant-Supervisor meldet seit **{minutes}** Minuten über **{polls}** aufeinanderfolgende Prüfungen `state: freeze` ohne fortschreitenden Job."
+    },
+    "cleanup_duplicate_update_entities": {
+      "title": "{count} doppelte Update-Entitäts-Paar(e) bereinigen?",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Doppelte Update-Entitäten reparieren ({count})",
+            "description": "HA Sentinel hat **{count}** verwaiste Basis-Update-Entitäten mit aktiven `_[2-9]`-Ersetzungen gefunden:\n\n{details}\n\nBestätige, um die verwaisten Basis-Einträge zu entfernen und die aktiven Entitäten zurückzubenennen."
+          }
+        }
+      }
+    },
+    "self_update_failure": {
+      "title": "Self-Update fehlgeschlagen für {count} Repository/Repositories",
+      "description": "HA Sentinel hat **{count}** fehlerhafte `.faserf_update`-Self-Update-Cache-Einträge gefunden:\n\n{details}"
     }
   },
   "exceptions": {

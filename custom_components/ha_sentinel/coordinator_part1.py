@@ -26,11 +26,13 @@ from .discovery import (
     async_discover_integrations,
     async_resolve_renamed_repos,
 )
+from .entity_health_scanner import async_scan_entity_health
 from .event_pipeline import (
     async_check_resolved_issues,
     async_process_event,
     is_deterministic_deprecation_warning,
 )
+from .host_health_scanner import async_scan_host_health
 from .instance_id import async_get_sentinel_instance_id
 from .log_monitor import (
     async_fetch_core_logs,
@@ -38,6 +40,7 @@ from .log_monitor import (
     parse_core_log_lines,
 )
 from .models import LogEvent, TargetInfo
+from .pii_leak_scanner import async_scan_local_pii_leaks
 from .repairs import (
     async_clear_draft_alert,
     async_clear_opt_in_repair,
@@ -50,6 +53,7 @@ from .supervisor_client import (
     format_exception,
     reset_supervisor_backoff,
 )
+from .yaml_hygiene_scanner import async_scan_yaml_hygiene
 
 _is_deterministic_deprecation_warning = is_deterministic_deprecation_warning
 
@@ -413,6 +417,20 @@ class _HaSentinelCoordinatorPart1Mixin:
 
         if self.config_backup.is_enabled:
             await self.config_backup.async_sync_bidirectional()
+
+        for label, scan_fn in (
+            ("local_pii_leak", async_scan_local_pii_leaks),
+            ("yaml_hygiene", async_scan_yaml_hygiene),
+            ("host_health", async_scan_host_health),
+            ("entity_health", async_scan_entity_health),
+        ):
+            try:
+                async with asyncio.timeout(20):
+                    await scan_fn(self.hass)
+            except Exception as err:
+                LOGGER.warning(
+                    "Local %s scan failed: %s", label, format_exception(err)
+                )
 
         self.stats.api_circuit_open = self.github.is_circuit_open
         self.stats.retry_queue_size = len(self.store.retry_queue)

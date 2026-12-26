@@ -17,7 +17,6 @@ from homeassistant.helpers.selector import (
 
 from .catalog_loader import CatalogLoader
 from .const import (
-    CONF_GITHUB_USER,
     DOCS_PRIVACY_URL,
     DOCS_SUPPORTED_URL,
     DOMAIN,
@@ -33,7 +32,6 @@ class _HaSentinelConfigFlowBulkMixin:
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Pre-select installed official/FaserF integrations for one-click opt-in."""
-        owner = str(self._data.get(CONF_GITHUB_USER) or "your account")
         candidates: list[dict[str, str]] = getattr(self, "_bulk_candidates", None) or []
 
         if user_input is not None:
@@ -52,7 +50,7 @@ class _HaSentinelConfigFlowBulkMixin:
             if decisions:
                 self._options["bulk_opt_in_decisions"] = decisions
             return await self.async_finish_with_privacy(
-                title=f"{INTEGRATION_NAME} ({owner})",
+                title=INTEGRATION_NAME,
                 data=self._data,
                 options=self._options,
             )
@@ -82,7 +80,7 @@ class _HaSentinelConfigFlowBulkMixin:
 
         if not candidates:
             return await self.async_finish_with_privacy(
-                title=f"{INTEGRATION_NAME} ({owner})",
+                title=INTEGRATION_NAME,
                 data=self._data,
                 options=self._options,
             )

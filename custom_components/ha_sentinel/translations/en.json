@@ -567,6 +567,37 @@
           }
         }
       }
+    },
+    "local_pii_leak_summary": {
+      "title": "Local privacy check found {count} potential PII/secret exposure(s)",
+      "description": "HA Sentinel detected **{count}** potential local exposure(s) in registries, recorded attributes, or configuration files (never sent to GitHub; values are omitted):\n\n{details}"
+    },
+    "yaml_hygiene_summary": {
+      "title": "YAML hygiene check found {count} issue(s)",
+      "description": "HA Sentinel detected **{count}** YAML hygiene issue(s) (redaction placeholders or `input_*` helpers with `initial:`):\n\n{details}"
+    },
+    "host_memory_exhaustion": {
+      "title": "Host memory pressure detected",
+      "description": "Host memory or swap usage reached a critical level (`swap_used_pct`: {swap_used_pct}%, `mem_available_pct`: {mem_available_pct}%). Investigate high-memory add-ons or integrations."
+    },
+    "supervisor_stuck_freeze": {
+      "title": "Supervisor appears stuck in freeze state ({minutes} min)",
+      "description": "Home Assistant Supervisor has reported `state: freeze` for **{minutes}** minutes across **{polls}** consecutive polls with no progressing job."
+    },
+    "cleanup_duplicate_update_entities": {
+      "title": "Clean up {count} duplicate update entity pair(s)?",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Repair duplicate update entities ({count})",
+            "description": "HA Sentinel found **{count}** orphaned base update entity pair(s) with active `_[2-9]` replacements:\n\n{details}\n\nSubmit to remove the orphaned base entries and rename the surviving entities back to their original IDs."
+          }
+        }
+      }
+    },
+    "self_update_failure": {
+      "title": "Self-update check failed for {count} repository/repositories",
+      "description": "HA Sentinel found **{count}** failing `.faserf_update` self-update cache error(s):\n\n{details}"
     }
   },
   "exceptions": {

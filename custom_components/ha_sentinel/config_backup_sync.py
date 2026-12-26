@@ -15,7 +15,7 @@ from .config_backup_io import (
     split_repo,
     write_files_with_rollback,
 )
-from .config_filter import ConfigSecretLeakError
+from .config_filter import ConfigSecretLeakError, find_new_redacted_tokens
 from .const import (
     CONF_BACKUP_AUTO_PUSH,
     CONF_BACKUP_AUTO_RELOAD,
@@ -161,6 +161,36 @@ class _ConfigBackupSyncMixin:
             commit_sha = str(ref_data["object"]["sha"])
         remote_files = await self._async_fetch_commit_files(commit_sha)
         config_dir = Path(self.hass.config.config_dir)
+        new_redacted = await self.hass.async_add_executor_job(
+            find_new_redacted_tokens, config_dir, remote_files
+        )
+        if new_redacted:
+            summary = ", ".join(
+                f"{path} ({'/'.join(tokens)})"
+                for path, tokens in list(new_redacted.items())[:10]
+            )
+            err_msg = (
+                "Pull blocked: remote files contain newly introduced "
+                f"[REDACTED_*] placeholders: {summary}"
+            )
+            self.sync_status = "error"
+            self.last_error = err_msg
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                "config_pull_failed",
+                is_fixable=False,
+                is_persistent=True,
+                severity=ir.IssueSeverity.ERROR,
+                translation_key="config_pull_failed",
+                translation_placeholders={
+                    "repo": f"{owner}/{repo}",
+                    "sha": commit_sha[:7],
+                    "error": err_msg[:400],
+                },
+            )
+            LOGGER.warning("Config backup pull blocked for %s: %s", commit_sha[:7], err_msg)
+            return ConfigPullResult(False, False, commit_sha, [], err_msg)
         rollback_dir, existed = await self.hass.async_add_executor_job(
             write_files_with_rollback, config_dir, remote_files
         )

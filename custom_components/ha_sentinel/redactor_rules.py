@@ -63,54 +63,14 @@ SAFE_HARVEST_STOPWORDS: frozenset[str] = frozenset(
     _REDACTOR_SPEC.get("safe_harvest_stopwords", [])
 ) | frozenset(
     {
-        "homeassistant",
-        "home-assistant",
-        "entities",
-        "entity",
-        "sensor",
-        "update",
-        "sqlite",
-        "android",
-        "iphone",
-        "tablet",
-        "mobile",
-        "custom",
-        "addons",
-        "latest",
-        "binary_sensor",
-        "switch",
-        "location",
-        "secret",
-        "config",
-        "storage",
-        "scripts",
-        "backups",
-        "workflows",
-        "github",
-        "automation",
-        "script",
-        "scene",
-        "group",
-        "template",
-        "light",
-        "cover",
-        "climate",
-        "media_player",
-        "device_tracker",
-        "calendar",
-        "weather",
-        "notify",
-        "timer",
-        "button",
-        "number",
-        "select",
-        "input_boolean",
-        "input_number",
-        "input_select",
-        "input_text",
-        "input_datetime",
-        "www.googleapis.com",
-        "googleapis.com",
+        "homeassistant", "home-assistant", "entities", "entity", "sensor", "update",
+        "sqlite", "android", "iphone", "tablet", "mobile", "custom", "addons",
+        "latest", "binary_sensor", "switch", "location", "secret", "config",
+        "storage", "scripts", "backups", "workflows", "github", "automation",
+        "script", "scene", "group", "template", "light", "cover", "climate",
+        "media_player", "device_tracker", "calendar", "weather", "notify", "timer",
+        "button", "number", "select", "input_boolean", "input_number", "input_select",
+        "input_text", "input_datetime", "www.googleapis.com", "googleapis.com",
     }
 )
 
@@ -168,7 +128,7 @@ SCRUBBER_RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
     (
         "auth_header",
         re.compile(
-            r"((?:Authorization|X-Api-Key|X-Auth-Token|Cookie|Set-Cookie)\s*[:=]\s*(?:Bearer|Basic|Token)?\s*)([^\r\n;\"']+)",
+            r"((?:Authorization|X-Api-Key|X-Auth-Token|Cookie|Set-Cookie)\s*[:=]\s*(?:Bearer|Basic|Token)?\s*)(?!\[REDACTED)([^\r\n;\"']+)",
             re.IGNORECASE,
         ),
         r"\1[REDACTED_TOKEN]",
@@ -186,10 +146,18 @@ SCRUBBER_RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
     (
         "kv_secret",
         re.compile(
-            r"((?:password|passwd|pwd|secret|token|api[_-]?key|access_token|refresh_token|client_secret|pin|passphrase|session_id|session_token|cookie)\s*[:=]\s*['\"]?)([^\s'\",;}\]]+)",
+            r"((?:password|passwd|pwd|secret|token|api[_-]?key|access_token|refresh_token|client_secret|pin|passphrase|session_id|session_token|cookie)\s*[:=]\s*['\"]?)(?!\[REDACTED)([^\s'\",;}\]]+)",
             re.IGNORECASE,
         ),
         r"\1[REDACTED_SECRET]",
+    ),
+    (
+        "tailnet_host_prefixed",
+        re.compile(
+            r"(?<![A-Za-z0-9-])[a-zA-Z0-9_](?:[a-zA-Z0-9_-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9-]+)*\.(?:tailnet\.[a-zA-Z0-9.-]+|ts\.net)(?![A-Za-z0-9-])",
+            re.IGNORECASE,
+        ),
+        "[REDACTED_HOST]",
     ),
     (
         "private_domain",
@@ -215,6 +183,20 @@ SCRUBBER_RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
         "[REDACTED_PHONE]",
     ),
     (
+        "iban_grouped",
+        re.compile(
+            r"(?<![A-Za-z0-9])[A-Z]{2}\d{2}(?:[ _][A-Z0-9]{4}){3,7}(?:[ _][A-Z0-9]{1,4})?(?![A-Za-z0-9])"
+        ),
+        "[REDACTED_IBAN]",
+    ),
+    (
+        "iban_slug",
+        re.compile(
+            r"(?<![A-Za-z0-9])[a-z]{2}\d{2}(?:_\d{4}){3,7}(?:_\d{1,4})?(?![A-Za-z0-9])"
+        ),
+        "[REDACTED_IBAN]",
+    ),
+    (
         "iban",
         re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b"),
         "[REDACTED_IBAN]",
@@ -237,6 +219,20 @@ SCRUBBER_RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
         "mac",
         re.compile(r"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b"),
         "[REDACTED_MAC]",
+    ),
+    (
+        "gps_pair",
+        re.compile(
+            r"(?<![A-Za-z0-9.])-?(?:[0-8]?\d|90)\.\d{4,}\s*[,;\s]\s*-?(?:1[0-7]\d|\d{1,2}|180)\.\d{4,}(?![A-Za-z0-9.])"
+        ),
+        "[REDACTED_GPS]",
+    ),
+    (
+        "gps_pair_slug",
+        re.compile(
+            r"(?<![A-Za-z0-9])-?(?:[0-8]?\d|90)_\d{5,}_-?(?:1[0-7]\d|\d{1,2}|180)_\d{5,}(?![A-Za-z0-9])"
+        ),
+        "[REDACTED_GPS]",
     ),
     (
         "gps",
@@ -318,57 +314,25 @@ LEAK_CHECK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 HIGH_ENTROPY_CANDIDATE_RE = re.compile(r"(?<![/\w.-])[A-Za-z0-9+/_=-]{28,}(?![\w./-])")
 PUBLIC_GITHUB_REPO_URL_RE = re.compile(
-    r"https?://(?:www\.)?github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)(?:/(?:issues|pull|releases|blob|tree)/[^\s)>\"']*)?",
+    r"https?://(?:"
+    r"(?:www\.)?github\.com/(?P<gh_owner>[A-Za-z0-9_.-]+)/(?P<gh_repo>[A-Za-z0-9_.-]+)(?:/(?:issues|pull|releases(?:/download)?|blob|tree|commit|commits|actions|discussions|compare|tags|wiki)/[^\s)>\"']*)?"
+    r"|raw\.githubusercontent\.com/(?P<raw_owner>[A-Za-z0-9_.-]+)/(?P<raw_repo>[A-Za-z0-9_.-]+)/[^\s)>\"']*"
+    r"|(?P<pages_owner>[A-Za-z0-9-]+)\.github\.io(?:/(?P<pages_repo>[A-Za-z0-9_.-]+)(?:/[^\s)>\"']*)?)?"
+    r")",
     re.IGNORECASE,
 )
 
 NON_SENSITIVE_KEYS: frozenset[str] = frozenset(
     {
-        "version",
-        "ha_version",
-        "domain",
-        "name",
-        "title",
-        "slug",
-        "channel",
-        "github_user",
-        "github_username",
-        "github_owner",
-        "github_repo",
-        "github_url",
-        "fallback_user",
-        "owner",
-        "owner_allowlist",
-        "repo",
-        "repo_owner",
-        "repo_name",
-        "repo_url",
-        "repository",
-        "repository_url",
-        "issue_tracker",
-        "documentation",
-        "homepage",
-        "source",
-        "source_url",
-        "integration",
-        "integration_name",
-        "component",
-        "addon",
-        "add_on",
-        "target_overrides",
-        "target_key",
-        "auth_method",
-        "auth_source",
-        "docs_url",
-        "documentation_url",
-        "help_url",
-        "release_url",
-        "changelog_url",
-        "icon_url",
-        "image_url",
-        "logo_url",
-        "author",
-        "maintainer",
+        "version", "ha_version", "domain", "name", "title", "slug", "channel",
+        "github_user", "github_username", "github_owner", "github_repo", "github_url",
+        "fallback_user", "owner", "owner_allowlist", "repo", "repo_owner", "repo_name",
+        "repo_url", "repository", "repository_url", "issue_tracker", "documentation",
+        "homepage", "source", "source_url", "integration", "integration_name",
+        "component", "addon", "add_on", "target_overrides", "target_key",
+        "auth_method", "auth_source", "docs_url", "documentation_url", "help_url",
+        "release_url", "changelog_url", "icon_url", "image_url", "logo_url",
+        "author", "maintainer",
     }
 )
 
@@ -471,12 +435,13 @@ __all__ = [
 
 
 def filter_harvested_literals(literals: Iterable[str]) -> set[str]:
-    """Filter harvested literals to avoid stopwords and short lowercase words."""
+    """Filter harvested literals to avoid stopwords and plain short names (<8 chars)."""
     filtered: set[str] = set()
     for lit in literals:
         if lit.lower() in SAFE_HARVEST_STOPWORDS:
             continue
-        min_len = 6 if (lit.isascii() and lit.isalpha() and lit.islower()) else 4
+        is_plain_alpha = lit.isascii() and lit.isalpha()
+        min_len = 8 if is_plain_alpha else 4
         if len(lit) >= min_len:
             filtered.add(lit)
     return filtered

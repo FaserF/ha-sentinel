@@ -157,6 +157,7 @@ def test_collect_skips_unchanged_remote_blob_but_blocks_modified() -> None:
     import fnmatch
     import hashlib
     import tempfile
+    from collections import Counter
     from dataclasses import dataclass, field
     from pathlib import PurePosixPath
 
@@ -167,6 +168,8 @@ def test_collect_skips_unchanged_remote_blob_but_blocks_modified() -> None:
         "__future__": None,
         "fnmatch": fnmatch,
         "hashlib": hashlib,
+        "re": re,
+        "Counter": Counter,
         "dataclass": dataclass,
         "field": field,
         "Path": pathlib.Path,

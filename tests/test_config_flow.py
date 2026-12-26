@@ -70,7 +70,7 @@ async def test_config_flow_pat_happy_path(hass) -> None:
                 result4["flow_id"], {"privacy_accepted": True}
             )
     assert result4["type"] is FlowResultType.CREATE_ENTRY
-    assert result4["title"] == "HA Sentinel (FaserF)"
+    assert result4["title"] == "HA Sentinel"
     assert result4["options"][CONF_CUSTOM_REDACTIONS] == ["private.example"]
 
 

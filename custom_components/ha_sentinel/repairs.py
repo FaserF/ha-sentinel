@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -26,6 +27,11 @@ from .const import (
     DOMAIN,
     DRAFT_ALERT_NOTIFICATION,
     LOGGER,
+)
+from .entity_health_scanner import (
+    ISSUE_ID_DUPLICATE_UPDATES,
+    DuplicateUpdatePair,
+    cleanup_duplicate_update_pairs,
 )
 from .models import PendingDraft, SecurityFinding, TargetInfo
 from .notifications import (
@@ -378,6 +384,62 @@ class PendingDraftRepairFlow(RepairsFlow):
         )
 
 
+class CleanupDuplicateUpdateEntitiesRepairFlow(RepairsFlow):
+    """One-click repair flow removing orphaned base update entities and renaming survivors."""
+
+    def __init__(self, issue_id: str, data: dict[str, Any] | None) -> None:
+        """Initialize duplicate update entity cleanup flow."""
+        super().__init__()
+        self._issue_id = issue_id
+        self._data = data or {}
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> data_entry_flow.FlowResult:
+        """Confirm and execute duplicate update entity cleanup."""
+        if user_input is not None:
+            raw_pairs = self._data.get("pairs") or "[]"
+            try:
+                decoded = (
+                    json.loads(raw_pairs) if isinstance(raw_pairs, str) else raw_pairs
+                )
+            except ValueError:
+                decoded = []
+            pairs = [
+                DuplicateUpdatePair(
+                    str(item["base_entity_id"]), str(item["duplicate_entity_id"])
+                )
+                for item in (decoded if isinstance(decoded, list) else [])
+                if isinstance(item, dict)
+                and item.get("base_entity_id")
+                and item.get("duplicate_entity_id")
+            ]
+            cleanup_duplicate_update_pairs(self.hass, pairs)
+            ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+            return self.async_create_entry(data={})
+
+        raw_pairs = self._data.get("pairs") or "[]"
+        try:
+            decoded = (
+                json.loads(raw_pairs) if isinstance(raw_pairs, str) else raw_pairs
+            )
+        except ValueError:
+            decoded = []
+        details = "\n".join(
+            f"- `{p.get('duplicate_entity_id')}` → `{p.get('base_entity_id')}`"
+            for p in (decoded if isinstance(decoded, list) else [])[:15]
+            if isinstance(p, dict)
+        )
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "count": str(len(decoded) if isinstance(decoded, list) else 0),
+                "details": details,
+            },
+        )
+
+
 async def async_create_fix_flow(
     hass: HomeAssistant,
     issue_id: str,
@@ -397,4 +459,6 @@ async def async_create_fix_flow(
         return LeakGuardRepairFlow(issue_id, data)
     if kind == "config_pull_available":
         return ConfigPullAvailableRepairFlow(issue_id, data)
+    if kind == ISSUE_ID_DUPLICATE_UPDATES:
+        return CleanupDuplicateUpdateEntitiesRepairFlow(issue_id, data)
     return ConfirmRepairFlow()

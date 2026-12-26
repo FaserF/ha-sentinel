@@ -107,15 +107,30 @@ def _security_attrs(coord: HaSentinelCoordinator) -> dict[str, Any]:
     }
 
 
+def _redact_backup_repo(raw: str) -> str:
+    """Redact GitHub owner from backup repository identifier."""
+    val = raw.strip()
+    if not val:
+        return ""
+    if val.lower().startswith("https://github.com/"):
+        val = val[19:].strip("/")
+    if "/" in val:
+        _, repo_name = val.rsplit("/", 1)
+        return f"[REDACTED]/{repo_name}"
+    return "[REDACTED]"
+
+
 def _backup_attrs(coord: HaSentinelCoordinator) -> dict[str, Any]:
     bm = coord.config_backup
+    raw_error = bm.last_error or ""
+    safe_error = coord.redactor.redact(raw_error).text if raw_error else None
     return {
-        "repo": str(coord.config.get(CONF_BACKUP_REPO) or ""),
+        "repo": _redact_backup_repo(str(coord.config.get(CONF_BACKUP_REPO) or "")),
         "branch": str(coord.config.get(CONF_BACKUP_BRANCH) or DEFAULT_BACKUP_BRANCH),
         "commit_sha": bm.last_backup_sha,
         "synced_sha": bm.last_synced_sha,
         "files_count": bm.last_backup_files,
-        "last_error": bm.last_error,
+        "last_error": safe_error,
         "rate_limit_reset_at": getattr(bm, "rate_limit_reset_at", None),
     }
 
@@ -230,6 +245,9 @@ class HaSentinelSensor(CoordinatorEntity[HaSentinelCoordinator], SensorEntity):
 
     entity_description: SentinelSensorDescription
     _attr_has_entity_name = True
+    _unrecorded_attributes = frozenset(
+        {"repo", "branch", "commit_sha", "synced_sha", "drafts", "findings", "last_error"}
+    )
 
     def __init__(
         self,

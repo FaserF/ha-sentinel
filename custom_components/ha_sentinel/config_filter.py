@@ -4,10 +4,18 @@ from __future__ import annotations
 
 import fnmatch
 import hashlib
+import re
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from .redactor import PrivacyRedactor
+
+REDACTED_TOKEN_RE = re.compile(r"\[REDACTED(?:_[A-Z0-9]+)?\]")
+_YAML_BARE_REDACTED_RE = re.compile(
+    r"^(\s*(?:-\s+|[^:#\n]+:\s+))(\[REDACTED(?:_[A-Z0-9]+)?\])(\s*(?:#.*)?)$",
+    re.MULTILINE,
+)
 
 HARD_DENY_PATTERNS: tuple[str, ...] = (
     "secrets.yaml",
@@ -116,6 +124,38 @@ class ConfigCollectionResult:
     files: dict[str, bytes] = field(default_factory=dict)
     redacted_paths: list[str] = field(default_factory=list)
     skipped_paths: list[str] = field(default_factory=list)
+
+
+def find_new_redacted_tokens(
+    config_dir: Path,
+    remote_files: dict[str, bytes],
+) -> dict[str, list[str]]:
+    """Return remote files introducing [REDACTED_*] tokens absent from local files."""
+    flagged: dict[str, list[str]] = {}
+    for rel, remote_bytes in sorted(remote_files.items()):
+        try:
+            remote_text = remote_bytes.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        remote_counts = Counter(REDACTED_TOKEN_RE.findall(remote_text))
+        if not remote_counts:
+            continue
+        local_path = config_dir / rel
+        local_counts: Counter[str] = Counter()
+        if local_path.is_file():
+            local_text = local_path.read_text(encoding="utf-8", errors="ignore")
+            local_counts = Counter(REDACTED_TOKEN_RE.findall(local_text))
+        added = sorted(
+            tok for tok, count in remote_counts.items() if count > local_counts.get(tok, 0)
+        )
+        if added:
+            flagged[rel] = added
+    return flagged
+
+
+def _quote_redacted_yaml_tokens(text: str) -> str:
+    """Ensure bare [REDACTED_*] placeholders are quoted strings in YAML, not lists."""
+    return _YAML_BARE_REDACTED_RE.sub(r'\1"\2"\3', text)
 
 
 def git_blob_sha(content: bytes) -> str:
@@ -292,8 +332,10 @@ def collect_sanitized_config_files(
                 safe = len(reasons) == 0
             if not safe:
                 if secret_action == "redact":
-                    redacted = redactor.redact(text)
-                    result.files[rel] = redacted.text.encode("utf-8")
+                    redacted_text = redactor.redact(text).text
+                    if PurePosixPath(rel).suffix.lower() in (".yaml", ".yml"):
+                        redacted_text = _quote_redacted_yaml_tokens(redacted_text)
+                    result.files[rel] = redacted_text.encode("utf-8")
                     result.redacted_paths.append(rel)
                     continue
                 blocked_findings.append(f"{rel} ({', '.join(reasons)})")
