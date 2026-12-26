@@ -47,7 +47,7 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 
 ## 📋 Prerequisites
 
-- Home Assistant `2025.1.0+`
+- Home Assistant `2026.12.0+`
 - HACS / Home Assistant Marketplace (recommended) or manual copy
 
 ## 🚀 Quickstart
@@ -123,6 +123,9 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 - `timeout`: Connection timed out. Please try again.
 - `unknown`: Unexpected error occurred.
 - `untested_repo_confirmation_required`: You must explicitly confirm the untested-repository risk warning before enabling automated reporting for an unlisted repository.
+- **Supervisor timeout / slow add-on discovery**: HA Sentinel bounds Supervisor API calls to 8 seconds and automatically backs off for 3 minutes on timeouts so startup and bootstrap are never stalled. Trigger **Scan Now** after Supervisor recovers to clear the backoff immediately.
+- **`security_advisory_summary` repair**: Update affected integrations or dependencies first, then select **Re-scan** to auto-clear resolved findings (or **Snooze** to acknowledge until a new advisory appears).
+- **`config_pull_available` repair**: Choose **Pull now** to validate and apply the remote config commit (with automatic rollback on validation error) or **Dismiss** to ignore that commit reminder. The repair clears automatically once pulled or when remote matches the synced commit.
 
 <!-- readme:auto-end -->
 
