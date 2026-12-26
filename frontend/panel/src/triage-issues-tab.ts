@@ -38,7 +38,7 @@ export class HaSentinelTriageIssuesTab extends LitElement {
   static styles = css`
     :host { display: block; }
     .subnav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .pill-btn { border: 1px solid var(--ha-ui-glass-border, var(--border)); background: var(--surface-2); color: var(--primary-text-color); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    .pill-btn { border: 1px solid var(--ha-ui-glass-border, var(--border)); background: var(--surface-2); color: var(--primary-text-color); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: opacity 150ms ease; }
     .pill-btn.active { background: var(--accent); color: var(--accent-ink, var(--bg)); border-color: transparent; }
     .card { background: var(--surface); border: 1px solid var(--ha-ui-glass-border, var(--border)); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
     .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -46,9 +46,12 @@ export class HaSentinelTriageIssuesTab extends LitElement {
     @media (min-width: 680px) { .filters { grid-template-columns: 2fr 1fr 1.5fr auto; } }
     input[type="text"], select, textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--ha-ui-glass-border, var(--border)); background: var(--surface-2); color: var(--primary-text-color); font: inherit; }
     textarea { min-height: 70px; resize: vertical; margin-top: 6px; }
-    button.btn { border: 1px solid var(--ha-ui-glass-border, var(--border)); background: var(--surface-2); color: var(--primary-text-color); border-radius: 8px; padding: 7px 12px; cursor: pointer; font: inherit; font-size: 0.82rem; font-weight: 600; }
+    button.btn { border: 1px solid var(--ha-ui-glass-border, var(--border)); background: var(--surface-2); color: var(--primary-text-color); border-radius: 8px; padding: 7px 12px; cursor: pointer; font: inherit; font-size: 0.82rem; font-weight: 600; transition: opacity 150ms ease; }
     button.btn.primary { background: var(--accent); color: var(--accent-ink, var(--bg)); border-color: transparent; }
+    button.btn:hover:not(:disabled), .pill-btn:hover { opacity: 0.9; }
     button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .pill-btn, button.btn { transition: none; } }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: var(--surface-2); }
     .badge.open { color: var(--ok); border: 1px solid var(--ok); }
     .badge.closed { color: var(--info, var(--accent)); border: 1px solid var(--info, var(--accent)); }
@@ -170,6 +173,20 @@ export class HaSentinelTriageIssuesTab extends LitElement {
     }
   }
 
+  private async _copyMarkdown(text: string): Promise<void> {
+    if (!navigator.clipboard?.writeText) {
+      this._error = "Clipboard API unavailable in this browser context.";
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      this._error = "";
+      this._msg = "Markdown copied.";
+    } catch (err) {
+      this._error = err instanceof Error ? err.message : "Could not copy Markdown.";
+    }
+  }
+
   private _renderDrafts() {
     const q = this._search.trim().toLowerCase();
     const list = this.drafts.filter((d) => !q || `${d.title} ${d.repo}`.toLowerCase().includes(q));
@@ -186,9 +203,9 @@ export class HaSentinelTriageIssuesTab extends LitElement {
           <div class="meta">${d.repo} · ${d.occurrences}x · ${d.last_seen}</div>
           <pre>${d.body_preview}</pre>
           <div class="row row-end">
-            <button class="btn" @click=${() => { void navigator.clipboard?.writeText(d.body_preview); this._msg = "Markdown copied."; }}>Copy Markdown</button>
-            <button class="btn" @click=${() => this._emitAction({ type: "ha_sentinel/dismiss_draft", draft_id: d.draft_id }, "Draft dismissed (+ learned).")}>Dismiss</button>
-            <button class="btn primary" @click=${() => this._emitAction({ type: "ha_sentinel/approve_draft", draft_id: d.draft_id }, "Submitted to GitHub.")}>Submit to GitHub</button>
+            <button type="button" class="btn" @click=${() => void this._copyMarkdown(d.body_preview)}>Copy Markdown</button>
+            <button type="button" class="btn" @click=${() => this._emitAction({ type: "ha_sentinel/dismiss_draft", draft_id: d.draft_id }, "Draft dismissed (+ learned).")}>Dismiss</button>
+            <button type="button" class="btn primary" @click=${() => this._emitAction({ type: "ha_sentinel/approve_draft", draft_id: d.draft_id }, "Submitted to GitHub.")}>Submit to GitHub</button>
           </div>
         </div>
       `
@@ -208,7 +225,7 @@ export class HaSentinelTriageIssuesTab extends LitElement {
           </div>
           <button class="btn" @click=${() => { this._selectedIssue = undefined; this._commentPreview = undefined; }}>Close</button>
         </div>
-        <div class="meta">${d.repo} · by ${d.author || "unknown"} · ${d.comments_count} comments · <a href=${d.html_url} target="_blank" rel="noopener">Open on GitHub ↗</a></div>
+        <div class="meta">${d.repo} · by ${d.author || "unknown"} · ${d.comments_count} comments · <a href=${d.html_url} target="_blank" rel="noopener noreferrer">Open on GitHub ↗</a></div>
         <pre>${d.body || "(No description provided)"}</pre>
         ${d.comments.length
           ? html`<div class="meta comments-head">Recent Comments (${d.comments.length})</div>
@@ -245,28 +262,28 @@ export class HaSentinelTriageIssuesTab extends LitElement {
         <button class="pill-btn ${this._view === "tracked" ? "active" : ""}" @click=${() => void this._switchView("tracked")}>My Tracked Issues (${this.trackedIssues.length})</button>
         <button class="pill-btn ${this._view === "explorer" ? "active" : ""}" @click=${() => void this._switchView("explorer")}>Repo Issue Explorer</button>
       </div>
-      ${this._error ? html`<div class="banner err">${this._error}</div>` : nothing}
-      ${this._msg ? html`<div class="banner ok">${this._msg}</div>` : nothing}
+      ${this._error ? html`<div class="banner err" role="alert">${this._error}</div>` : nothing}
+      ${this._msg ? html`<div class="banner ok" role="status">${this._msg}</div>` : nothing}
       ${this._view === "drafts"
         ? html`
-            <div class="card"><input type="text" placeholder="Filter drafts by repo or title..." .value=${this._search} @input=${(e: Event) => (this._search = (e.target as HTMLInputElement).value)} /></div>
+            <div class="card"><input type="text" aria-label="Filter drafts by repository or title" placeholder="Filter drafts by repo or title..." .value=${this._search} @input=${(e: Event) => (this._search = (e.target as HTMLInputElement).value)} /></div>
             ${this._renderDrafts()}
           `
         : html`
             <div class="card">
               <div class="filters">
                 ${this._view === "explorer"
-                  ? html`<select .value=${this._targetKey} @change=${(e: Event) => { this._targetKey = (e.target as HTMLSelectElement).value; void this._loadIssues(this._targetKey); }}>
+                  ? html`<select aria-label="Select repository" .value=${this._targetKey} @change=${(e: Event) => { this._targetKey = (e.target as HTMLSelectElement).value; void this._loadIssues(this._targetKey); }}>
                       ${this.targets.map((t) => html`<option value=${t.target_key} ?selected=${t.target_key === this._targetKey}>${t.name} (${t.repo})</option>`)}
                     </select>`
                   : html`<div class="meta meta-center">Issues created or commented on by this Home Assistant instance.</div>`}
-                <select .value=${this._stateFilter} @change=${(e: Event) => { this._stateFilter = (e.target as HTMLSelectElement).value as "open" | "closed" | "all"; void this._loadIssues(); }}>
+                <select aria-label="Filter by issue state" .value=${this._stateFilter} @change=${(e: Event) => { this._stateFilter = (e.target as HTMLSelectElement).value as "open" | "closed" | "all"; void this._loadIssues(); }}>
                   <option value="open">Open</option>
                   <option value="closed">Closed</option>
                   <option value="all">All</option>
                 </select>
-                <input type="text" placeholder="Search title or #number..." .value=${this._search} @input=${(e: Event) => (this._search = (e.target as HTMLInputElement).value)} />
-                <button class="btn primary" ?disabled=${this._loading} @click=${() => void this._loadIssues()}>Refresh</button>
+                <input type="text" aria-label="Search issues by title or number" placeholder="Search title or #number..." .value=${this._search} @input=${(e: Event) => (this._search = (e.target as HTMLInputElement).value)} />
+                <button type="button" class="btn primary" ?disabled=${this._loading} @click=${() => void this._loadIssues()}>Refresh</button>
               </div>
             </div>
             ${this._loadingDetail ? html`<div class="card"><div class="meta">Loading issue details...</div></div>` : this._renderDetail()}

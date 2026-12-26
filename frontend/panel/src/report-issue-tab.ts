@@ -28,6 +28,7 @@ export class HaSentinelReportTab extends LitElement {
   @state() private _loadingForms = false;
   @state() private _submitting = false;
   @state() private _error = "";
+  @state() private _msg = "";
   @state() private _preview?: ManualIssuePreview;
   @state() private _submitted?: ManualIssueSubmitResult;
   @state() private _liveMatches: Array<{ number: number; title: string; html_url: string; state: string }> = [];
@@ -53,9 +54,12 @@ export class HaSentinelReportTab extends LitElement {
     .toggle { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); gap: 12px; }
     .toggle:last-of-type { border-bottom: none; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
-    button { border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; cursor: pointer; font: inherit; background: var(--surface); color: var(--primary-text-color); }
+    button, .btn-link { border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; cursor: pointer; font: inherit; background: var(--surface); color: var(--primary-text-color); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; transition: opacity 150ms ease; }
     button.primary { background: var(--accent); color: var(--accent-ink, var(--bg)); border-color: transparent; }
+    button:hover:not(:disabled), .btn-link:hover { opacity: 0.9; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { button, .btn-link { transition: none; } }
     .banner { padding: 10px 12px; border-radius: 8px; font-size: 0.84rem; margin-bottom: 12px; border: 1px solid var(--border); background: var(--surface-2); }
     .banner.warn { border-color: var(--warn); }
     .banner.err { border-color: var(--neg); color: var(--neg); }
@@ -68,6 +72,28 @@ export class HaSentinelReportTab extends LitElement {
     .live-matches-btn { margin-top: 6px; }
     @media (min-width: 640px) { .search-row { grid-template-columns: 220px 1fr; } }
   `;
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this._searchTimer) {
+      window.clearTimeout(this._searchTimer);
+      this._searchTimer = undefined;
+    }
+  }
+
+  private async _copyMarkdown(text: string): Promise<void> {
+    if (!navigator.clipboard?.writeText) {
+      this._error = "Clipboard API unavailable in this browser context.";
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      this._error = "";
+      this._msg = "Markdown copied to clipboard.";
+    } catch (err) {
+      this._error = err instanceof Error ? err.message : "Could not copy Markdown.";
+    }
+  }
 
   private get _filteredTargets(): TargetSummary[] {
     const q = this._filter.trim().toLowerCase();
@@ -209,11 +235,12 @@ export class HaSentinelReportTab extends LitElement {
     if (f.type === "dropdown") {
       const opts = (f.options ?? []) as string[];
       const val = String(this._values[f.id] ?? "");
+      const fieldId = `hs-field-${f.id}`;
       return html`
         <div class="field">
-          <label>${f.label}${f.required ? html`<span class="req">*</span>` : ""}</label>
+          <label for=${fieldId}>${f.label}${f.required ? html`<span class="req">*</span>` : ""}</label>
           ${f.description ? html`<div class="desc">${f.description}</div>` : ""}
-          <select .value=${val} @change=${(e: Event) => (this._values = { ...this._values, [f.id]: (e.target as HTMLSelectElement).value })}>
+          <select id=${fieldId} .value=${val} @change=${(e: Event) => (this._values = { ...this._values, [f.id]: (e.target as HTMLSelectElement).value })}>
             ${opts.map((o) => html`<option value=${o} ?selected=${o === val}>${o}</option>`)}
           </select>
         </div>
@@ -244,21 +271,23 @@ export class HaSentinelReportTab extends LitElement {
     if (f.type === "textarea") {
       const val = String(this._values[f.id] ?? "");
       const isMono = Boolean(f.render);
+      const fieldId = `hs-field-${f.id}`;
       return html`
         <div class="field">
-          <label>${f.label}${f.required ? html`<span class="req">*</span>` : ""}</label>
+          <label for=${fieldId}>${f.label}${f.required ? html`<span class="req">*</span>` : ""}</label>
           ${f.description ? html`<div class="desc">${f.description}</div>` : ""}
-          <textarea class=${isMono ? "mono" : ""} placeholder=${f.placeholder} .value=${val}
+          <textarea id=${fieldId} class=${isMono ? "mono" : ""} placeholder=${f.placeholder} .value=${val}
             @input=${(e: Event) => (this._values = { ...this._values, [f.id]: (e.target as HTMLTextAreaElement).value })}></textarea>
         </div>
       `;
     }
     const val = String(this._values[f.id] ?? "");
+    const fieldId = `hs-field-${f.id}`;
     return html`
       <div class="field">
-        <label>${f.label}${f.required ? html`<span class="req">*</span>` : ""}</label>
+        <label for=${fieldId}>${f.label}${f.required ? html`<span class="req">*</span>` : ""}</label>
         ${f.description ? html`<div class="desc">${f.description}</div>` : ""}
-        <input type="text" placeholder=${f.placeholder} .value=${val}
+        <input id=${fieldId} type="text" placeholder=${f.placeholder} .value=${val}
           @input=${(e: Event) => (this._values = { ...this._values, [f.id]: (e.target as HTMLInputElement).value })} />
       </div>
     `;
@@ -271,9 +300,9 @@ export class HaSentinelReportTab extends LitElement {
         <h3>Report an Issue to a Monitored Repository</h3>
         <div class="meta">Select an integration or add-on to load its modern GitHub Issue Forms (.yml/.yaml) and prefill your environment details.</div>
         <div class="search-row">
-          <input type="text" placeholder="Filter integrations or repos..." .value=${this._filter}
+          <input type="text" aria-label="Filter integrations or repositories" placeholder="Filter integrations or repos..." .value=${this._filter}
             @input=${(e: Event) => (this._filter = (e.target as HTMLInputElement).value)} />
-          <select .value=${this._selectedKey} @change=${(e: Event) => this._selectTarget((e.target as HTMLSelectElement).value)}>
+          <select aria-label="Select a repository" .value=${this._selectedKey} @change=${(e: Event) => this._selectTarget((e.target as HTMLSelectElement).value)}>
             <option value="">-- Select a repository (${filtered.length}) --</option>
             ${filtered.map(
               (t) => html`<option value=${t.target_key}>${t.name} (${t.repo}) · v${t.version}</option>`
@@ -282,14 +311,15 @@ export class HaSentinelReportTab extends LitElement {
         </div>
       </div>
 
-      ${this._error ? html`<div class="banner err">${this._error}</div>` : ""}
+      ${this._error ? html`<div class="banner err" role="alert">${this._error}</div>` : ""}
+      ${this._msg ? html`<div class="banner ok" role="status">${this._msg}</div>` : ""}
 
       ${this._submitted
         ? html`
             <div class="card">
               <div class="banner ok">
                 <strong>Issue #${this._submitted.issue_number ?? ""} created!</strong>
-                <a href=${this._submitted.issue_url} target="_blank" rel="noopener">${this._submitted.issue_url}</a>
+                <a href=${this._submitted.issue_url} target="_blank" rel="noopener noreferrer">${this._submitted.issue_url}</a>
               </div>
               <div class="row">
                 <button class="primary" @click=${() => this._selectTarget(this._selectedKey)}>Report Another Issue</button>
@@ -322,8 +352,8 @@ export class HaSentinelReportTab extends LitElement {
                   `}
 
               <div class="field">
-                <label>Issue Title<span class="req">*</span></label>
-                <input type="text" placeholder="Concise summary of the issue" .value=${this._title}
+                <label for="hs-issue-title">Issue Title<span class="req">*</span></label>
+                <input id="hs-issue-title" type="text" placeholder="Concise summary of the issue" .value=${this._title}
                   @input=${(e: Event) => {
                     const next = (e.target as HTMLInputElement).value;
                     this._title = next;
@@ -420,11 +450,11 @@ export class HaSentinelReportTab extends LitElement {
                 : ""}
               <pre>${this._preview.body}</pre>
               <div class="row">
-                <button @click=${() => (this._preview = undefined)}>Back to Edit</button>
-                <button @click=${() => navigator.clipboard?.writeText(this._preview?.body ?? "")}>Copy Markdown</button>
-                <a href=${`https://github.com/${this._preview.repo}/issues/new?title=${encodeURIComponent(this._preview.title)}&body=${encodeURIComponent(this._preview.body.slice(0, 6000))}`}
-                  target="_blank" rel="noopener"><button type="button">Open on GitHub</button></a>
-                <button class="primary" ?disabled=${this._submitting || this.dryRun || !this._preview.leak_guard_passed}
+                <button type="button" @click=${() => (this._preview = undefined)}>Back to Edit</button>
+                <button type="button" @click=${() => void this._copyMarkdown(this._preview?.body ?? "")}>Copy Markdown</button>
+                <a class="btn-link" href=${`https://github.com/${this._preview.repo}/issues/new?title=${encodeURIComponent(this._preview.title)}&body=${encodeURIComponent(this._preview.body.slice(0, 6000))}`}
+                  target="_blank" rel="noopener noreferrer">Open on GitHub</a>
+                <button type="button" class="primary" ?disabled=${this._submitting || this.dryRun || !this._preview.leak_guard_passed}
                   @click=${() => this._submitIssue()}>
                   ${this._submitting ? "Submitting..." : "Submit to GitHub"}
                 </button>

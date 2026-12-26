@@ -33,7 +33,7 @@ import {
   renderToast,
   submitIntegrationOptionsFlow,
 } from "@faserf/ha-ui";
-import type { HassLike, LearnedRule, PendingDraft, SecurityFinding, SentinelSnapshot } from "../../types";
+import type { HassLike, LearnedRule, SecurityFinding, SentinelSnapshot } from "../../types";
 import "./report-issue-tab";
 import "./triage-issues-tab";
 
@@ -89,6 +89,8 @@ export class HaSentinelPanel extends LitElement {
       .finding-link { padding: 5px 10px; font-size: 0.78rem; }
       .toggle-label { font-size: 0.88rem; }
       .rule-title { margin-left: 6px; }
+      button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      @media (prefers-reduced-motion: reduce) { .ha-spin, .ha-tab-enter { animation: none; } }
     `,
   ];
 
@@ -220,24 +222,6 @@ export class HaSentinelPanel extends LitElement {
     }
   }
 
-  private _renderDraft(d: PendingDraft) {
-    return html`
-      <div class="ha-glass-card interactive">
-        <div class="row-between-top">
-          <strong>${d.title}</strong>
-          ${renderStatusPill(d.severity, d.severity === "critical" || d.severity === "high" ? "neg" : "warn")}
-        </div>
-        <div class="meta-line">${d.repo} · ${fmtNumber(d.occurrences)}x · ${d.last_seen}</div>
-        <pre class="draft-pre">${d.body_preview}</pre>
-        <div class="row-actions-end">
-          <button class="ha-ui-btn" @click=${() => { void navigator.clipboard?.writeText(d.body_preview); this._msg = "Markdown copied."; }}>Copy Markdown</button>
-          <button class="ha-ui-btn" @click=${() => this._action({ type: "ha_sentinel/dismiss_draft", draft_id: d.draft_id }, "Draft dismissed (+ learned).")}>Dismiss</button>
-          <button class="ha-ui-btn primary" @click=${() => this._action({ type: "ha_sentinel/approve_draft", draft_id: d.draft_id }, "Submitted to GitHub.")}>Submit to GitHub</button>
-        </div>
-      </div>
-    `;
-  }
-
   private _renderEcosystemTab() {
     const counts = Object.entries(this._snap?.classification_counts ?? {});
     const hints = this._snap?.local_hints ?? [];
@@ -289,7 +273,7 @@ export class HaSentinelPanel extends LitElement {
         </div>
         <div class="meta-line">${f.integration_name} (${f.domain}) · ${f.source}${f.repo ? ` · ${f.repo}` : ""}</div>
         <div class="body-copy">${f.summary}</div>
-        ${f.advisory_url ? html`<div class="finding-link-wrap"><a class="ha-ui-btn finding-link" href=${f.advisory_url} target="_blank" rel="noopener">View Advisory ↗</a></div>` : nothing}
+        ${f.advisory_url ? html`<div class="finding-link-wrap"><a class="ha-ui-btn finding-link" href=${f.advisory_url} target="_blank" rel="noopener noreferrer">View Advisory ↗</a></div>` : nothing}
       </div>
     `;
   }
@@ -340,7 +324,6 @@ export class HaSentinelPanel extends LitElement {
     const findings = this._snap?.security_findings ?? [];
     const drafts = this._snap?.drafts ?? [];
     const q = this._query.trim().toLowerCase();
-    const filteredDrafts = drafts.filter((d) => !q || `${d.title} ${d.repo}`.toLowerCase().includes(q));
     const filteredFindings = findings.filter((f) => !q || `${f.title} ${f.domain} ${f.integration_name}`.toLowerCase().includes(q));
 
     const navItems: HaNavItem<"triage" | "report" | "ecosystem" | "security" | "rules">[] = [

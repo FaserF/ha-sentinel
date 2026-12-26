@@ -6,6 +6,8 @@ import type { HassLike } from "../../types";
 export class HaSentinelSummaryCard extends LitElement {
   @property({ attribute: false }) public hass?: HassLike;
   @state() private _config: Record<string, unknown> = {};
+  @state() private _scanning = false;
+  @state() private _error = "";
 
   static styles = css`
     ha-card { padding: 16px; display: block; }
@@ -15,9 +17,14 @@ export class HaSentinelSummaryCard extends LitElement {
     .metric { background: var(--secondary-background-color); border-radius: 8px; padding: 8px; text-align: center; }
     .val { font-size: 1.15rem; font-weight: 700; color: var(--primary-color); font-variant-numeric: tabular-nums; }
     .lbl { font-size: 0.72rem; color: var(--secondary-text-color); }
+    .err { font-size: 0.78rem; color: var(--error-color, #dc2626); margin: 0 0 8px; }
     .actions { display: flex; gap: 8px; justify-content: flex-end; }
-    button { border: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; background: var(--primary-color); color: var(--text-primary-color, var(--card-background-color)); }
-    a { text-decoration: none; color: var(--primary-color); font-weight: 500; align-self: center; font-size: 0.85rem; }
+    button { border: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; background: var(--primary-color); color: var(--text-primary-color, var(--card-background-color)); transition: opacity 150ms ease; }
+    button:hover:not(:disabled) { opacity: 0.9; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    a { text-decoration: none; color: var(--primary-color); font-weight: 500; align-self: center; font-size: 0.85rem; border-radius: 4px; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
   `;
 
   public setConfig(config: Record<string, unknown>): void {
@@ -39,7 +46,16 @@ export class HaSentinelSummaryCard extends LitElement {
   }
 
   private async _scan(): Promise<void> {
-    await this.hass?.callWS({ type: "ha_sentinel/scan_now" });
+    if (!this.hass || this._scanning) return;
+    this._scanning = true;
+    this._error = "";
+    try {
+      await this.hass.callWS({ type: "ha_sentinel/scan_now" });
+    } catch (err) {
+      this._error = err instanceof Error ? err.message : "Scan failed.";
+    } finally {
+      this._scanning = false;
+    }
   }
 
   protected render() {
@@ -52,7 +68,7 @@ export class HaSentinelSummaryCard extends LitElement {
       <ha-card>
         <div class="row">
           <span class="title">${title}</span>
-          <a href="/ha-sentinel">Triage & Issues</a>
+          <a href="/ha-sentinel">Triage &amp; Issues</a>
         </div>
         <div class="metrics">
           <div class="metric"><div class="val">${monitored}</div><div class="lbl">Monitored</div></div>
@@ -60,8 +76,11 @@ export class HaSentinelSummaryCard extends LitElement {
           <div class="metric"><div class="val">${submitted}</div><div class="lbl">Issues</div></div>
           <div class="metric"><div class="val">${suppressed}</div><div class="lbl">Suppressed</div></div>
         </div>
+        ${this._error ? html`<div class="err" role="alert">${this._error}</div>` : ""}
         <div class="actions">
-          <button @click=${this._scan}>Scan Now</button>
+          <button type="button" ?disabled=${this._scanning || !this.hass} @click=${() => void this._scan()}>
+            ${this._scanning ? "Scanning..." : "Scan Now"}
+          </button>
         </div>
       </ha-card>
     `;
@@ -73,7 +92,8 @@ export class HaSentinelBadge extends LitElement {
   @property({ attribute: false }) public hass?: HassLike;
 
   static styles = css`
-    a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--warn, var(--warning-color)); color: var(--bg, var(--primary-text-color)); font-size: 0.8rem; font-weight: 600; text-decoration: none; font-variant-numeric: tabular-nums; }
+    a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--warn, var(--warning-color, #d97706)); color: var(--ha-sentinel-badge-ink, #111827); font-size: 0.8rem; font-weight: 600; text-decoration: none; font-variant-numeric: tabular-nums; }
+    a:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   `;
 
   protected render() {
