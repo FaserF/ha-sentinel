@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .pii_migration import async_sanitize_entry_and_registry
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant

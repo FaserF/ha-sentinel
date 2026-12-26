@@ -29,5 +29,5 @@
   "requirements": [
     "faserf-ha-templates@https://github.com/FaserF/repo-template/releases/download/v9.3.0/faserf_ha_templates-9.3.0-py3-none-any.whl"
   ],
-  "version": "1.0.0"
+  "version": "1.2.1"
 }
