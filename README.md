@@ -1,58 +1,53 @@
 <!-- readme:header-start -->
 <!-- ha-marketplace:exclude-start -->
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=03a9f4&height=200&section=header&text=HA%20Sentinel&fontSize=44&fontColor=ffffff&fontAlignY=40&desc=HA%20Sentinel%3A%20Home%20Assistant%20guardian%20for%20automated%20deduplicated%20issue%20%26%20diagnostic%20repo...&descAlignY=68&descSize=18" alt="HA Sentinel Banner" width="100%">
+  <img src="https://opengraph.githubassets.com/1/FaserF/ha-sentinel" alt="HA Sentinel Banner" width="100%">
 </p>
 <!-- ha-marketplace:exclude-end -->
 
 # HA Sentinel
 
 <!-- ha-marketplace:exclude-start -->
-[![CI](https://github.com/FaserF/ha-sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/FaserF/ha-sentinel/actions/workflows/ci.yml)
-[![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/ha-sentinel/latest/ha_sentinel.zip?label=Downloads%20(Current%20release)&style=flat-square)](https://github.com/FaserF/ha-sentinel/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/FaserF/ha-sentinel/ci.yml?label=CI&style=flat-square)](https://github.com/FaserF/ha-sentinel/actions/workflows/ci.yml)
+[![Downloads](https://img.shields.io/github/downloads/FaserF/ha-sentinel/latest/ha_sentinel.zip?label=Downloads&style=flat-square)](https://github.com/FaserF/ha-sentinel/releases)
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/ha-sentinel?style=flat-square)](https://github.com/FaserF/ha-sentinel/releases)
-[![License](https://img.shields.io/github/license/FaserF/ha-sentinel.svg?style=flat-square)](LICENSE)
-[![Home Assistant Marketplace (fka HACS)](https://img.shields.io/badge/HA-Marketplace-blue.svg?style=flat-square)](https://my.home-assistant.io/redirect/marketplace_repository/?repository=FaserF/ha-sentinel&category=integration)
+[![License](https://img.shields.io/github/license/FaserF/ha-sentinel?style=flat-square)](LICENSE)
+[![Home Assistant Marketplace](https://img.shields.io/badge/HA-Marketplace-blue?style=flat-square)](https://my.home-assistant.io/redirect/marketplace_repository/?repository=FaserF/ha-sentinel&category=integration)
 [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ha_sentinel)
-[![Documentation](https://img.shields.io/badge/docs-Astro_Starlight-blue.svg?style=flat-square)](https://faserf.github.io/ha-sentinel/)
+[![Documentation](https://img.shields.io/badge/docs-Documentation-blue?style=flat-square)](https://faserf.github.io/ha-sentinel/)
 <!-- ha-marketplace:exclude-end -->
 
 HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnostic reporting, privacy-first redaction, opt-in GitHub analytics, and dynamic custom integration security analysis.
 
 ## 🧭 Quick Links
 
-| | | | |
-| :--- | :--- | :--- | :--- |
-| [📖 Docs](https://faserf.github.io/ha-sentinel/) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/ha-sentinel/issues) |
-| [🏠 All HA Projects](https://fabiseitz.de/ha) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+[📖 Docs](https://faserf.github.io/ha-sentinel/) · [🚀 Quickstart](#-quickstart) · [📦 Installation](#-installation) · [🐛 Issues](https://github.com/FaserF/ha-sentinel/issues) · [🏠 All HA Projects](https://fabiseitz.de/ha) · [🤝 Contributing](#-contributing) · [❤️ Support](#-support-this-project) · [📄 License](#-license)
 <!-- readme:header-end -->
 
 <!-- readme:docs-start -->
-## 📖 Documentation & Guides
+## 📖 Website, Live Demo & Documentation
 
-> Browse the interactive documentation UI at **[https://faserf.github.io/ha-sentinel/](https://faserf.github.io/ha-sentinel/)** — featuring full-text search, dark/light mode, configuration guides, and FAQ.
+> Explore the documentation at **[https://faserf.github.io/ha-sentinel/](https://faserf.github.io/ha-sentinel/)** — configuration guides, usage examples, and troubleshooting.
 
 [🛡️ Security](https://faserf.github.io/ha-sentinel/security/) · [📄 Integration Discovery](https://faserf.github.io/ha-sentinel/integration_discovery/) · [📄 Privacy And Redaction](https://faserf.github.io/ha-sentinel/privacy_and_redaction/)
 <!-- readme:docs-end -->
 
 <!-- readme:auto-start -->
 
-## 🏗️ Architecture Overview
+## 🏗️ Overview
 
-HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnostic reporting, privacy-first redaction, opt-in GitHub analytics, and dynamic custom integration security analysis. (`v1.0.0`)
+HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnostic reporting, privacy-first redaction, opt-in GitHub analytics, and dynamic custom integration security analysis.
 
-- **Type:** `ha-integration`
-- **Repository:** `https://github.com/FaserF/ha-sentinel`
-- **HA Domain:** `ha_sentinel` (`cloud_polling`)
+- **Home Assistant Domain:** `ha_sentinel` (`cloud_polling`)
 
 ## 📋 Prerequisites
 
-- Home Assistant `2026.12.0+`
+- Home Assistant `2025.1.0+`
 - HACS / Home Assistant Marketplace (recommended) or manual copy
 
 ## 🚀 Quickstart
 
-1. Install via **Home Assistant Marketplace (fka HACS)** or copy `custom_components/ha_sentinel` into your HA `/config/custom_components/`.
+1. Install via **Home Assistant Marketplace** or copy `custom_components/ha_sentinel` into your HA `/config/custom_components/`.
 2. Restart Home Assistant.
 3. Go to **Settings → Devices & Services → Add Integration** and select **HA Sentinel**.
 
@@ -105,9 +100,9 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 
 **Home Assistant Services:** `ha_sentinel.approve_draft`, `ha_sentinel.backup_config`, `ha_sentinel.clear_cooldowns`, `ha_sentinel.dismiss_draft`, `ha_sentinel.execute_with_retry`, `ha_sentinel.flush_retry_outbox`, `ha_sentinel.preview_draft`, `ha_sentinel.pull_config`, `ha_sentinel.report_analytics`, `ha_sentinel.run_security_scan`, `ha_sentinel.scan_now`, `ha_sentinel.test_redaction`
 
-## 🔗 Automatic FaserF Ecosystem Connectors
+## 🔌 Integrations & Protocols
 
-| Connector | Protocol | Integration |
+| Integration | Protocol | Description |
 | :--- | :--- | :--- |
 | **HA Sentinel** | `auto-discovery` | Automated issue diagnostics & redaction |
 
@@ -123,9 +118,6 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 - `timeout`: Connection timed out. Please try again.
 - `unknown`: Unexpected error occurred.
 - `untested_repo_confirmation_required`: You must explicitly confirm the untested-repository risk warning before enabling automated reporting for an unlisted repository.
-- **Supervisor timeout / slow add-on discovery**: HA Sentinel bounds Supervisor API calls to 8 seconds and automatically backs off for 3 minutes on timeouts so startup and bootstrap are never stalled. Trigger **Scan Now** after Supervisor recovers to clear the backoff immediately.
-- **`security_advisory_summary` repair**: Update affected integrations or dependencies first, then select **Re-scan** to auto-clear resolved findings (or **Snooze** to acknowledge until a new advisory appears).
-- **`config_pull_available` repair**: Choose **Pull now** to validate and apply the remote config commit (with automatic rollback on validation error) or **Dismiss** to ignore that commit reminder. The repair clears automatically once pulled or when remote matches the synced commit.
 
 <!-- readme:auto-end -->
 
@@ -161,14 +153,6 @@ More sponsorship options: [https://github.com/sponsors/FaserF](https://github.co
 <!-- readme:support-end -->
 
 <!-- readme:footer-start -->
-## 🤖 Autonomous Agent Commands
-
-Interact with `faserf-hermes-agent[bot]` in issues and pull requests:
-
-- `@faserf-hermes-agent review` — Request an on-demand automated code review.
-- `@faserf-hermes-agent resolve` — Request autonomous investigation and bugfix PR generation.
-- `@faserf-hermes-agent help` — Display supported commands and capabilities.
-
 ## 🤝 Contributing
 
 Contributions, issues, and feature requests are welcome via the [issues page](https://github.com/FaserF/ha-sentinel/issues).
