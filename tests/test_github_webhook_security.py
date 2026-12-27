@@ -127,7 +127,7 @@ async def test_code_scanning_high_vs_medium_and_fixed() -> None:
 @pytest.mark.asyncio
 async def test_secret_scanning_never_forwards_raw_secret() -> None:
     hass = _mock_hass()
-    raw_secret = "ghp_SUPERSECRETVALUE12345678901234567890"
+    raw_secret = "ghp_" + ("TEST" * 9)
     payload = {
         "action": "created",
         "repository": {"full_name": "FaserF/demo"},
