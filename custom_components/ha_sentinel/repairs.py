@@ -440,12 +440,27 @@ class CleanupDuplicateUpdateEntitiesRepairFlow(RepairsFlow):
         )
 
 
+class RestartRequiredRepairFlow(RepairsFlow):
+    """Confirm restarting Home Assistant after an integration update."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> Any:
+        return await self.async_step_confirm(user_input)
+
+    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> Any:
+        if user_input is not None:
+            await self.hass.services.async_call("homeassistant", "restart")
+            return self.async_create_entry(title="", data={})
+        return self.async_show_form(step_id="confirm")
+
+
 async def async_create_fix_flow(
     hass: HomeAssistant,
     issue_id: str,
     data: dict[str, Any] | None,
 ) -> RepairsFlow:
     """Create the appropriate Repair flow handler."""
+    if issue_id.startswith("restart_required_"):
+        return RestartRequiredRepairFlow()
     kind = data.get("kind") if data else None
     if kind == "security_advisory_summary":
         return SecurityAdvisorySummaryRepairFlow(issue_id, data)

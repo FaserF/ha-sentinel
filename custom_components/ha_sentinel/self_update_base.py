@@ -53,42 +53,20 @@ DEFAULT_CHECK_INTERVAL = timedelta(hours=24)
 _GITHUB_REPO_RE = re.compile(r"github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)")
 
 RESTART_REQUIRED_TRANSLATIONS: dict[str, dict[str, Any]] = {
-    "en": {
-        "issues": {
-            "restart_required": {
-                "title": "Restart required to finish updating {domain}",
-                "fix_flow": {
-                    "step": {
-                        "confirm": {
-                            "title": "Restart Home Assistant",
-                            "description": (
-                                "{domain} was updated to {version}. "
-                                "Confirm to restart Home Assistant now and load the new version."
-                            ),
-                        }
-                    }
-                },
-            }
-        }
-    },
-    "de": {
-        "issues": {
-            "restart_required": {
-                "title": "Neustart erforderlich für Update von {domain}",
-                "fix_flow": {
-                    "step": {
-                        "confirm": {
-                            "title": "Home Assistant neu starten",
-                            "description": (
-                                "{domain} wurde auf {version} aktualisiert. "
-                                "Bestätige, um Home Assistant jetzt neu zu starten."
-                            ),
-                        }
-                    }
-                },
-            }
-        }
-    },
+    "en": {"issues": {"restart_required": {
+        "title": "Restart required to finish updating {domain}",
+        "fix_flow": {"step": {"confirm": {
+            "title": "Restart Home Assistant",
+            "description": "{domain} was updated to {version}. Confirm to restart Home Assistant now and load the new version.",
+        }}},
+    }}},
+    "de": {"issues": {"restart_required": {
+        "title": "Neustart erforderlich für Update von {domain}",
+        "fix_flow": {"step": {"confirm": {
+            "title": "Home Assistant neu starten",
+            "description": "{domain} wurde auf {version} aktualisiert. Bestätige, um Home Assistant jetzt neu zu starten.",
+        }}},
+    }}},
 }
 
 try:
