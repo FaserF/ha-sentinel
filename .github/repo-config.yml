@@ -12,6 +12,10 @@ openhands:
   - bug
   - openhands:ready
   interactive_commands: true
+ai_solver:
+  dispatch_mode: sentinel
+github_projects:
+  enabled: true
 code_review:
   enabled: true
   pr_opened: true

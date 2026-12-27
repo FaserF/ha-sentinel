@@ -212,6 +212,21 @@ DEFAULT_SHARE_GITHUB_API: Final = True
 SENTINEL_GITHUB_PROVIDER_KEY: Final = f"{DOMAIN}_github_provider"
 GITHUB_PROXY_API_PATH: Final = "/api/ha_sentinel/github_proxy"
 
+# Opt-in centralized AGY Scrum bridge, GitHub webhook hub & Projects v2 sync
+CONF_AGY_SCRUM_ENABLED: Final = "agy_scrum_enabled"
+CONF_AGY_SCRUM_AUTO_PLAN: Final = "agy_scrum_auto_plan"
+CONF_GITHUB_WEBHOOK_ENABLED: Final = "github_webhook_enabled"
+CONF_GITHUB_PROJECT_ENABLED: Final = "github_project_enabled"
+CONF_GITHUB_PROJECT_OWNER: Final = "github_project_owner"
+CONF_GITHUB_PROJECT_NUMBER: Final = "github_project_number"
+CONF_HERMES_NOTIFY_ONLY_WHEN_SCRUM: Final = "hermes_notify_only_when_scrum"
+
+DEFAULT_AGY_SCRUM_ENABLED: Final = False
+DEFAULT_AGY_SCRUM_AUTO_PLAN: Final = False
+DEFAULT_GITHUB_WEBHOOK_ENABLED: Final = False
+DEFAULT_GITHUB_PROJECT_ENABLED: Final = False
+DEFAULT_HERMES_NOTIFY_ONLY_WHEN_SCRUM: Final = True
+
 SERVICE_SCAN_NOW: Final = "scan_now"
 SERVICE_TEST_REDACTION: Final = "test_redaction"
 SERVICE_PREVIEW_DRAFT: Final = "preview_draft"

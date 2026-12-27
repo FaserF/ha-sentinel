@@ -231,6 +231,16 @@ async def async_submit_issue(
             notify_service=notify_svc,
         )
 
+    from .scrum_bridge import async_post_issue_hooks
+
+    await async_post_issue_hooks(
+        coord.hass,
+        coord.config,
+        title=rendered.title,
+        body=rendered.body,
+        repo_full_name=rendered.repo,
+        created=created,
+    )
     return "created"
 
 

@@ -34,6 +34,7 @@ from .const import (
     SENTINEL_GITHUB_PROVIDER_KEY,
     WEBHOOK_EVENT_NAME,
 )
+from .github_webhook_scrum import SCRUM_WEBHOOK_EVENTS, process_github_scrum_event
 
 if TYPE_CHECKING:
     from .coordinator import HaSentinelCoordinator
@@ -330,7 +331,7 @@ class HaSentinelGitHubWebhookManager:
             return web.json_response({"ok": False, "error": "invalid_signature"}, status=401)
 
         event_type = str(request.headers.get("X-GitHub-Event") or "").strip().lower()
-        if event_type not in SUPPORTED_EVENTS:
+        if event_type not in SUPPORTED_EVENTS and event_type not in SCRUM_WEBHOOK_EVENTS:
             return web.json_response({"ok": True, "ignored": event_type})
 
         delivery_id = str(request.headers.get("X-GitHub-Delivery") or "").strip()
@@ -345,6 +346,10 @@ class HaSentinelGitHubWebhookManager:
             return web.json_response({"ok": False, "error": "invalid_payload"}, status=400)
 
         incoming_relay = str(request.headers.get("X-Sentinel-Relay-Source") or "").strip()
+        if event_type in SCRUM_WEBHOOK_EVENTS:
+            self._schedule_bg(process_github_scrum_event(hass, self._cfg(), event_type, payload))
+        if event_type not in SUPPORTED_EVENTS:
+            return web.json_response({"ok": True, "mode": self.mode, "event": event_type, "scrum_routed": True})
         normalized = normalize_github_webhook(
             event_type,
             payload,

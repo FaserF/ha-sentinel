@@ -490,4 +490,7 @@ class _HaSentinelCoordinatorPart1Mixin:
         self.store.record_post_rate(draft.repo, target_key=draft.target_key)
         await self.store.async_save()
         self.async_set_updated_data(self._build_snapshot())
+        from .scrum_bridge import async_post_issue_hooks
+
+        await async_post_issue_hooks(self.hass, self.config, title=draft.title, body=draft.body, repo_full_name=draft.repo, created=created)
         return created

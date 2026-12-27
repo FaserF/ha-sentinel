@@ -297,6 +297,16 @@ async def async_submit_manual_issue(
         account_id=target.account_id,
     )
     coord.stats.issues_created += 1
+    from .scrum_bridge import async_post_issue_hooks
+
+    await async_post_issue_hooks(
+        coord.hass,
+        coord.config,
+        title=preview["title"],
+        body=preview["body"],
+        repo_full_name=f"{target.repo_owner}/{target.repo_name}",
+        created=result,
+    )
     coord.stats.last_issue_url = str(result.get("html_url") or "")
     return {
         "ok": True,

@@ -15,10 +15,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import (
+    CONF_AGY_SCRUM_ENABLED,
+    CONF_HERMES_NOTIFY_ONLY_WHEN_SCRUM,
     CONF_HERMES_PRETRIAGE_ENABLED,
     CONF_HERMES_TOPIC_IDS,
     CONF_HERMES_WEBHOOK_TOKEN,
     CONF_HERMES_WEBHOOK_URL,
+    DEFAULT_AGY_SCRUM_ENABLED,
+    DEFAULT_HERMES_NOTIFY_ONLY_WHEN_SCRUM,
     DOMAIN,
     LOGGER,
 )
@@ -221,6 +225,12 @@ async def async_emit_hermes_pretriage(
         metadata=metadata,
         redactor=redactor,
     )
+    cfg = config or {}
+    if cfg.get(CONF_AGY_SCRUM_ENABLED, DEFAULT_AGY_SCRUM_ENABLED) and cfg.get(
+        CONF_HERMES_NOTIFY_ONLY_WHEN_SCRUM, DEFAULT_HERMES_NOTIFY_ONLY_WHEN_SCRUM
+    ):
+        payload["dispatch_mode"] = "notify_only"
+        payload["handled_by"] = "agy_scrum"
 
     if hass is not None and _emit_domain_event is not None:
         await _emit_domain_event(
