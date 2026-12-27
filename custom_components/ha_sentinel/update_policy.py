@@ -242,6 +242,16 @@ def classify_update_entity(
     features = int(attrs.get("supported_features") or 0)
 
     severity = detect_semver_severity(installed, latest)
+    if (
+        severity == "unknown"
+        and cat_id == "komodo_docker"
+        and (
+            latest.strip().lower() in ("update available", "latest", "new image")
+            or latest.strip().lower().startswith("sha256:")
+            or bool(re.fullmatch(r"[0-9a-f]{7,64}", latest.strip().lower()))
+        )
+    ):
+        severity = "patch"
     sec_reasons: list[str] = []
     if attrs.get("is_security_release") is True:
         sec_reasons.append("entity_flag")
