@@ -30,8 +30,8 @@ from .shared_specs import compile_regex_list, load_shared_spec
 
 FEATURE_INSTALL = 1
 FEATURE_SPECIFIC_VERSION = 2
-FEATURE_BACKUP = 4
-FEATURE_PROGRESS = 8
+FEATURE_PROGRESS = 4
+FEATURE_BACKUP = 8
 FEATURE_RELEASE_NOTES = 16
 
 _DEFAULT_POLICY_SPEC: dict[str, Any] = {

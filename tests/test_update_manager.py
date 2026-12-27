@@ -53,7 +53,7 @@ def test_classify_categories_and_security_promotion() -> None:
                 "device_class": "firmware",
                 "installed_version": "24.10.0",
                 "latest_version": "24.10.1",
-                "supported_features": 1 | 4,
+                "supported_features": 1 | 8,
             },
         ),
         ent_openwrt,
@@ -71,7 +71,7 @@ def test_classify_categories_and_security_promotion() -> None:
                 "security_updates_available": 3,
                 "installed_version": "1.0.0",
                 "latest_version": "1.0.1",
-                "supported_features": 1 | 4,
+                "supported_features": 1 | 8,
             },
         ),
         ent_oci,
@@ -142,7 +142,7 @@ def test_windows_soak_guard_and_quarantine() -> None:
                 "faserf_managed": True,
                 "installed_version": "1.0.0",
                 "latest_version": "1.0.1",
-                "supported_features": 1 | 4,
+                "supported_features": 1 | 8,
             },
         ),
         MagicMock(platform="demo"),
@@ -174,7 +174,7 @@ async def test_executor_retry_quarantine_and_batched_restart(hass: HomeAssistant
     cand = classify_update_entity(
         _fake_state(
             "update.demo_self_update",
-            attrs={"faserf_managed": True, "installed_version": "1.0.0", "latest_version": "1.0.1", "supported_features": 1 | 4},
+            attrs={"faserf_managed": True, "installed_version": "1.0.0", "latest_version": "1.0.1", "supported_features": 1 | 8},
         ),
         MagicMock(platform="demo"),
     )

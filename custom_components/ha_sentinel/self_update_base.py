@@ -100,8 +100,8 @@ except ImportError:  # pragma: no cover - minimal non-HA test envs
     class UpdateEntityFeature:  # type: ignore[no-redef]
         INSTALL = 1
         SPECIFIC_VERSION = 2
-        BACKUP = 4
-        PROGRESS = 8
+        PROGRESS = 4
+        BACKUP = 8
         RELEASE_NOTES = 16
 
     class UpdateEntity:  # type: ignore[no-redef]
