@@ -32,6 +32,11 @@ TO_REDACT = {
     "hermes_webhook_url",
     "webhook_url",
     "backup_repo",
+    "github_webhook_secret",
+    "github_webhook_id",
+    "github_webhook_fanout_targets",
+    "github_proxy_token",
+    "proxy_token",
 }
 ISSUE_KEYS_TO_REDACT = {
     "repo",

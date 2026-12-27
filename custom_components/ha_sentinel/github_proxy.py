@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 import re
+import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
@@ -18,6 +20,7 @@ from homeassistant.core import HomeAssistant
 from .auth import GitHubAuthError
 from .const import (
     AUTH_GITHUB_APP,
+    CONF_GITHUB_PROXY_TOKEN,
     CONF_SHARE_GITHUB_API,
     DEFAULT_SHARE_GITHUB_API,
     GITHUB_API_BASE,
@@ -93,12 +96,36 @@ class GitHubProxyResult:
     auth_source: str
 
 
+_CACHE_TTL_SECONDS = 300.0
+
+
 class HaSentinelGitHubProvider:
     """In-process & HTTP-backed read-only GitHub API proxy without exposing tokens."""
 
     def __init__(self, coordinator: HaSentinelCoordinator) -> None:
         """Initialize provider bound to an active HA Sentinel coordinator."""
         self._coordinator = coordinator
+        self._response_cache: dict[str, tuple[float, GitHubProxyResult]] = {}
+
+    def invalidate_repo(self, repo: str) -> int:
+        """Drop cached proxy responses belonging to owner/repo after a webhook."""
+        needle = f"/repos/{repo.strip().lower()}/"
+        keys = [k for k in self._response_cache if needle in k.lower()]
+        for key in keys:
+            self._response_cache.pop(key, None)
+        return len(keys)
+
+    def verify_addon_bearer(self, auth_header: str | None) -> bool:
+        """Verify optional Bearer token configured for Supervisor add-ons."""
+        configured = str(
+            self._coordinator.config.get(CONF_GITHUB_PROXY_TOKEN) or ""
+        ).strip()
+        if not configured or not auth_header:
+            return False
+        parts = auth_header.strip().split(" ", 1)
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            return False
+        return hmac.compare_digest(configured, parts[1].strip())
 
     @property
     def coordinator(self) -> HaSentinelCoordinator:
@@ -171,6 +198,19 @@ class HaSentinelGitHubProvider:
                 auth_source="disabled",
             )
 
+        now = time.monotonic()
+        cached_entry = self._response_cache.get(path)
+        if cached_entry and (now - cached_entry[0]) <= _CACHE_TTL_SECONDS:
+            cached_res = cached_entry[1]
+            hit_hdrs = {**cached_res.headers, "X-Sentinel-Cache": "HIT"}
+            return GitHubProxyResult(
+                status=cached_res.status,
+                body=cached_res.body,
+                content_type=cached_res.content_type,
+                headers=hit_hdrs,
+                auth_source=cached_res.auth_source,
+            )
+
         token = await self._resolve_token(path, repo)
         if not token:
             return GitHubProxyResult(
@@ -213,13 +253,17 @@ class HaSentinelGitHubProvider:
                 if hdr_val is not None:
                     out_headers[_SAFE_RESPONSE_HEADER_NAMES[key]] = hdr_val
             content_type = resp_hdrs_lower.get("content-type", "application/json")
-            return GitHubProxyResult(
+            out_headers["X-Sentinel-Cache"] = "MISS"
+            result = GitHubProxyResult(
                 status=resp.status,
                 body=body,
                 content_type=content_type,
                 headers=out_headers,
                 auth_source="ha_sentinel",
             )
+            if resp.status == 200 and body:
+                self._response_cache[path] = (time.monotonic(), result)
+            return result
 
 
 class HaSentinelGitHubProxyView(HomeAssistantView):
@@ -227,7 +271,7 @@ class HaSentinelGitHubProxyView(HomeAssistantView):
 
     url = GITHUB_PROXY_API_PATH
     name = "api:ha_sentinel:github_proxy"
-    requires_auth = True
+    requires_auth = False
 
     async def get(self, request: web.Request) -> web.StreamResponse:
         """Proxy an allowlisted read-only GET request through HA Sentinel."""
@@ -241,6 +285,16 @@ class HaSentinelGitHubProxyView(HomeAssistantView):
                 body=b'{"error":"sentinel_unavailable"}',
                 content_type="application/json",
                 headers={"X-Sentinel-Auth": "none"},
+            )
+        ha_authed = bool(request.get("hass_user"))
+        if not ha_authed and not provider.verify_addon_bearer(
+            request.headers.get("Authorization")
+        ):
+            return web.Response(
+                status=401,
+                body=b'{"error":"unauthorized"}',
+                content_type="application/json",
+                headers={"X-Sentinel-Auth": "denied"},
             )
         path = str(request.query.get("path") or "")
         fwd_headers: dict[str, str] = {}

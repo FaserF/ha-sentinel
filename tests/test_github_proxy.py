@@ -195,12 +195,22 @@ async def test_http_view_and_ws_handler() -> None:
     provider = HaSentinelGitHubProvider(coord)  # type: ignore[arg-type]
     hass = SimpleNamespace(data={SENTINEL_GITHUB_PROVIDER_KEY: provider})
 
+    unauth_req = SimpleNamespace(
+        app={"hass": hass},
+        query={"path": "/repos/FaserF/ha-sentinel/issues?state=open&per_page=8"},
+        headers={},
+        get=lambda k, d=None: d,
+    )
+    view = HaSentinelGitHubProxyView()
+    unauth_resp = await view.get(unauth_req)  # type: ignore[arg-type]
+    assert unauth_resp.status == 401
+
     req = SimpleNamespace(
         app={"hass": hass},
         query={"path": "/repos/FaserF/ha-sentinel/issues?state=open&per_page=8"},
         headers={"If-None-Match": '"prev"'},
+        get=lambda k, d=None: object() if k == "hass_user" else d,
     )
-    view = HaSentinelGitHubProxyView()
     http_resp = await view.get(req)  # type: ignore[arg-type]
     assert http_resp.status == 200
     assert http_resp.headers["X-Sentinel-Auth"] == "ha_sentinel"

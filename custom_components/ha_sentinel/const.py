@@ -316,3 +316,21 @@ DEFAULT_BACKUP_SECRET_ACTION: Final = "block"
 DEFAULT_BACKUP_PULL_MODE: Final = "approval"
 DEFAULT_BACKUP_AUTO_PUSH: Final = False
 DEFAULT_BACKUP_AUTO_RELOAD: Final = True
+
+# GitHub Webhook SSoT (Direct + Fan-Out / Relay Slave) & Add-on Proxy Token
+WEBHOOK_EVENT_NAME: Final = "faserf_update_webhook"
+SENTINEL_WEBHOOK_MANAGER_KEY: Final = f"{DOMAIN}_webhook_manager"
+CONF_GITHUB_WEBHOOK_MODE: Final = "github_webhook_mode"
+CONF_GITHUB_WEBHOOK_ID: Final = "github_webhook_id"
+CONF_GITHUB_WEBHOOK_SECRET: Final = "github_webhook_secret"
+CONF_GITHUB_WEBHOOK_ONLY: Final = "github_webhook_only"
+CONF_GITHUB_WEBHOOK_FANOUT_TARGETS: Final = "github_webhook_fanout_targets"
+CONF_GITHUB_WEBHOOK_SAFETY_POLL_HOURS: Final = "github_webhook_safety_poll_hours"
+CONF_GITHUB_WEBHOOK_STALE_HOURS: Final = "github_webhook_stale_hours"
+CONF_GITHUB_WEBHOOK_RELAY_SOURCE: Final = "github_webhook_relay_source"
+CONF_GITHUB_PROXY_TOKEN: Final = "github_proxy_token"
+
+DEFAULT_GITHUB_WEBHOOK_MODE: Final = "disabled"
+DEFAULT_GITHUB_WEBHOOK_ONLY: Final = False
+DEFAULT_GITHUB_WEBHOOK_SAFETY_POLL_HOURS: Final = 24
+DEFAULT_GITHUB_WEBHOOK_STALE_HOURS: Final = 48
