@@ -191,6 +191,10 @@
           "data": {
             "target_key": "Discovered Target",
             "repo": "GitHub Repository (owner/repo)"
+          },
+          "data_description": {
+            "target_key": "Select the discovered integration or add-on to monitor.",
+            "repo": "Target GitHub repository in owner/repo format."
           }
         },
         "configure": {
@@ -211,7 +215,10 @@
             "diagnostic_reporting": "Include redacted diagnostic metadata in reports",
             "analytics_enabled": "Enable anonymous opt-in analytics reporting",
             "min_severity": "Default minimum log severity level",
-            "untested_repo_confirmed": "I understand this repository has not been tested, uncontrolled edge cases may cause issue spamming"
+            "untested_repo_confirmed": "I understand this repository has not been tested, uncontrolled edge cases may cause issue spamming",
+            "notify_issue_created": "Create a Home Assistant notification whenever a new issue is filed.",
+            "notify_issue_resolved": "Create a Home Assistant notification when a reported issue is closed.",
+            "account_id": "Choose which configured GitHub account submits issues for this repository."
           }
         },
         "reconfigure": {
@@ -232,7 +239,10 @@
             "diagnostic_reporting": "Include redacted diagnostic metadata in reports",
             "analytics_enabled": "Enable anonymous opt-in analytics reporting",
             "min_severity": "Default minimum log severity level",
-            "untested_repo_confirmed": "I understand this repository has not been tested, uncontrolled edge cases may cause issue spamming"
+            "untested_repo_confirmed": "I understand this repository has not been tested, uncontrolled edge cases may cause issue spamming",
+            "notify_issue_created": "Create a Home Assistant notification whenever a new issue is filed.",
+            "notify_issue_resolved": "Create a Home Assistant notification when a reported issue is closed.",
+            "account_id": "Choose which configured GitHub account submits issues for this repository."
           }
         }
       },
@@ -286,6 +296,20 @@
           "backup_include_patterns": "Extra include patterns (one per line)",
           "backup_exclude_patterns": "Extra exclude patterns (one per line)",
           "backup_pull_exclude_patterns": "Extra pull exclude patterns (one per line)"
+        },
+        "data_description": {
+          "backup_repo": "Destination GitHub repository (owner/repo) for sanitized Home Assistant configuration backups.",
+          "backup_branch": "Git branch used to store and pull configuration backups.",
+          "backup_auth_source": "Select the GitHub account or token source used for backups.",
+          "backup_private_repo": "Enable when the backup repository is private (requires repo scope).",
+          "backup_use_gitignore": "Honor /config/.gitignore rules when selecting backup files.",
+          "backup_secret_action": "Choose whether to block, redact, or warn when a secret is detected.",
+          "backup_pull_mode": "Control how remote configuration changes are pulled locally.",
+          "backup_auto_push": "Automatically push local UI edits to GitHub (remote wins on conflict).",
+          "backup_auto_reload": "Automatically reload safe YAML domains after pulling remote changes.",
+          "backup_include_patterns": "Additional glob patterns to include in backups (one per line).",
+          "backup_exclude_patterns": "Additional glob patterns to exclude from backups (one per line).",
+          "backup_pull_exclude_patterns": "Additional glob patterns excluded when pulling remote updates (one per line)."
         }
       },
       "profiles": {
@@ -304,6 +328,11 @@
           "analytics_cooldown_days": "Anonymous GitHub analytics reporting cooldown",
           "security_scan_enabled": "Enable dynamic custom integration security analysis (OSV.dev & GHSA)",
           "security_scan_interval_hours": "Security scan interval (hours)"
+        },
+        "data_description": {
+          "analytics_cooldown_days": "Minimum number of days between anonymous analytics submissions.",
+          "security_scan_enabled": "Periodically check installed custom integrations against OSV.dev and GHSA advisories.",
+          "security_scan_interval_hours": "Hours between automated security advisory scans."
         }
       },
       "general": {
@@ -340,7 +369,21 @@
           "diagnostic_reporting": "Include redacted diagnostic metadata in reports",
           "draft_notification_mode": "Mode for draft notifications",
           "draft_notify_service": "Service to notify for draft events",
-          "min_severity": "Default minimum log severity level"
+          "min_severity": "Default minimum log severity level",
+          "notify_issue_created": "Send a persistent notification whenever HA Sentinel files an issue automatically.",
+          "notify_issue_resolved": "Send a persistent notification when a previously reported issue is resolved.",
+          "min_occurrences_error": "How many times an ERROR log must occur within the window before reporting.",
+          "min_occurrences_warning": "How many times a WARNING log must occur within the window before reporting.",
+          "occurrence_window_minutes": "Time window in minutes used to count repeated log occurrences.",
+          "cooldown_hours": "Minimum hours before re-reporting the same error fingerprint.",
+          "max_issues_per_hour": "Global hourly cap on automatically created GitHub issues.",
+          "max_issues_per_repo_day": "Daily cap on automatically created issues per repository.",
+          "skip_outdated": "Skip reporting errors from outdated integration or add-on versions.",
+          "allow_dev_edge": "Allow issue reporting from dev/edge pre-release builds.",
+          "comment_on_newer_version": "Add one comment to a matching open issue when running a newer version.",
+          "addon_poll_minutes": "Interval in minutes between Supervisor add-on log checks.",
+          "include_core_addons": "Include official core_* Supervisor add-ons during discovery.",
+          "share_github_api": "Expose a read-only GitHub API proxy to other FaserF integrations and add-ons."
         }
       },
       "filters": {
@@ -351,6 +394,13 @@
           "ignore_rate_limit_errors": "Ignore HTTP 429 rate-limit errors",
           "ignore_lifecycle_errors": "Ignore shutdown and task cancellation errors",
           "custom_ignore_patterns": "Custom ignore regex patterns (one per line)"
+        },
+        "data_description": {
+          "ignore_network_errors": "Suppress transient network, DNS, timeout, and 502/503/504 errors.",
+          "ignore_auth_errors": "Suppress local authentication, 401/403, and expired session errors.",
+          "ignore_rate_limit_errors": "Suppress HTTP 429 rate-limit log entries.",
+          "ignore_lifecycle_errors": "Suppress shutdown and cancelled-task lifecycle messages.",
+          "custom_ignore_patterns": "Custom regex patterns for log messages to ignore (one per line)."
         }
       },
       "redaction": {
@@ -361,19 +411,27 @@
           "strict_entropy_guard": "Enable strict high-entropy Pre-Flight Leak Guard"
         },
         "data_description": {
-          "custom_redactions": "Custom redaction rules for sensitive data"
+          "custom_redactions": "Custom redaction rules for sensitive data",
+          "custom_redaction_regexes": "Extra regex patterns redacted from reports before upload (one per line).",
+          "strict_entropy_guard": "Block uploads containing suspicious high-entropy strings (possible secrets)."
         }
       },
       "integrations": {
         "title": "Manage Custom Integrations",
         "data": {
           "target_key": "Select Custom Integration"
+        },
+        "data_description": {
+          "target_key": "Choose a discovered custom integration to configure."
         }
       },
       "addons": {
         "title": "Manage Supervisor Add-ons",
         "data": {
           "target_key": "Select Supervisor Add-on"
+        },
+        "data_description": {
+          "target_key": "Choose a discovered Supervisor add-on to configure."
         }
       },
       "edit_target": {
@@ -395,7 +453,14 @@
           "min_severity": "Default minimum log severity level",
           "diagnostic_reporting": "Include redacted diagnostic metadata in reports",
           "analytics_enabled": "Enable anonymous opt-in analytics reporting",
-          "untested_repo_confirmed": "I understand this repository has not been tested, uncontrolled edge cases may cause issue spamming"
+          "untested_repo_confirmed": "I understand this repository has not been tested, uncontrolled edge cases may cause issue spamming",
+          "enabled": "Toggle automated monitoring and reporting for this target.",
+          "mode": "Select automatic issue creation, draft approval, or monitoring only.",
+          "notify_issue_created": "Notify when an issue is created for this target.",
+          "notify_issue_resolved": "Notify when a reported issue for this target is resolved.",
+          "repo_override": "Optional custom owner/repo destination overriding the detected repository.",
+          "ignore_patterns": "Target-specific regex patterns to ignore (one per line).",
+          "account_id": "GitHub account used when submitting reports for this target."
         }
       },
       "accounts": {
@@ -406,7 +471,8 @@
           "github_token": "GitHub Personal Access Token"
         },
         "data_description": {
-          "github_token": "GitHub personal access token with issue creation permissions"
+          "github_token": "GitHub personal access token with issue creation permissions",
+          "account_label": "Friendly label to identify this GitHub account (e.g., Work or Bot)."
         }
       },
       "auth": {
@@ -540,7 +606,8 @@
             },
             "data_description": {
               "diagnostic_reporting": "Include redacted diagnostic metadata in reports",
-              "analytics_enabled": "Enable anonymous opt-in analytics reporting"
+              "analytics_enabled": "Enable anonymous opt-in analytics reporting",
+              "selected_targets": "Choose which discovered integrations should be monitored."
             }
           }
         }
@@ -555,6 +622,9 @@
             "description": "HA Sentinel detected **{total}** active critical/high findings affecting your installed versions:\n\n{details}\n\nUpdate affected integrations first, then re-scan to auto-clear — or snooze these findings until a new advisory appears.",
             "data": {
               "action": "Action"
+            },
+            "data_description": {
+              "action": "Choose how to acknowledge or handle the reported security advisories."
             }
           }
         },
@@ -576,6 +646,9 @@
             "description": "HA Sentinel blocked pushing your Home Assistant configuration because Leak Guard flagged potentially sensitive entries (values are never shown):\n\n`{files}`\n\nMove real secrets to `secrets.yaml` (using `!secret`) or add false-positive exclusions, then retry the backup.",
             "data": {
               "action": "Action"
+            },
+            "data_description": {
+              "action": "Choose how to resolve the blocked backup containing potential secrets."
             }
           }
         },
@@ -595,6 +668,11 @@
               "opt_in_error_reporting": "Allow automated error & warning reporting to GitHub",
               "opt_in_diagnostics": "Allow redacted diagnostic metadata in issue reports",
               "opt_in_analytics": "Allow anonymous usage analytics via GitHub Discussions"
+            },
+            "data_description": {
+              "opt_in_error_reporting": "Allow HA Sentinel to report redacted errors and warnings to GitHub.",
+              "opt_in_diagnostics": "Include redacted diagnostic metadata in automated issue reports.",
+              "opt_in_analytics": "Share anonymous usage counters via GitHub Discussions."
             }
           }
         }
@@ -613,6 +691,9 @@
             "description": "HA Sentinel prepared an issue for **{target}** (`{repo}`):\n\n**Title:** `{title}`\n\n```\n{excerpt}\n```\n\nChoose whether to publish this issue to GitHub, dismiss it once, or dismiss and learn an ignore rule for similar messages.",
             "data": {
               "action": "Action"
+            },
+            "data_description": {
+              "action": "Approve, edit, or discard the pending draft issue report."
             }
           }
         },
@@ -630,6 +711,9 @@
             "description": "New commit `{sha}` is available on `{repo}` (`{branch}`). Choose whether to validate and apply it now (with automatic rollback on error) or dismiss this reminder.",
             "data": {
               "action": "Action"
+            },
+            "data_description": {
+              "action": "Choose whether to apply or dismiss the available remote config updates."
             }
           }
         },
@@ -651,6 +735,9 @@
             "description": "HA Sentinel aborted creating a GitHub issue for **{target}** because Layer 4 Pre-Flight Leak Guard detected potentially sensitive patterns: `{reasons}`.\n\nNo data was sent to GitHub.",
             "data": {
               "action": "Action"
+            },
+            "data_description": {
+              "action": "Review or dismiss the blocked report flagged by the leak guard."
             }
           }
         }

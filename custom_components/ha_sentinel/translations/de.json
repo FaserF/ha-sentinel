@@ -191,6 +191,10 @@
           "data": {
             "target_key": "Discovered Target",
             "repo": "GitHub Repository (owner/repo)"
+          },
+          "data_description": {
+            "target_key": "Wähle die erkannte Integration oder das Add-on zur Überwachung aus.",
+            "repo": "Ziel-GitHub-Repository im Format owner/repo."
           }
         },
         "configure": {
@@ -211,7 +215,10 @@
             "diagnostic_reporting": "Redigierte Diagnosedaten in Berichten einbeziehen",
             "analytics_enabled": "Anonyme optionale Analytics-Berichterstattung aktivieren",
             "min_severity": "Standardmäßige Mindest-Protokollierungs-Severitätsstufe",
-            "untested_repo_confirmed": "Ich verstehe, dass dieses Repository nicht getestet wurde, uncontrolled Edge Cases können zu übermäßigem Issue-Spamming führen"
+            "untested_repo_confirmed": "Ich verstehe, dass dieses Repository nicht getestet wurde, uncontrolled Edge Cases können zu übermäßigem Issue-Spamming führen",
+            "notify_issue_created": "Erstellt eine Home-Assistant-Benachrichtigung, sobald ein neues Issue eröffnet wird.",
+            "notify_issue_resolved": "Erstellt eine Home-Assistant-Benachrichtigung, sobald ein gemeldetes Issue geschlossen wird.",
+            "account_id": "Wähle das GitHub-Konto für Issue-Meldungen dieses Repositories."
           }
         },
         "reconfigure": {
@@ -232,7 +239,10 @@
             "diagnostic_reporting": "Redigierte Diagnosedaten in Berichten einbeziehen",
             "analytics_enabled": "Anonyme optionale Analytics-Berichterstattung aktivieren",
             "min_severity": "Standardmäßige Mindest-Protokollierungs-Severitätsstufe",
-            "untested_repo_confirmed": "Ich verstehe, dass dieses Repository nicht getestet wurde, uncontrolled Edge Cases können zu übermäßigem Issue-Spamming führen"
+            "untested_repo_confirmed": "Ich verstehe, dass dieses Repository nicht getestet wurde, uncontrolled Edge Cases können zu übermäßigem Issue-Spamming führen",
+            "notify_issue_created": "Erstellt eine Home-Assistant-Benachrichtigung, sobald ein neues Issue eröffnet wird.",
+            "notify_issue_resolved": "Erstellt eine Home-Assistant-Benachrichtigung, sobald ein gemeldetes Issue geschlossen wird.",
+            "account_id": "Wähle das GitHub-Konto für Issue-Meldungen dieses Repositories."
           }
         }
       },
@@ -286,6 +296,20 @@
           "backup_include_patterns": "Zusätzliche Include-Muster (eins pro Zeile)",
           "backup_exclude_patterns": "Zusätzliche Exclude-Muster (eins pro Zeile)",
           "backup_pull_exclude_patterns": "Zusätzliche Pull-Exclude-Muster (eins pro Zeile)"
+        },
+        "data_description": {
+          "backup_repo": "Ziel-GitHub-Repository (owner/repo) für bereinigte Home-Assistant-Konfigurationsbackups.",
+          "backup_branch": "Git-Branch zum Speichern und Abrufen von Konfigurationsbackups.",
+          "backup_auth_source": "Wähle das GitHub-Konto oder die Token-Quelle für Backups.",
+          "backup_private_repo": "Aktivieren, wenn das Backup-Repository privat ist (benötigt repo-Scope).",
+          "backup_use_gitignore": "Beachtet /config/.gitignore-Regeln bei der Auswahl von Backup-Dateien.",
+          "backup_secret_action": "Legt fest, ob bei erkannten Geheimnissen blockiert, geschwärzt oder gewarnt wird.",
+          "backup_pull_mode": "Steuert, wie entfernte Konfigurationsänderungen lokal übernommen werden.",
+          "backup_auto_push": "Überträgt lokale UI-Änderungen automatisch zu GitHub (Remote gewinnt bei Konflikt).",
+          "backup_auto_reload": "Lädt sichere YAML-Domains nach einem Pull automatisch neu.",
+          "backup_include_patterns": "Zusätzliche Glob-Muster für einzuschließende Backup-Dateien (eine pro Zeile).",
+          "backup_exclude_patterns": "Zusätzliche Glob-Muster zum Ausschließen aus Backups (eine pro Zeile).",
+          "backup_pull_exclude_patterns": "Zusätzliche Glob-Muster, die beim Pull ignoriert werden (eine pro Zeile)."
         }
       },
       "profiles": {
@@ -304,6 +328,11 @@
           "analytics_cooldown_days": "Anonymous GitHub analytics reporting cooldown",
           "security_scan_enabled": "Enable dynamic custom integration security analysis (OSV.dev & GHSA)",
           "security_scan_interval_hours": "Security scan interval (hours)"
+        },
+        "data_description": {
+          "analytics_cooldown_days": "Mindestanzahl an Tagen zwischen anonymen Nutzungsstatistiken.",
+          "security_scan_enabled": "Prüft installierte Custom Integrations regelmäßig gegen OSV.dev und GHSA.",
+          "security_scan_interval_hours": "Stunden zwischen automatischen Sicherheitsprüfungen."
         }
       },
       "general": {
@@ -340,7 +369,21 @@
           "diagnostic_reporting": "Redigierte Diagnosedaten in Berichten einbeziehen",
           "draft_notification_mode": "Modus für Draft-Benachrichtigungen",
           "draft_notify_service": "Dienst für Draft-Ereignisse benachrichtigen",
-          "min_severity": "Standardmäßige Mindest-Protokollierungs-Severitätsstufe"
+          "min_severity": "Standardmäßige Mindest-Protokollierungs-Severitätsstufe",
+          "notify_issue_created": "Sendet eine Benachrichtigung, sobald HA Sentinel automatisch ein Issue erstellt.",
+          "notify_issue_resolved": "Sendet eine Benachrichtigung, sobald ein gemeldetes Issue behoben wurde.",
+          "min_occurrences_error": "Mindestanzahl von ERROR-Einträgen im Zeitfenster vor einer Meldung.",
+          "min_occurrences_warning": "Mindestanzahl von WARNING-Einträgen im Zeitfenster vor einer Meldung.",
+          "occurrence_window_minutes": "Zeitfenster in Minuten zum Zählen wiederholter Log-Einträge.",
+          "cooldown_hours": "Mindestwartezeit in Stunden vor erneuter Meldung desselben Fingerabdrucks.",
+          "max_issues_per_hour": "Globales Stundenlimit für automatisch erstellte GitHub-Issues.",
+          "max_issues_per_repo_day": "Tageslimit für automatisch erstellte Issues pro Repository.",
+          "skip_outdated": "Überspringt Fehlermeldungen veralteter Integrations- oder Add-on-Versionen.",
+          "allow_dev_edge": "Erlaubt Meldungen aus dev-/edge-Vorabversionen.",
+          "comment_on_newer_version": "Kommentiert einmalig ein passendes offenes Issue bei neuerer Version.",
+          "addon_poll_minutes": "Abrufintervall in Minuten für Supervisor-Add-on-Logs.",
+          "include_core_addons": "Bezieht offizielle core_*-Add-ons in die Erkennung ein.",
+          "share_github_api": "Stellt anderen FaserF-Integrationen und Add-ons einen schreibgeschützten GitHub-Proxy bereit."
         }
       },
       "filters": {
@@ -351,6 +394,13 @@
           "ignore_rate_limit_errors": "Ignore HTTP 429 rate-limit errors",
           "ignore_lifecycle_errors": "Ignore shutdown and task cancellation errors",
           "custom_ignore_patterns": "Custom ignore regex patterns (one per line)"
+        },
+        "data_description": {
+          "ignore_network_errors": "Unterdrückt temporäre Netzwerk-, DNS-, Timeout- und 502/503/504-Fehler.",
+          "ignore_auth_errors": "Unterdrückt lokale Auth-, 401/403- und abgelaufene Sitzungsfehler.",
+          "ignore_rate_limit_errors": "Unterdrückt HTTP-429-Rate-Limit-Meldungen.",
+          "ignore_lifecycle_errors": "Unterdrückt Shutdown- und abgebrochene Task-Meldungen.",
+          "custom_ignore_patterns": "Eigene Regex-Muster für zu ignorierende Log-Meldungen (eine pro Zeile)."
         }
       },
       "redaction": {
@@ -361,19 +411,27 @@
           "strict_entropy_guard": "Enable strict high-entropy Pre-Flight Leak Guard"
         },
         "data_description": {
-          "custom_redactions": "Benutzerdefinierte Redaktionsregeln für sensible Daten"
+          "custom_redactions": "Benutzerdefinierte Redaktionsregeln für sensible Daten",
+          "custom_redaction_regexes": "Zusätzliche Regex-Muster zum Schwärzen vor dem Upload (eine pro Zeile).",
+          "strict_entropy_guard": "Blockiert Uploads mit verdächtigen Zeichenfolgen hoher Entropie (mögliche Secrets)."
         }
       },
       "integrations": {
         "title": "Manage Custom Integrations",
         "data": {
           "target_key": "Select Custom Integration"
+        },
+        "data_description": {
+          "target_key": "Wähle eine erkannte Custom Integration zur Konfiguration aus."
         }
       },
       "addons": {
         "title": "Manage Supervisor Add-ons",
         "data": {
           "target_key": "Select Supervisor Add-on"
+        },
+        "data_description": {
+          "target_key": "Wähle ein erkanntes Supervisor-Add-on zur Konfiguration aus."
         }
       },
       "edit_target": {
@@ -395,7 +453,14 @@
           "min_severity": "Standardmäßige Mindest-Protokollierungs-Severitätsstufe",
           "diagnostic_reporting": "Redigierte Diagnosedaten in Berichten einbeziehen",
           "analytics_enabled": "Anonyme optionale Analytics-Berichterstattung aktivieren",
-          "untested_repo_confirmed": "Ich verstehe, dass dieses Repository nicht getestet wurde, uncontrolled Edge Cases können zu übermäßigem Issue-Spamming führen"
+          "untested_repo_confirmed": "Ich verstehe, dass dieses Repository nicht getestet wurde, uncontrolled Edge Cases können zu übermäßigem Issue-Spamming führen",
+          "enabled": "Aktiviert oder deaktiviert die Überwachung für dieses Ziel.",
+          "mode": "Wähle automatische Erstellung, Freigabe-Entwurf oder nur Überwachung.",
+          "notify_issue_created": "Benachrichtigen, wenn ein Issue für dieses Ziel erstellt wird.",
+          "notify_issue_resolved": "Benachrichtigen, wenn ein gemeldetes Issue für dieses Ziel gelöst wird.",
+          "repo_override": "Optionales Ziel-Repository (owner/repo), das die Erkennung überschreibt.",
+          "ignore_patterns": "Zielspezifische Regex-Muster zum Ignorieren (eine pro Zeile).",
+          "account_id": "GitHub-Konto für Meldungen dieses Ziels."
         }
       },
       "accounts": {
@@ -406,7 +471,8 @@
           "github_token": "GitHub Personal Access Token"
         },
         "data_description": {
-          "github_token": "GitHub-Personal-Access-Token mit Issue-Erstellungsberechtigung"
+          "github_token": "GitHub-Personal-Access-Token mit Issue-Erstellungsberechtigung",
+          "account_label": "Verständlicher Name für dieses GitHub-Konto (z. B. Arbeit oder Bot)."
         }
       },
       "auth": {
@@ -540,7 +606,8 @@
             },
             "data_description": {
               "diagnostic_reporting": "Redigierte Diagnosedaten in Berichten einbeziehen",
-              "analytics_enabled": "Anonyme optionale Analytics-Berichterstattung aktivieren"
+              "analytics_enabled": "Anonyme optionale Analytics-Berichterstattung aktivieren",
+              "selected_targets": "Wähle, welche erkannten Integrationen überwacht werden sollen."
             }
           }
         }
@@ -555,6 +622,9 @@
             "description": "HA Sentinel hat **{total}** aktive kritische/hohe Sicherheitsfunde für deine installierten Versionen erkannt:\n\n{details}\n\nAktualisiere betroffene Integrationen zuerst und scanne dann erneut — oder schalte diese Hinweise stumm, bis ein neues Advisory erscheint.",
             "data": {
               "action": "Aktion"
+            },
+            "data_description": {
+              "action": "Wähle, wie die gemeldeten Sicherheitshinweise behandelt werden sollen."
             }
           }
         },
@@ -576,6 +646,9 @@
             "description": "HA Sentinel hat das Hochladen deiner Home-Assistant-Konfiguration blockiert, weil der Leak Guard potenziell sensible Einträge erkannt hat (Werte werden niemals angezeigt):\n\n`{files}`\n\nLagere echte Secrets nach `secrets.yaml` (`!secret`) aus oder passe Ausnahmen an und starte das Backup anschließend erneut.",
             "data": {
               "action": "Aktion"
+            },
+            "data_description": {
+              "action": "Wähle, wie das blockierte Backup mit möglichen Geheimnissen behoben wird."
             }
           }
         },
@@ -595,6 +668,11 @@
               "opt_in_error_reporting": "Automatische Fehler- & Warnberichte an GitHub erlauben",
               "opt_in_diagnostics": "Redaktierte Diagnose-Metadaten in Issue-Berichten erlauben",
               "opt_in_analytics": "Anonyme Nutzungsstatistiken über GitHub Discussions erlauben"
+            },
+            "data_description": {
+              "opt_in_error_reporting": "Erlaubt HA Sentinel, bereinigte Fehler und Warnungen an GitHub zu melden.",
+              "opt_in_diagnostics": "Fügt bereinigte Diagnosedaten zu automatischen Issue-Meldungen hinzu.",
+              "opt_in_analytics": "Teilt anonyme Nutzungszähler über GitHub Discussions."
             }
           }
         }
@@ -613,6 +691,9 @@
             "description": "HA Sentinel hat einen Issue-Entwurf für **{target}** (`{repo}`) vorbereitet:\n\n**Titel:** `{title}`\n\n```\n{excerpt}\n```\n\nWähle aus, ob der Entwurf auf GitHub veröffentlicht, einmalig verworfen oder dauerhaft als Ignorier-Regel gelernt werden soll.",
             "data": {
               "action": "Aktion"
+            },
+            "data_description": {
+              "action": "Genehmige, bearbeite oder verwerfe den wartenden Issue-Entwurf."
             }
           }
         },
@@ -630,6 +711,9 @@
             "description": "Neuer Commit `{sha}` ist auf `{repo}` (`{branch}`) verfügbar. Wähle aus, ob er jetzt geprüft und angewendet werden soll (mit automatischem Rollback bei Fehlern) oder ob der Hinweis verworfen werden soll.",
             "data": {
               "action": "Aktion"
+            },
+            "data_description": {
+              "action": "Wähle, ob verfügbare Remote-Konfigurationsänderungen übernommen oder verworfen werden."
             }
           }
         },
@@ -651,6 +735,9 @@
             "description": "HA Sentinel hat die Erstellung eines GitHub-Issues für **{target}** abgebrochen, weil der Layer-4-Pre-Flight-Leak-Guard potenziell sensible Muster erkannt hat: `{reasons}`.\n\nEs wurden keine Daten an GitHub gesendet.",
             "data": {
               "action": "Aktion"
+            },
+            "data_description": {
+              "action": "Prüfe oder verwerfe die vom Leak-Guard blockierte Meldung."
             }
           }
         }
