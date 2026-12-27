@@ -64,6 +64,7 @@ class _HaSentinelCoordinatorPart2Mixin:
         retry_outbox: Any
         security_analyzer: Any
         store: Any
+        update_manager: Any
 
     @property
     def pending_drafts(self) -> dict[str, PendingDraft]:
@@ -157,6 +158,7 @@ class _HaSentinelCoordinatorPart2Mixin:
         """Load persisted state, resolve instance ID, attach handlers, and defer network setup."""
         await self.store.async_load()
         await self.retry_outbox.async_load()
+        await self.update_manager.async_setup()
         self.config_backup.load_persisted_state()
         self.instance_id = await async_get_sentinel_instance_id(self.hass)
         await self._async_sync_draft_alerts()
@@ -328,6 +330,7 @@ class _HaSentinelCoordinatorPart2Mixin:
             self._unsub_service_registered()
             self._unsub_service_registered = None
         await self.retry_outbox.async_shutdown()
+        await self.update_manager.async_shutdown()
         if self._drain_task is not None and not self._drain_task.done():
             self._drain_task.cancel()
         if (

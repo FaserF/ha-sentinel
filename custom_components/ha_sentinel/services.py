@@ -10,19 +10,29 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from .const import (
+    CONF_UPDATE_ENTITY_OVERRIDES,
+    CONF_UPDATE_MANAGER_ENABLED,
+    CONF_UPDATE_MANAGER_PRESET,
     DOMAIN,
     SERVICE_APPROVE_DRAFT,
+    SERVICE_APPROVE_UPDATE,
     SERVICE_BACKUP_CONFIG,
     SERVICE_CLEAR_COOLDOWNS,
+    SERVICE_DEFER_UPDATE,
     SERVICE_DISMISS_DRAFT,
+    SERVICE_EVALUATE_UPDATES,
     SERVICE_EXECUTE_WITH_RETRY,
     SERVICE_FLUSH_RETRY_OUTBOX,
+    SERVICE_OFFLOAD_BACKUPS_NOW,
     SERVICE_PREVIEW_DRAFT,
     SERVICE_PULL_CONFIG,
     SERVICE_REPORT_ANALYTICS,
     SERVICE_RUN_SECURITY_SCAN,
+    SERVICE_RUN_UPDATE_NOW,
     SERVICE_SCAN_NOW,
+    SERVICE_SET_UPDATE_POLICY,
     SERVICE_TEST_REDACTION,
+    SERVICE_UNQUARANTINE_UPDATE,
 )
 
 
@@ -266,5 +276,81 @@ def async_register_services(hass: HomeAssistant) -> None:
         SERVICE_FLUSH_RETRY_OUTBOX,
         handle_flush_retry_outbox,
         schema=vol.Schema({vol.Optional("force", default=True): cv.boolean}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+
+    async def handle_evaluate_updates(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _get_coordinator(hass)
+        return await coordinator.update_manager.async_evaluate_all(
+            execute=bool(call.data.get("execute", True))
+        )
+
+    async def handle_run_update_now(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _get_coordinator(hass)
+        return await coordinator.update_manager.async_approve_update(
+            str(call.data["entity_id"]), dry_run=bool(call.data.get("dry_run", False))
+        )
+
+    async def handle_defer_update(call: ServiceCall) -> None:
+        coordinator = _get_coordinator(hass)
+        await coordinator.update_manager.async_defer_update(
+            str(call.data["entity_id"]), hours=int(call.data.get("hours", 24))
+        )
+
+    async def handle_unquarantine_update(call: ServiceCall) -> None:
+        coordinator = _get_coordinator(hass)
+        await coordinator.update_manager.async_unquarantine(str(call.data["entity_id"]))
+
+    async def handle_set_update_policy(call: ServiceCall) -> None:
+        coordinator = _get_coordinator(hass)
+        opts = dict(coordinator.entry.options)
+        if "enabled" in call.data:
+            opts[CONF_UPDATE_MANAGER_ENABLED] = bool(call.data["enabled"])
+        if "preset" in call.data:
+            opts[CONF_UPDATE_MANAGER_PRESET] = str(call.data["preset"])
+        if "entity_id" in call.data and (call.data.get("action") or call.data.get("window")):
+            ov = dict(opts.get(CONF_UPDATE_ENTITY_OVERRIDES) or {})
+            entry_ov = dict(ov.get(str(call.data["entity_id"])) or {})
+            if call.data.get("action"):
+                entry_ov["action"] = str(call.data["action"])
+            if call.data.get("window"):
+                entry_ov["window"] = str(call.data["window"])
+            ov[str(call.data["entity_id"])] = entry_ov
+            opts[CONF_UPDATE_ENTITY_OVERRIDES] = ov
+        hass.config_entries.async_update_entry(coordinator.entry, options=opts)
+        coordinator.config.update(opts)
+
+    async def handle_offload_backups_now(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _get_coordinator(hass)
+        return await coordinator.update_manager.async_offload_all_backups(
+            domains=call.data.get("domains")
+        )
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_EVALUATE_UPDATES, handle_evaluate_updates,
+        schema=vol.Schema({vol.Optional("execute", default=True): cv.boolean}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    for svc_name in (SERVICE_RUN_UPDATE_NOW, SERVICE_APPROVE_UPDATE):
+        hass.services.async_register(
+            DOMAIN, svc_name, handle_run_update_now,
+            schema=vol.Schema({vol.Required("entity_id"): cv.string, vol.Optional("dry_run", default=False): cv.boolean}),
+            supports_response=SupportsResponse.OPTIONAL,
+        )
+    hass.services.async_register(
+        DOMAIN, SERVICE_DEFER_UPDATE, handle_defer_update,
+        schema=vol.Schema({vol.Required("entity_id"): cv.string, vol.Optional("hours", default=24): vol.All(vol.Coerce(int), vol.Range(min=1, max=720))}),
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_UNQUARANTINE_UPDATE, handle_unquarantine_update,
+        schema=vol.Schema({vol.Required("entity_id"): cv.string}),
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_SET_UPDATE_POLICY, handle_set_update_policy,
+        schema=vol.Schema({vol.Optional("enabled"): cv.boolean, vol.Optional("preset"): cv.string, vol.Optional("entity_id"): cv.string, vol.Optional("action"): cv.string, vol.Optional("window"): cv.string}),
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_OFFLOAD_BACKUPS_NOW, handle_offload_backups_now,
+        schema=vol.Schema({vol.Optional("domains"): vol.All(cv.ensure_list, [cv.string])}),
         supports_response=SupportsResponse.OPTIONAL,
     )

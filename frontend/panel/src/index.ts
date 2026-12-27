@@ -36,8 +36,9 @@ import {
 import type { HassLike, LearnedRule, SecurityFinding, SentinelSnapshot } from "../../types";
 import "./report-issue-tab";
 import "./triage-issues-tab";
+import "./updates-tab";
 
-type TabId = "triage" | "report" | "ecosystem" | "security" | "system";
+type TabId = "triage" | "updates" | "report" | "ecosystem" | "security" | "system";
 type SecuritySubTab = "findings" | "rules";
 
 const isFlowDirty = (a?: Record<string, unknown>, b?: Record<string, unknown>): boolean =>
@@ -328,8 +329,9 @@ export class HaSentinelPanel extends LitElement {
     const q = this._query.trim().toLowerCase();
     const filteredFindings = findings.filter((f) => !q || `${f.title} ${f.domain} ${f.integration_name}`.toLowerCase().includes(q));
 
-    const navItems: HaNavItem<"triage" | "report" | "ecosystem" | "security">[] = [
+    const navItems: HaNavItem<"triage" | "updates" | "report" | "ecosystem" | "security">[] = [
       { id: "triage", label: "Triage & Issues", badge: drafts.length || undefined, icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5v-3h3.56c.69 1.19 1.97 2 3.45 2s2.75-.81 3.45-2H19v3z"/></svg>` },
+      { id: "updates", label: "Updates", icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1-2.73 2.71-2.73 7.08 0 9.79s7.15 2.71 9.88 0C18.32 15.65 19 14.08 19 12.1h2c0 1.98-.88 4.55-2.64 6.29-3.51 3.48-9.21 3.48-12.72 0-3.5-3.47-3.53-9.11-.02-12.58s9.14-3.47 12.65 0L21 3v7.12z"/></svg>` },
       { id: "report", label: "Report", icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 14h-2v-2h2v2zm0-4h-2V7h2v5z"/></svg>` },
       { id: "ecosystem", label: "Ecosystem", icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>` },
       { id: "security", label: "Security", badge: findings.length || undefined, icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>` },
@@ -382,7 +384,9 @@ export class HaSentinelPanel extends LitElement {
                     @sentinel-action=${(e: CustomEvent<{ msg: Record<string, unknown>; okText: string }>) => this._action(e.detail.msg, e.detail.okText)}
                     @sentinel-refresh=${() => this._load()}
                   ></ha-sentinel-triage-issues-tab>`
-                : this._tab === "report"
+                : this._tab === "updates"
+                  ? html`<ha-sentinel-updates-tab .hass=${this.hass}></ha-sentinel-updates-tab>`
+                  : this._tab === "report"
                   ? html`<ha-sentinel-report-tab
                       .hass=${this.hass}
                       .targets=${this._snap.targets ?? []}

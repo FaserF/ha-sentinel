@@ -63,6 +63,16 @@ async def _pull_config_now(coord: HaSentinelCoordinator) -> None:
     coord.async_set_updated_data(coord._build_snapshot())
 
 
+async def _evaluate_updates_now(coord: HaSentinelCoordinator) -> None:
+    """Evaluate all pending update.* entities immediately."""
+    await coord.update_manager.async_evaluate_all(execute=True)
+
+
+async def _offload_backups_now(coord: HaSentinelCoordinator) -> None:
+    """Sync local integration backups to Rclone immediately."""
+    await coord.update_manager.async_offload_all_backups()
+
+
 BUTTONS: tuple[ReporterButtonDescription, ...] = (
     ReporterButtonDescription(
         key="approve_latest_draft",
@@ -103,6 +113,20 @@ BUTTONS: tuple[ReporterButtonDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         icon="mdi:cloud-download",
         press_fn=_pull_config_now,
+    ),
+    ReporterButtonDescription(
+        key="evaluate_updates_now",
+        translation_key="evaluate_updates_now",
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:update",
+        press_fn=_evaluate_updates_now,
+    ),
+    ReporterButtonDescription(
+        key="offload_backups_now",
+        translation_key="offload_backups_now",
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:cloud-sync",
+        press_fn=_offload_backups_now,
     ),
 )
 

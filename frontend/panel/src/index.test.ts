@@ -23,7 +23,7 @@ describe("ha-sentinel-panel", () => {
     expect(root.querySelector(".ha-topbar-title")?.textContent).toContain("HA Sentinel");
     expect(root.querySelector('button[aria-label="Toggle Home Assistant sidebar"]')).toBeTruthy();
     expect(root.querySelector('button[aria-label="Back to Home Assistant"]')).toBeTruthy();
-    expect(root.querySelector(".ha-nav-strip")?.querySelectorAll("button").length).toBe(4);
+    expect(root.querySelector(".ha-nav-strip")?.querySelectorAll("button").length).toBe(5);
     expect(root.querySelector(".stat .v")?.textContent).toBe("2");
 
     el.remove();
@@ -94,7 +94,7 @@ describe("ha-sentinel-panel", () => {
     await el.updateComplete;
 
     const navBtns = Array.from(el.shadowRoot!.querySelectorAll(".ha-nav-strip button")) as HTMLButtonElement[];
-    navBtns[1].click();
+    navBtns[2].click();
     await el.updateComplete;
 
     const reportTab = el.shadowRoot!.querySelector("ha-sentinel-report-tab") as HTMLElement;

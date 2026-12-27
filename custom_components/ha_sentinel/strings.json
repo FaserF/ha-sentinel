@@ -265,7 +265,9 @@
           "addons": "Manage Supervisor Add-ons",
           "accounts": "Add Secondary GitHub Account",
           "auth": "Update GitHub Tokens",
-          "config_backup": "Config Backup & Auto-Sync"
+          "config_backup": "Config Backup & Auto-Sync",
+          "update_manager": "Update Manager",
+          "rclone_backups": "Rclone Backups"
         },
         "sections": {
           "github_api": {
@@ -486,6 +488,66 @@
           "github_token": "GitHub personal access token with issue creation permissions",
           "fallback_token": "Fallback personal access token (if PAT selected)"
         }
+      },
+      "update_manager": {
+        "title": "Autonomous Update Manager",
+        "description": "Opt-in autonomous monitoring, scheduling, soaking, backup, retry, and notifications for HA update.* entities.",
+        "data": {
+          "update_manager_enabled": "Enable Autonomous Update Manager",
+          "update_manager_preset": "Policy Preset",
+          "update_manager_dry_run": "Dry-Run Mode",
+          "update_notify_services": "Notify Services (one per line)",
+          "update_notify_verbosity": "Notification Verbosity",
+          "update_nightly_start": "Nightly Window Start (HH:MM)",
+          "update_nightly_end": "Nightly Window End (HH:MM)",
+          "update_weekend_start": "Weekend Window Start (HH:MM)",
+          "update_weekend_end": "Weekend Window End (HH:MM)",
+          "update_soak_patch_hours": "Patch Soak Delay (hours)",
+          "update_soak_minor_hours": "Minor Soak Delay (hours)",
+          "update_soak_major_hours": "Major Soak Delay (hours)",
+          "update_presence_guard_entity": "Presence / Activity Guard Entity",
+          "update_auto_restart": "Batched Auto-Restart"
+        },
+        "data_description": {
+          "update_manager_enabled": "Opt in to automated update scheduling and execution.",
+          "update_manager_preset": "Default risk-based scheduling strategy.",
+          "update_manager_dry_run": "Simulate update installs and notify without executing.",
+          "update_notify_services": "Target Home Assistant notify services (e.g. notify.mobile_app_phone).",
+          "update_notify_verbosity": "balanced notifies on approvals, failures, security updates, and batch summaries.",
+          "update_nightly_start": "Local start time for nightly patch/minor updates.",
+          "update_nightly_end": "Local end time for nightly updates.",
+          "update_weekend_start": "Local start time for weekend major/infra updates.",
+          "update_weekend_end": "Local end time for weekend updates.",
+          "update_soak_patch_hours": "Wait time after release before auto-installing patches.",
+          "update_soak_minor_hours": "Wait time after release before auto-installing minor updates.",
+          "update_soak_major_hours": "Wait time after release before auto-installing major updates.",
+          "update_presence_guard_entity": "Optional entity blocking disruptive updates/restarts while on/home/playing.",
+          "update_auto_restart": "Restart HA once after batched custom integration updates (respecting guard)."
+        }
+      },
+      "rclone_backups": {
+        "title": "Rclone Backup Synergy",
+        "description": "Opt-in offloading of integration & pre-update backups via ha-rclone-backup.",
+        "data": {
+          "rclone_offload_enabled": "Enable Rclone Backup Offload",
+          "rclone_config_entry_id": "Rclone Config Entry",
+          "rclone_remote_subpath": "Remote Subpath",
+          "rclone_offload_mode": "Offload Mode",
+          "rclone_local_keep_count": "Local Backups to Keep",
+          "rclone_remote_retention_days": "Remote Retention (days)",
+          "rclone_mirror_ha_config": "Mirror HA Config Backups",
+          "rclone_pre_update_ha_backup": "Pre-Update HA Backup"
+        },
+        "data_description": {
+          "rclone_offload_enabled": "Automatically upload integration backups emitted via faserf_backup_created to Rclone.",
+          "rclone_config_entry_id": "Target ha-rclone-backup instance.",
+          "rclone_remote_subpath": "Destination folder inside Rclone WebDAV remote.",
+          "rclone_offload_mode": "smart_offload keeps latest N locally; mirror keeps all; full_offload deletes local after upload.",
+          "rclone_local_keep_count": "Newest local backups kept per domain in smart_offload mode.",
+          "rclone_remote_retention_days": "Maximum remote backup age before pruning (0 disables).",
+          "rclone_mirror_ha_config": "Track sanitized HA config backup mirrors.",
+          "rclone_pre_update_ha_backup": "Trigger HA backup before Core/OS updates when needed."
+        }
       }
     },
     "error": {
@@ -536,6 +598,9 @@
       },
       "retry_queue_depth": {
         "name": "Retry queue depth"
+      },
+      "pending_updates": {
+        "name": "Pending updates"
       }
     },
     "button": {
@@ -556,11 +621,20 @@
       },
       "pull_config_now": {
         "name": "Pull config now"
+      },
+      "evaluate_updates_now": {
+        "name": "Evaluate updates now"
+      },
+      "offload_backups_now": {
+        "name": "Offload backups now"
       }
     },
     "switch": {
       "config_auto_pull": {
         "name": "Config auto-pull"
+      },
+      "auto_updates": {
+        "name": "Auto updates"
       }
     }
   },
@@ -784,6 +858,10 @@
     "self_update_failure": {
       "title": "Self-update check failed for {count} repository/repositories",
       "description": "HA Sentinel found **{count}** failing `.faserf_update` self-update cache error(s):\n\n{details}"
+    },
+    "update_manager_batched_restart": {
+      "title": "Batched restart pending ({domains})",
+      "description": "Updated integrations are waiting for a Home Assistant restart ({reason})."
     }
   },
   "exceptions": {
@@ -792,6 +870,36 @@
     },
     "not_loaded": {
       "message": "HA Sentinel is currently not loaded."
+    }
+  },
+  "services": {
+    "evaluate_updates": {
+      "name": "Evaluate updates",
+      "description": "Evaluate updates"
+    },
+    "run_update_now": {
+      "name": "Run update now",
+      "description": "Run update now"
+    },
+    "approve_update": {
+      "name": "Approve update",
+      "description": "Approve update"
+    },
+    "defer_update": {
+      "name": "Defer update",
+      "description": "Defer update"
+    },
+    "unquarantine_update": {
+      "name": "Unquarantine update",
+      "description": "Unquarantine update"
+    },
+    "set_update_policy": {
+      "name": "Set update policy",
+      "description": "Set update policy"
+    },
+    "offload_backups_now": {
+      "name": "Offload backups now",
+      "description": "Offload backups now"
     }
   }
 }

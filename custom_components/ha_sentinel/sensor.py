@@ -139,6 +139,32 @@ def _retry_outbox_attrs(coord: HaSentinelCoordinator) -> dict[str, Any]:
     return coord.retry_outbox.sensor_attributes()
 
 
+def _pending_updates_attrs(coord: HaSentinelCoordinator) -> dict[str, Any]:
+    snap = coord.update_manager.snapshot()
+    return {
+        "enabled": snap["enabled"],
+        "paused": snap["paused"],
+        "dry_run": snap["dry_run"],
+        "preset": snap["preset"],
+        "next_window": snap["next_window"],
+        "presence_guard_active": snap["presence_guard_active"],
+        "approvals_needed": len(snap["pending_approvals"]),
+        "quarantined_count": len(snap["quarantined"]),
+        "pending_restart_domains": snap["pending_restart_domains"],
+        "rclone_offload_enabled": snap["rclone"]["enabled"],
+        "rclone_mode": snap["rclone"]["mode"],
+        "candidates": [
+            {
+                "entity_id": c["entity_id"],
+                "category": c["category"],
+                "severity": c["severity"],
+                "latest_version": c["latest_version"],
+            }
+            for c in snap["candidates"][:25]
+        ],
+    }
+
+
 SENSORS: tuple[SentinelSensorDescription, ...] = (
     SentinelSensorDescription(
         key="monitored_targets",
@@ -226,6 +252,14 @@ SENSORS: tuple[SentinelSensorDescription, ...] = (
         icon="mdi:tray-arrow-up",
         value_fn=lambda c: c.retry_outbox.pending_count,
         attrs_fn=_retry_outbox_attrs,
+    ),
+    SentinelSensorDescription(
+        key="pending_updates",
+        translation_key="pending_updates",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:update",
+        value_fn=lambda c: len(c.update_manager.last_candidates),
+        attrs_fn=_pending_updates_attrs,
     ),
 )
 

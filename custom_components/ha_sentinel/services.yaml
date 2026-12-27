@@ -204,3 +204,85 @@ flush_retry_outbox:
       default: true
       selector:
         boolean:
+
+evaluate_updates:
+  fields:
+    execute:
+      required: false
+      default: true
+      selector:
+        boolean:
+run_update_now:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          domain: update
+    dry_run:
+      required: false
+      default: false
+      selector:
+        boolean:
+approve_update:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          domain: update
+    dry_run:
+      required: false
+      default: false
+      selector:
+        boolean:
+defer_update:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          domain: update
+    hours:
+      required: false
+      default: 24
+      selector:
+        number:
+          min: 1
+          max: 720
+unquarantine_update:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          domain: update
+set_update_policy:
+  fields:
+    enabled:
+      required: false
+      selector:
+        boolean:
+    preset:
+      required: false
+      selector:
+        text:
+    entity_id:
+      required: false
+      selector:
+        entity:
+          domain: update
+    action:
+      required: false
+      selector:
+        text:
+    window:
+      required: false
+      selector:
+        text:
+offload_backups_now:
+  fields:
+    domains:
+      required: false
+      selector:
+        object:

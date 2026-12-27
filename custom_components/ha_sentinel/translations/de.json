@@ -265,7 +265,9 @@
           "addons": "Manage Supervisor Add-ons",
           "accounts": "Add Secondary GitHub Account",
           "auth": "Update GitHub Tokens",
-          "config_backup": "Config-Backup & Auto-Sync"
+          "config_backup": "Config-Backup & Auto-Sync",
+          "update_manager": "Update-Manager",
+          "rclone_backups": "Rclone Backups"
         },
         "sections": {
           "github_api": {
@@ -486,6 +488,66 @@
           "github_token": "GitHub-Personal-Access-Token mit Issue-Erstellungsberechtigung",
           "fallback_token": "Fallback-Personal-Access-Token (wenn PAT ausgewählt)"
         }
+      },
+      "update_manager": {
+        "title": "Autonomer Update-Manager",
+        "description": "Opt-in-Überwachung, Zeitpläne, Soak-Delay, Backups, Retries und Benachrichtigungen für HA-Update-Entitäten.",
+        "data": {
+          "update_manager_enabled": "Autonomen Update-Manager aktivieren",
+          "update_manager_preset": "Richtlinien-Preset",
+          "update_manager_dry_run": "Dry-Run-Modus",
+          "update_notify_services": "Notify-Dienste (einer pro Zeile)",
+          "update_notify_verbosity": "Benachrichtigungsstufe",
+          "update_nightly_start": "Nachtfenster Start (HH:MM)",
+          "update_nightly_end": "Nachtfenster Ende (HH:MM)",
+          "update_weekend_start": "Wochenendfenster Start (HH:MM)",
+          "update_weekend_end": "Wochenendfenster Ende (HH:MM)",
+          "update_soak_patch_hours": "Patch Soak-Delay (Stunden)",
+          "update_soak_minor_hours": "Minor Soak-Delay (Stunden)",
+          "update_soak_major_hours": "Major Soak-Delay (Stunden)",
+          "update_presence_guard_entity": "Präsenz-/Aktivitäts-Guard-Entität",
+          "update_auto_restart": "Gebündelter Auto-Neustart"
+        },
+        "data_description": {
+          "update_manager_enabled": "Aktiviert automatische Update-Planung und -Ausführung.",
+          "update_manager_preset": "Standardstrategie nach Risiko und Kategorie.",
+          "update_manager_dry_run": "Updates nur simulieren und benachrichtigen.",
+          "update_notify_services": "Ziel-Benachrichtigungsdienste (z. B. notify.mobile_app_phone).",
+          "update_notify_verbosity": "balanced meldet Freigaben, Fehler, Security-Updates und Batch-Zusammenfassungen.",
+          "update_nightly_start": "Lokale Startzeit für nächtliche Patch-/Minor-Updates.",
+          "update_nightly_end": "Lokale Endzeit für nächtliche Updates.",
+          "update_weekend_start": "Lokale Startzeit für Major-/Infra-Updates.",
+          "update_weekend_end": "Lokale Endzeit für Wochenend-Updates.",
+          "update_soak_patch_hours": "Wartezeit nach Release vor automatischer Installation.",
+          "update_soak_minor_hours": "Wartezeit nach Release vor Minor-Updates.",
+          "update_soak_major_hours": "Wartezeit nach Release vor Major-Updates.",
+          "update_presence_guard_entity": "Optionale Entität, die störende Updates/Neustarts blockiert.",
+          "update_auto_restart": "HA nach gebündelten Integrations-Updates einmal neu starten."
+        }
+      },
+      "rclone_backups": {
+        "title": "Rclone Backup-Synergie",
+        "description": "Opt-in-Auslagerung von Integrations- und Pre-Update-Backups über ha-rclone-backup.",
+        "data": {
+          "rclone_offload_enabled": "Rclone Backup-Auslagerung aktivieren",
+          "rclone_config_entry_id": "Rclone-Eintrag",
+          "rclone_remote_subpath": "Remote-Unterpfad",
+          "rclone_offload_mode": "Auslagerungsmodus",
+          "rclone_local_keep_count": "Lokale Backups behalten",
+          "rclone_remote_retention_days": "Remote-Vorhaltezeit (Tage)",
+          "rclone_mirror_ha_config": "HA-Konfigurationsbackups spiegeln",
+          "rclone_pre_update_ha_backup": "Pre-Update HA-Backup"
+        },
+        "data_description": {
+          "rclone_offload_enabled": "Lädt Integrations-Backups automatisch nach Rclone hoch.",
+          "rclone_config_entry_id": "Ziel-Instanz von ha-rclone-backup.",
+          "rclone_remote_subpath": "Zielordner auf dem Rclone WebDAV-Remote.",
+          "rclone_offload_mode": "smart_offload behält die neuesten N lokal; mirror behält alle; full_offload löscht lokal nach Upload.",
+          "rclone_local_keep_count": "Anzahl neuester lokaler Backups pro Integration.",
+          "rclone_remote_retention_days": "Maximales Alter auf dem Remote (0 deaktiviert).",
+          "rclone_mirror_ha_config": "Spiegelt bereinigte HA-Konfig-Backups.",
+          "rclone_pre_update_ha_backup": "Erstellt vor Core/OS-Updates ein HA-Backup."
+        }
       }
     },
     "error": {
@@ -536,6 +598,9 @@
       },
       "retry_queue_depth": {
         "name": "Retry-Warteschlangentiefe"
+      },
+      "pending_updates": {
+        "name": "Ausstehende Updates"
       }
     },
     "button": {
@@ -556,11 +621,20 @@
       },
       "pull_config_now": {
         "name": "Config jetzt pullen"
+      },
+      "evaluate_updates_now": {
+        "name": "Updates jetzt prüfen"
+      },
+      "offload_backups_now": {
+        "name": "Backups nach Rclone auslagern"
       }
     },
     "switch": {
       "config_auto_pull": {
         "name": "Config Auto-Pull"
+      },
+      "auto_updates": {
+        "name": "Auto-Updates"
       }
     }
   },
@@ -784,6 +858,10 @@
     "self_update_failure": {
       "title": "Self-Update fehlgeschlagen für {count} Repository/Repositories",
       "description": "HA Sentinel hat **{count}** fehlerhafte `.faserf_update`-Self-Update-Cache-Einträge gefunden:\n\n{details}"
+    },
+    "update_manager_batched_restart": {
+      "title": "Gebündelter Neustart ausstehend ({domains})",
+      "description": "Aktualisierte Integrationen warten auf einen Home-Assistant-Neustart ({reason})."
     }
   },
   "exceptions": {
@@ -792,6 +870,36 @@
     },
     "not_loaded": {
       "message": "HA Sentinel ist derzeit nicht geladen."
+    }
+  },
+  "services": {
+    "evaluate_updates": {
+      "name": "Updates auswerten",
+      "description": "Updates auswerten"
+    },
+    "run_update_now": {
+      "name": "Update jetzt ausführen",
+      "description": "Update jetzt ausführen"
+    },
+    "approve_update": {
+      "name": "Update freigeben",
+      "description": "Update freigeben"
+    },
+    "defer_update": {
+      "name": "Update verschieben",
+      "description": "Update verschieben"
+    },
+    "unquarantine_update": {
+      "name": "Quarantäne aufheben",
+      "description": "Quarantäne aufheben"
+    },
+    "set_update_policy": {
+      "name": "Update-Richtlinie setzen",
+      "description": "Update-Richtlinie setzen"
+    },
+    "offload_backups_now": {
+      "name": "Backups jetzt auslagern",
+      "description": "Backups jetzt auslagern"
     }
   }
 }

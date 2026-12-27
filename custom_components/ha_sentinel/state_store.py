@@ -76,6 +76,7 @@ class ReporterStateStore(_ReporterStateStoreIOMixin):
         self.local_hints: list[dict[str, str]] = []
         self.snoozed_security_findings: dict[str, str] = {}
         self.config_backup_state: dict[str, Any] = {}
+        self.update_manager_state: dict[str, Any] = {}
         self.dirty = False
 
     def snooze_security_findings(self, finding_ids: Iterable[str]) -> None:

@@ -44,6 +44,12 @@ from .flow_schemas import (
 )
 from .options_flow import split_csv_or_lines
 from .profiles import DEFAULT_PROFILES
+from .update_flow import (
+    apply_rclone_backups_options,
+    apply_update_manager_options,
+    build_rclone_backups_schema,
+    build_update_manager_schema,
+)
 
 
 class _HaSentinelOptionsFlowPart2Mixin:
@@ -54,6 +60,7 @@ class _HaSentinelOptionsFlowPart2Mixin:
         async_show_form: Any
         async_show_menu: Any
         config_entry: Any
+        hass: Any
 
     def _merged(self) -> dict[str, Any]:
         return {**self.config_entry.data, **self.config_entry.options}
@@ -75,7 +82,41 @@ class _HaSentinelOptionsFlowPart2Mixin:
                 "accounts",
                 "auth",
                 "config_backup",
+                "update_manager",
+                "rclone_backups",
             ],
+        )
+
+    async def async_step_update_manager(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Configure opt-in Autonomous Update Manager policies & windows."""
+        if user_input is not None:
+            return self.async_create_entry(
+                title="",
+                data=apply_update_manager_options(
+                    self.config_entry.options, user_input, split_csv_or_lines
+                ),
+            )
+        return self.async_show_form(
+            step_id="update_manager",
+            data_schema=build_update_manager_schema(self._merged()),
+        )
+
+    async def async_step_rclone_backups(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Configure opt-in ha-rclone-backup integration artifact offload."""
+        if user_input is not None:
+            return self.async_create_entry(
+                title="",
+                data=apply_rclone_backups_options(
+                    self.config_entry.options, user_input
+                ),
+            )
+        return self.async_show_form(
+            step_id="rclone_backups",
+            data_schema=build_rclone_backups_schema(self.hass, self._merged()),
         )
 
     async def async_step_config_backup(

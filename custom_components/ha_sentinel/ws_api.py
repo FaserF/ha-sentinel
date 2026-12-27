@@ -30,6 +30,7 @@ from .manual_reporter import (
     async_submit_manual_issue,
 )
 from .ws_issues import async_register_issue_ws
+from .ws_updates import async_register_update_ws
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -69,6 +70,7 @@ def async_setup_ws_api(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_submit_manual_issue)
     async_register_issue_ws(hass)
     async_register_github_proxy_ws(hass)
+    async_register_update_ws(hass)
     hass.data[DATA_WS_REGISTERED] = True
 
 

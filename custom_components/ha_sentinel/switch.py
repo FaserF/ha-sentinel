@@ -14,6 +14,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import HaSentinelConfigEntry
 from .const import (
     CONF_BACKUP_PULL_MODE,
+    CONF_UPDATE_MANAGER_ENABLED,
     DEFAULT_BACKUP_PULL_MODE,
     DOMAIN,
     INTEGRATION_NAME,
@@ -30,7 +31,12 @@ async def async_setup_entry(
 ) -> None:
     """Set up HA Sentinel switch entities for a config entry."""
     coordinator = entry.runtime_data
-    async_add_entities([HaSentinelAutoPullSwitch(coordinator, entry)])
+    async_add_entities(
+        [
+            HaSentinelAutoPullSwitch(coordinator, entry),
+            HaSentinelAutoUpdatesSwitch(coordinator, entry),
+        ]
+    )
 
 
 class HaSentinelAutoPullSwitch(CoordinatorEntity[HaSentinelCoordinator], SwitchEntity):
@@ -76,4 +82,43 @@ class HaSentinelAutoPullSwitch(CoordinatorEntity[HaSentinelCoordinator], SwitchE
         """Switch remote config updates back to approval mode."""
         new_opts = dict(self._entry.options)
         new_opts[CONF_BACKUP_PULL_MODE] = "approval"
+        self.hass.config_entries.async_update_entry(self._entry, options=new_opts)
+
+
+class HaSentinelAutoUpdatesSwitch(CoordinatorEntity[HaSentinelCoordinator], SwitchEntity):
+    """Toggle opt-in Autonomous Update Manager on or off."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "auto_updates"
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_icon = "mdi:update"
+
+    def __init__(
+        self,
+        coordinator: HaSentinelCoordinator,
+        entry: HaSentinelConfigEntry,
+    ) -> None:
+        super().__init__(coordinator)
+        self._entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_auto_updates"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=INTEGRATION_NAME,
+            manufacturer="FaserF",
+            model="Guardian, Reporter & Security Analyzer",
+            entry_type=DeviceEntryType.SERVICE,
+        )
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self.coordinator.config.get(CONF_UPDATE_MANAGER_ENABLED, False))
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        new_opts = dict(self._entry.options)
+        new_opts[CONF_UPDATE_MANAGER_ENABLED] = True
+        self.hass.config_entries.async_update_entry(self._entry, options=new_opts)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        new_opts = dict(self._entry.options)
+        new_opts[CONF_UPDATE_MANAGER_ENABLED] = False
         self.hass.config_entries.async_update_entry(self._entry, options=new_opts)

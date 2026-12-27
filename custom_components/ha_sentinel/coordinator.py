@@ -36,6 +36,7 @@ from .retry_outbox_adapter import SentinelRetryOutboxAdapter
 from .security_analyzer import DynamicSecurityAnalyzer
 from .state_store import ReporterStateStore
 from .template_engine import IssueTemplateEngine
+from .update_manager import AutonomousUpdateManager
 
 _is_deterministic_deprecation_warning = is_deterministic_deprecation_warning
 
@@ -82,6 +83,7 @@ class HaSentinelCoordinator(
         )
         self.config_backup = ConfigBackupManager(hass, self)
         self.retry_outbox = SentinelRetryOutboxAdapter(hass, self)
+        self.update_manager = AutonomousUpdateManager(hass, self)
 
         self.instance_id: str = ""
         self.targets: dict[str, TargetInfo] = {}

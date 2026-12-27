@@ -1,0 +1,323 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/FaserF/repo-template/main/shared/ecosystem/update-policy-spec.json",
+  "title": "FaserF Unified Autonomous Update Policy Specification",
+  "version": "1.0.0",
+  "description": "Canonical update target taxonomy, severity classification rules, presets, maintenance windows, retry/quarantine policy, and Rclone backup offload defaults shared across FaserF/ha-sentinel and FaserF/repo-template.",
+  "defaults": {
+    "preset": "smart_autonomous",
+    "nightly_window": {
+      "start": "02:30",
+      "end": "05:00",
+      "days": [0, 1, 2, 3, 4, 5, 6]
+    },
+    "weekend_window": {
+      "start": "03:00",
+      "end": "06:00",
+      "days": [6]
+    },
+    "soak_hours": {
+      "security": 0,
+      "patch": 24,
+      "minor": 24,
+      "major": 72,
+      "prerelease": 72,
+      "unknown": 24
+    },
+    "retry_delays_seconds": [900, 3600, 14400],
+    "max_retries": 3,
+    "restart_batch_enabled": true,
+    "notify_verbosity": "balanced",
+    "presence_guard_block_states": ["on", "home", "playing"],
+    "rclone_offload_mode": "smart_offload",
+    "rclone_remote_subpath": "/backups/integrations",
+    "rclone_local_keep_count": 2,
+    "rclone_remote_retention_days": 90
+  },
+  "severity_rules": {
+    "security_regexes": [
+      "CVE-\\d{4}-\\d+",
+      "GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}",
+      "\\bsecurity\\s+(fix|patch|update|advisory|vulnerability)\\b",
+      "\\bvulnerabilit(y|ies)\\b",
+      "\\bRCE\\b",
+      "\\bXSS\\b",
+      "\\bCSRF\\b",
+      "\\bprivilege\\s+escalation\\b",
+      "\\bzero[- ]day\\b",
+      "\\bremote\\s+code\\s+execution\\b",
+      "\\bauth(entication)?\\s+bypass\\b"
+    ],
+    "order": ["security", "major", "minor", "patch", "prerelease", "unknown"]
+  },
+  "categories": {
+    "ha_core_os": {
+      "label": "HA Core / OS / Supervisor",
+      "risk_tier": "high",
+      "dependency_group": "ha_core",
+      "execution_order": 50,
+      "requires_backup": true,
+      "disruptive": true,
+      "platforms": ["hassio", "version"],
+      "entity_id_regex": "^update\\.home_assistant_(core|operating_system|supervisor)(_update)?$"
+    },
+    "ha_addon": {
+      "label": "Home Assistant Add-ons",
+      "risk_tier": "medium",
+      "dependency_group": "ha_addon",
+      "execution_order": 40,
+      "requires_backup": true,
+      "disruptive": true,
+      "platforms": ["hassio"],
+      "entity_id_regex": "^update\\."
+    },
+    "faserf_integration": {
+      "label": "FaserF Integrations",
+      "risk_tier": "low",
+      "dependency_group": "ha_runtime",
+      "execution_order": 30,
+      "requires_backup": true,
+      "disruptive": false,
+      "platforms": [],
+      "entity_id_regex": ""
+    },
+    "custom_integration": {
+      "label": "Custom Integrations",
+      "risk_tier": "low",
+      "dependency_group": "ha_runtime",
+      "execution_order": 32,
+      "requires_backup": false,
+      "disruptive": false,
+      "platforms": ["marketplace", "hacs"],
+      "entity_id_regex": ""
+    },
+    "komodo_docker": {
+      "label": "Komodo / Docker Stacks",
+      "risk_tier": "medium",
+      "dependency_group": "app_container",
+      "execution_order": 20,
+      "requires_backup": true,
+      "disruptive": false,
+      "platforms": ["komodo"],
+      "entity_id_regex": ""
+    },
+    "cloud_database": {
+      "label": "Cloud Databases (OCI)",
+      "risk_tier": "critical",
+      "dependency_group": "cloud_db",
+      "execution_order": 60,
+      "requires_backup": true,
+      "disruptive": true,
+      "platforms": ["oraclecloud"],
+      "oci_update_types": ["autonomous_database", "db_system", "mysql_heatwave"],
+      "entity_id_regex": ""
+    },
+    "kubernetes_cluster": {
+      "label": "Kubernetes Clusters (OKE)",
+      "risk_tier": "high",
+      "dependency_group": "cloud_k8s",
+      "execution_order": 65,
+      "requires_backup": false,
+      "disruptive": true,
+      "platforms": ["oraclecloud"],
+      "oci_update_types": ["oke_cluster", "oke_node_pool"],
+      "entity_id_regex": ""
+    },
+    "host_os_vm": {
+      "label": "Host OS & Cloud VMs",
+      "risk_tier": "high",
+      "dependency_group": "host_os",
+      "execution_order": 70,
+      "requires_backup": true,
+      "disruptive": true,
+      "platforms": ["oraclecloud"],
+      "oci_update_types": ["os_management_hub", "compute_image"],
+      "entity_id_regex": "(oracle|ubuntu|debian|linux|proxmox|vm|host_os|kernel)"
+    },
+    "network_firmware": {
+      "label": "Network & Router Firmware",
+      "risk_tier": "critical",
+      "dependency_group": "network",
+      "execution_order": 80,
+      "requires_backup": true,
+      "disruptive": true,
+      "platforms": ["openwrt", "speedport", "unifi", "fritz"],
+      "entity_id_regex": "(openwrt|speedport|router|gateway|switch|ap_.*firmware)"
+    },
+    "device_firmware": {
+      "label": "Smart Device Firmware",
+      "risk_tier": "medium",
+      "dependency_group": "edge_device",
+      "execution_order": 10,
+      "requires_backup": true,
+      "disruptive": false,
+      "platforms": [
+        "tasmota_fwupdate",
+        "valetudo",
+        "esphome",
+        "zwave_js",
+        "zha",
+        "mqtt",
+        "matter",
+        "shielddns",
+        "mcphub"
+      ],
+      "device_classes": ["firmware"],
+      "entity_id_regex": ""
+    },
+    "other": {
+      "label": "Other Updates",
+      "risk_tier": "medium",
+      "dependency_group": "edge_device",
+      "execution_order": 25,
+      "requires_backup": false,
+      "disruptive": false,
+      "platforms": [],
+      "entity_id_regex": ""
+    }
+  },
+  "incompatible_dep_groups": [
+    ["network", "ha_core"],
+    ["network", "ha_runtime"],
+    ["network", "ha_addon"],
+    ["host_os", "ha_core"],
+    ["host_os", "app_container"],
+    ["cloud_db", "app_container"]
+  ],
+  "presets": {
+    "smart_autonomous": {
+      "label": "Smart Autonomous (Recommended)",
+      "description": "Security fixes run immediately; routine integrations, add-ons, Docker stacks & device updates run nightly; major & HA Core/OS updates run weekends with backups; critical network/host/cloud infra requests approval on weekends.",
+      "rules": {
+        "ha_core_os": {
+          "security": {"action": "auto_install", "window": "immediate"},
+          "patch": {"action": "auto_install", "window": "nightly"},
+          "minor": {"action": "auto_install", "window": "weekend"},
+          "major": {"action": "auto_install", "window": "weekend"},
+          "prerelease": {"action": "notify_only", "window": "weekend"},
+          "unknown": {"action": "notify_approve", "window": "weekend"}
+        },
+        "ha_addon": {
+          "security": {"action": "auto_install", "window": "immediate"},
+          "patch": {"action": "auto_install", "window": "nightly"},
+          "minor": {"action": "auto_install", "window": "nightly"},
+          "major": {"action": "auto_install", "window": "weekend"},
+          "prerelease": {"action": "notify_only", "window": "weekend"},
+          "unknown": {"action": "auto_install", "window": "nightly"}
+        },
+        "faserf_integration": {
+          "security": {"action": "auto_install", "window": "immediate"},
+          "patch": {"action": "auto_install", "window": "nightly"},
+          "minor": {"action": "auto_install", "window": "nightly"},
+          "major": {"action": "auto_install", "window": "weekend"},
+          "prerelease": {"action": "notify_only", "window": "weekend"},
+          "unknown": {"action": "auto_install", "window": "nightly"}
+        },
+        "custom_integration": {
+          "security": {"action": "auto_install", "window": "immediate"},
+          "patch": {"action": "auto_install", "window": "nightly"},
+          "minor": {"action": "auto_install", "window": "nightly"},
+          "major": {"action": "auto_install", "window": "weekend"},
+          "prerelease": {"action": "notify_only", "window": "weekend"},
+          "unknown": {"action": "auto_install", "window": "nightly"}
+        },
+        "komodo_docker": {
+          "security": {"action": "auto_install", "window": "immediate"},
+          "patch": {"action": "auto_install", "window": "nightly"},
+          "minor": {"action": "auto_install", "window": "nightly"},
+          "major": {"action": "auto_install", "window": "weekend"},
+          "prerelease": {"action": "notify_only", "window": "weekend"},
+          "unknown": {"action": "auto_install", "window": "nightly"}
+        },
+        "device_firmware": {
+          "security": {"action": "auto_install", "window": "immediate"},
+          "patch": {"action": "auto_install", "window": "nightly"},
+          "minor": {"action": "auto_install", "window": "nightly"},
+          "major": {"action": "auto_install", "window": "weekend"},
+          "prerelease": {"action": "notify_only", "window": "weekend"},
+          "unknown": {"action": "notify_approve", "window": "weekend"}
+        },
+        "network_firmware": {
+          "security": {"action": "notify_approve", "window": "immediate"},
+          "patch": {"action": "notify_approve", "window": "weekend"},
+          "minor": {"action": "notify_approve", "window": "weekend"},
+          "major": {"action": "notify_approve", "window": "weekend"},
+          "prerelease": {"action": "notify_only", "window": "weekend"},
+          "unknown": {"action": "notify_approve", "window": "weekend"}
+        },
+        "host_os_vm": {
+          "security": {"action": "notify_approve", "window": "immediate"},
+          "patch": {"action": "notify_approve", "window": "weekend"},
+          "minor": {"action": "notify_approve", "window": "weekend"},
+          "major": {"action": "notify_approve", "window": "weekend"},
+          "prerelease": {"action": "notify_only", "window": "weekend"},
+          "unknown": {"action": "notify_approve", "window": "weekend"}
+        },
+        "cloud_database": {
+          "security": {"action": "notify_approve", "window": "immediate"},
+          "patch": {"action": "notify_approve", "window": "weekend"},
+          "minor": {"action": "notify_approve", "window": "weekend"},
+          "major": {"action": "notify_approve", "window": "weekend"},
+          "prerelease": {"action": "notify_only", "window": "weekend"},
+          "unknown": {"action": "notify_approve", "window": "weekend"}
+        },
+        "kubernetes_cluster": {
+          "security": {"action": "notify_approve", "window": "immediate"},
+          "patch": {"action": "notify_approve", "window": "weekend"},
+          "minor": {"action": "notify_approve", "window": "weekend"},
+          "major": {"action": "notify_approve", "window": "weekend"},
+          "prerelease": {"action": "notify_only", "window": "weekend"},
+          "unknown": {"action": "notify_approve", "window": "weekend"}
+        },
+        "other": {
+          "security": {"action": "auto_install", "window": "immediate"},
+          "patch": {"action": "auto_install", "window": "nightly"},
+          "minor": {"action": "notify_approve", "window": "nightly"},
+          "major": {"action": "notify_approve", "window": "weekend"},
+          "prerelease": {"action": "notify_only", "window": "weekend"},
+          "unknown": {"action": "notify_approve", "window": "weekend"}
+        }
+      }
+    },
+    "full_autonomous": {
+      "label": "Full Autonomous",
+      "description": "Auto-install all installable categories on schedule (security immediate, patch/minor nightly, major weekend) with backups enabled.",
+      "default_rule": {
+        "security": {"action": "auto_install", "window": "immediate"},
+        "patch": {"action": "auto_install", "window": "nightly"},
+        "minor": {"action": "auto_install", "window": "nightly"},
+        "major": {"action": "auto_install", "window": "weekend"},
+        "prerelease": {"action": "notify_only", "window": "weekend"},
+        "unknown": {"action": "auto_install", "window": "weekend"}
+      }
+    },
+    "approval_first": {
+      "label": "Approval First",
+      "description": "Auto-install security and patch updates for low/medium risk categories; request approval for minor, major, and high/critical risk targets.",
+      "default_rule": {
+        "security": {"action": "auto_install", "window": "immediate"},
+        "patch": {"action": "auto_install", "window": "nightly"},
+        "minor": {"action": "notify_approve", "window": "nightly"},
+        "major": {"action": "notify_approve", "window": "weekend"},
+        "prerelease": {"action": "notify_only", "window": "weekend"},
+        "unknown": {"action": "notify_approve", "window": "weekend"}
+      },
+      "high_risk_override": {
+        "security": {"action": "notify_approve", "window": "immediate"},
+        "patch": {"action": "notify_approve", "window": "weekend"}
+      }
+    },
+    "dry_run_shadow": {
+      "label": "Dry-Run / Shadow",
+      "description": "Evaluate and notify planned update actions without installing anything.",
+      "default_rule": {
+        "security": {"action": "notify_only", "window": "immediate"},
+        "patch": {"action": "notify_only", "window": "nightly"},
+        "minor": {"action": "notify_only", "window": "nightly"},
+        "major": {"action": "notify_only", "window": "weekend"},
+        "prerelease": {"action": "notify_only", "window": "weekend"},
+        "unknown": {"action": "notify_only", "window": "weekend"}
+      }
+    }
+  }
+}

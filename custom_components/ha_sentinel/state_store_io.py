@@ -18,6 +18,7 @@ class _ReporterStateStoreIOMixin:
         analytics_last_sent: dict[str, str]
         classification_counts: dict[str, int]
         config_backup_state: dict[str, Any]
+        update_manager_state: dict[str, Any]
         cooldowns: dict[str, str]
         daily_posts: list[str]
         dirty: bool
@@ -77,6 +78,8 @@ class _ReporterStateStoreIOMixin:
         }
         raw_cb = data.get("config_backup_state")
         self.config_backup_state = dict(raw_cb) if isinstance(raw_cb, dict) else {}
+        raw_um = data.get("update_manager_state")
+        self.update_manager_state = dict(raw_um) if isinstance(raw_um, dict) else {}
         for r_key, r_raw in (data.get("learned_rules") or {}).items():
             try:
                 self.learned_rules[str(r_key)] = LearnedRule.from_dict(r_raw)
@@ -137,6 +140,7 @@ class _ReporterStateStoreIOMixin:
             "local_hints": self.local_hints[-20:],
             "snoozed_security_findings": self.snoozed_security_findings,
             "config_backup_state": self.config_backup_state,
+            "update_manager_state": self.update_manager_state,
             "learned_rules": {k: v.to_dict() for k, v in self.learned_rules.items()},
             "tracked_issues": {k: v.to_dict() for k, v in self.tracked_issues.items()},
             "retry_queue": {k: v.to_dict() for k, v in self.retry_queue.items()},
