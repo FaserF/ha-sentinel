@@ -37,7 +37,8 @@ import type { HassLike, LearnedRule, SecurityFinding, SentinelSnapshot } from ".
 import "./report-issue-tab";
 import "./triage-issues-tab";
 
-type TabId = "triage" | "report" | "ecosystem" | "security" | "rules" | "system";
+type TabId = "triage" | "report" | "ecosystem" | "security" | "system";
+type SecuritySubTab = "findings" | "rules";
 
 const isFlowDirty = (a?: Record<string, unknown>, b?: Record<string, unknown>): boolean =>
   JSON.stringify(a ?? {}) !== JSON.stringify(b ?? {});
@@ -97,6 +98,7 @@ export class HaSentinelPanel extends LitElement {
   @property({ attribute: false }) public hass?: HassLike & Partial<ConfigHassApi>;
   @property({ type: Boolean }) public narrow = false;
   @state() private _tab: TabId = "triage";
+  @state() private _securitySubTab: SecuritySubTab = "findings";
   @state() private _sysTab: "config" | "about" = "config";
   @state() private _snap?: SentinelSnapshot;
   @state() private _query = "";
@@ -326,12 +328,11 @@ export class HaSentinelPanel extends LitElement {
     const q = this._query.trim().toLowerCase();
     const filteredFindings = findings.filter((f) => !q || `${f.title} ${f.domain} ${f.integration_name}`.toLowerCase().includes(q));
 
-    const navItems: HaNavItem<"triage" | "report" | "ecosystem" | "security" | "rules">[] = [
+    const navItems: HaNavItem<"triage" | "report" | "ecosystem" | "security">[] = [
       { id: "triage", label: "Triage & Issues", badge: drafts.length || undefined, icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5v-3h3.56c.69 1.19 1.97 2 3.45 2s2.75-.81 3.45-2H19v3z"/></svg>` },
       { id: "report", label: "Report", icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 14h-2v-2h2v2zm0-4h-2V7h2v5z"/></svg>` },
       { id: "ecosystem", label: "Ecosystem", icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>` },
       { id: "security", label: "Security", badge: findings.length || undefined, icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>` },
-      { id: "rules", label: "Rules", icon: svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2z"/></svg>` },
     ];
     const icon = svg`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1 14l-3.5-3.5 1.41-1.41L11 12.17l4.59-4.58L17 9l-6 6z"/></svg>`;
     return html`
@@ -368,7 +369,7 @@ export class HaSentinelPanel extends LitElement {
                     </div>
                   `
                 : nothing}
-              ${this._tab === "security"
+              ${this._tab === "security" && this._securitySubTab === "findings"
                 ? renderSearchFilterBar({ query: this._query, placeholder: "Filter by repo, domain, or title...", onQueryChange: (v) => (this._query = v) })
                 : nothing}
               ${this._tab === "triage"
@@ -398,12 +399,18 @@ export class HaSentinelPanel extends LitElement {
                   : this._tab === "ecosystem"
                     ? this._renderEcosystemTab()
                     : this._tab === "security"
-                      ? filteredFindings.length
-                        ? filteredFindings.map((f) => this._renderFinding(f))
-                        : renderEmptyState({ title: "No Security Findings", subtitle: "No compatibility or security alerts detected." })
-                      : this._tab === "rules"
-                        ? this._renderRulesTab()
-                        : html`
+                      ? html`
+                          <div class="ha-subtabs">
+                            <button class="ha-subtab ${this._securitySubTab === "findings" ? "active" : ""}" @click=${() => (this._securitySubTab = "findings")}>Security Findings</button>
+                            <button class="ha-subtab ${this._securitySubTab === "rules" ? "active" : ""}" @click=${() => (this._securitySubTab = "rules")}>Rules</button>
+                          </div>
+                          ${this._securitySubTab === "findings"
+                            ? filteredFindings.length
+                              ? filteredFindings.map((f) => this._renderFinding(f))
+                              : renderEmptyState({ title: "No Security Findings", subtitle: "No compatibility or security alerts detected." })
+                            : this._renderRulesTab()}
+                        `
+                      : html`
                             <div class="ha-subtabs">
                               <button class="ha-subtab ${this._sysTab === "config" ? "active" : ""}" @click=${() => this._openSystem("config")}>Integration Config</button>
                               <button class="ha-subtab ${this._sysTab === "about" ? "active" : ""}" @click=${() => this._openSystem("about")}>About & README</button>
