@@ -9,6 +9,10 @@ from homeassistant.components import websocket_api
 from homeassistant.core import callback
 
 from .const import (
+    CONF_DEP_PRS_ENABLED,
+    CONF_DEP_PRS_MERGE_METHOD,
+    CONF_DEP_PRS_POLL_HOURS,
+    CONF_DEP_PRS_REPOS,
     CONF_RCLONE_OFFLOAD_ENABLED,
     CONF_RCLONE_OFFLOAD_MODE,
     CONF_UPDATE_CATEGORY_POLICIES,
@@ -46,6 +50,9 @@ def async_register_update_ws(hass: HomeAssistant) -> None:
         ws_updates_skip,
         ws_updates_unquarantine,
         ws_updates_offload_backups,
+        ws_dependency_prs_snapshot,
+        ws_dependency_prs_set_config,
+        ws_dependency_prs_refresh,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -238,3 +245,66 @@ async def ws_updates_offload_backups(hass: HomeAssistant, conn: websocket_api.Ac
     _, coord = found
     res = await coord.update_manager.async_offload_all_backups()
     conn.send_result(msg["id"], {"result": res, "snapshot": coord.update_manager.snapshot()})
+
+
+@websocket_api.websocket_command({"type": "ha_sentinel/dependency_prs_snapshot"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_dependency_prs_snapshot(hass: HomeAssistant, conn: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    found = _get_entry_and_coord(hass)
+    if found is None:
+        conn.send_error(msg["id"], "not_ready", "HA Sentinel is not loaded")
+        return
+    _, coord = found
+    conn.send_result(msg["id"], coord.dependency_prs.snapshot())
+
+
+@websocket_api.websocket_command(
+    {
+        "type": "ha_sentinel/dependency_prs_set_config",
+        vol.Optional("enabled"): bool,
+        vol.Optional("repos"): list,
+        vol.Optional("poll_hours"): vol.All(vol.Coerce(int), vol.Range(min=1, max=168)),
+        vol.Optional("merge_method"): vol.In(("squash", "merge", "rebase")),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_dependency_prs_set_config(hass: HomeAssistant, conn: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    found = _get_entry_and_coord(hass)
+    if found is None:
+        conn.send_error(msg["id"], "not_ready", "HA Sentinel is not loaded")
+        return
+    entry, coord = found
+    opts = dict(entry.options)
+    mapping = {
+        "enabled": CONF_DEP_PRS_ENABLED,
+        "repos": CONF_DEP_PRS_REPOS,
+        "poll_hours": CONF_DEP_PRS_POLL_HOURS,
+        "merge_method": CONF_DEP_PRS_MERGE_METHOD,
+    }
+    for k, conf_k in mapping.items():
+        if k in msg:
+            opts[conf_k] = msg[k]
+    hass.config_entries.async_update_entry(entry, options=opts)
+    coord.config.update(opts)
+    coord.dependency_prs.reconfigure()
+    conn.send_result(msg["id"], coord.dependency_prs.snapshot())
+
+
+@websocket_api.websocket_command(
+    {
+        "type": "ha_sentinel/dependency_prs_refresh",
+        vol.Optional("force", default=True): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_dependency_prs_refresh(hass: HomeAssistant, conn: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    found = _get_entry_and_coord(hass)
+    if found is None:
+        conn.send_error(msg["id"], "not_ready", "HA Sentinel is not loaded")
+        return
+    _, coord = found
+    snap = await coord.dependency_prs.async_refresh(force=bool(msg["force"]))
+    conn.send_result(msg["id"], snap)

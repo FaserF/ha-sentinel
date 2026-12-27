@@ -267,7 +267,8 @@
           "auth": "Update GitHub Tokens",
           "config_backup": "Config Backup & Auto-Sync",
           "update_manager": "Update Manager",
-          "rclone_backups": "Rclone Backups"
+          "rclone_backups": "Rclone Backups",
+          "dependency_prs": "Dependency PRs"
         },
         "sections": {
           "github_api": {
@@ -547,6 +548,16 @@
           "rclone_remote_retention_days": "Maximum remote backup age before pruning (0 disables).",
           "rclone_mirror_ha_config": "Track sanitized HA config backup mirrors.",
           "rclone_pre_update_ha_backup": "Trigger HA backup before Core/OS updates when needed."
+        }
+      },
+      "dependency_prs": {
+        "title": "GitHub Dependency PRs",
+        "description": "Opt-in: Expose open Renovate & Dependabot PRs as dynamic HA update.* entities (merge gated on clean CI & mergeability).",
+        "data": {
+          "dependency_prs_enabled": "Enable Dependency PR tracking",
+          "dependency_prs_repos": "Repositories (owner/repo, one per line)",
+          "dependency_prs_poll_hours": "Poll interval (hours)",
+          "dependency_prs_merge_method": "Merge method"
         }
       }
     },
@@ -900,6 +911,16 @@
     "offload_backups_now": {
       "name": "Offload backups now",
       "description": "Offload backups now"
+    },
+    "refresh_dependency_prs": {
+      "name": "Refresh dependency PRs",
+      "description": "Immediately poll GitHub for open dependency PRs.",
+      "fields": {
+        "force": {
+          "name": "Force",
+          "description": "Bypass ETag cache."
+        }
+      }
     }
   }
 }

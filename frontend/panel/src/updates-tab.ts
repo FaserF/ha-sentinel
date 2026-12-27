@@ -8,6 +8,7 @@ import {
   renderStatusPill,
 } from "@faserf/ha-ui";
 import type { HassLike } from "../../types";
+import "./dependency-prs-section";
 
 interface UpdateCandidateItem {
   entity_id: string;
@@ -208,6 +209,8 @@ export class HaSentinelUpdatesTab extends LitElement {
             (h) => html`<div class="hist-line"><span>${h.entity_id} → ${h.target_version} (${h.backup_used})</span><span>${h.status}</span></div>`,
           )}</div>`
         : nothing}
+
+      <ha-sentinel-dependency-prs-section .hass=${this.hass}></ha-sentinel-dependency-prs-section>
     `;
   }
 }

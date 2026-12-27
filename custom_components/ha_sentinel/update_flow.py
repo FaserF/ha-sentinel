@@ -16,6 +16,10 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CONF_DEP_PRS_ENABLED,
+    CONF_DEP_PRS_MERGE_METHOD,
+    CONF_DEP_PRS_POLL_HOURS,
+    CONF_DEP_PRS_REPOS,
     CONF_RCLONE_CONFIG_ENTRY_ID,
     CONF_RCLONE_LOCAL_KEEP_COUNT,
     CONF_RCLONE_MIRROR_HA_CONFIG,
@@ -38,6 +42,9 @@ from .const import (
     CONF_UPDATE_SOAK_PATCH_HOURS,
     CONF_UPDATE_WEEKEND_END,
     CONF_UPDATE_WEEKEND_START,
+    DEFAULT_DEP_PRS_ENABLED,
+    DEFAULT_DEP_PRS_MERGE_METHOD,
+    DEFAULT_DEP_PRS_POLL_HOURS,
     DEFAULT_RCLONE_LOCAL_KEEP_COUNT,
     DEFAULT_RCLONE_OFFLOAD_MODE,
     DEFAULT_RCLONE_REMOTE_RETENTION_DAYS,
@@ -227,6 +234,60 @@ def apply_rclone_backups_options(
             CONF_RCLONE_REMOTE_RETENTION_DAYS: int(user_input.get(CONF_RCLONE_REMOTE_RETENTION_DAYS, DEFAULT_RCLONE_REMOTE_RETENTION_DAYS)),
             CONF_RCLONE_MIRROR_HA_CONFIG: bool(user_input.get(CONF_RCLONE_MIRROR_HA_CONFIG, True)),
             CONF_RCLONE_PRE_UPDATE_HA_BACKUP: bool(user_input.get(CONF_RCLONE_PRE_UPDATE_HA_BACKUP, True)),
+        }
+    )
+    return updated
+
+
+def build_dependency_prs_schema(cfg: dict[str, Any]) -> vol.Schema:
+    """Return voluptuous schema for opt-in GitHub Dependency PR update entities."""
+    repos_raw = cfg.get(CONF_DEP_PRS_REPOS) or []
+    repos_str = "\n".join(repos_raw) if isinstance(repos_raw, list) else str(repos_raw)
+    return vol.Schema(
+        {
+            vol.Optional(
+                CONF_DEP_PRS_ENABLED,
+                default=bool(cfg.get(CONF_DEP_PRS_ENABLED, DEFAULT_DEP_PRS_ENABLED)),
+            ): bool,
+            vol.Optional(
+                CONF_DEP_PRS_REPOS,
+                default=repos_str,
+            ): TextSelector(TextSelectorConfig(multiline=True)),
+            vol.Optional(
+                CONF_DEP_PRS_POLL_HOURS,
+                default=int(cfg.get(CONF_DEP_PRS_POLL_HOURS, DEFAULT_DEP_PRS_POLL_HOURS)),
+            ): vol.All(vol.Coerce(int), vol.Range(min=1, max=168)),
+            vol.Optional(
+                CONF_DEP_PRS_MERGE_METHOD,
+                default=str(cfg.get(CONF_DEP_PRS_MERGE_METHOD) or DEFAULT_DEP_PRS_MERGE_METHOD),
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=[
+                        SelectOptionDict(value="squash", label="Squash and merge"),
+                        SelectOptionDict(value="merge", label="Create a merge commit"),
+                        SelectOptionDict(value="rebase", label="Rebase and merge"),
+                    ],
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            ),
+        }
+    )
+
+
+def apply_dependency_prs_options(
+    existing_options: dict[str, Any], user_input: dict[str, Any], split_fn: Any
+) -> dict[str, Any]:
+    """Merge validated Dependency PR options into entry options."""
+    updated = dict(existing_options)
+    method = str(user_input.get(CONF_DEP_PRS_MERGE_METHOD) or DEFAULT_DEP_PRS_MERGE_METHOD).strip().lower()
+    if method not in ("squash", "merge", "rebase"):
+        method = DEFAULT_DEP_PRS_MERGE_METHOD
+    updated.update(
+        {
+            CONF_DEP_PRS_ENABLED: bool(user_input.get(CONF_DEP_PRS_ENABLED, DEFAULT_DEP_PRS_ENABLED)),
+            CONF_DEP_PRS_REPOS: split_fn(user_input.get(CONF_DEP_PRS_REPOS)),
+            CONF_DEP_PRS_POLL_HOURS: max(1, min(168, int(user_input.get(CONF_DEP_PRS_POLL_HOURS, DEFAULT_DEP_PRS_POLL_HOURS)))),
+            CONF_DEP_PRS_MERGE_METHOD: method,
         }
     )
     return updated

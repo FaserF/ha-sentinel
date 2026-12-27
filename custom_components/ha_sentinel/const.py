@@ -231,6 +231,18 @@ SERVICE_DEFER_UPDATE: Final = "defer_update"
 SERVICE_UNQUARANTINE_UPDATE: Final = "unquarantine_update"
 SERVICE_SET_UPDATE_POLICY: Final = "set_update_policy"
 SERVICE_OFFLOAD_BACKUPS_NOW: Final = "offload_backups_now"
+SERVICE_REFRESH_DEP_PRS: Final = "refresh_dependency_prs"
+
+# Opt-in GitHub Dependency PR Update Entities
+DEP_PR_MANAGED_SOURCE: Final = "ha_sentinel_dependency_pr"
+CONF_DEP_PRS_ENABLED: Final = "dependency_prs_enabled"
+CONF_DEP_PRS_REPOS: Final = "dependency_prs_repos"
+CONF_DEP_PRS_POLL_HOURS: Final = "dependency_prs_poll_hours"
+CONF_DEP_PRS_MERGE_METHOD: Final = "dependency_prs_merge_method"
+DEFAULT_DEP_PRS_ENABLED: Final = False
+DEFAULT_DEP_PRS_POLL_HOURS: Final = 24
+DEFAULT_DEP_PRS_MERGE_METHOD: Final = "squash"
+DEP_PRS_MERGE_METHODS: Final[tuple[str, ...]] = ("squash", "merge", "rebase")
 
 # Autonomous Update Manager (opt-in) & Rclone Backup Synergy (opt-in)
 UPDATE_ACTION_URL_PATH: Final = "/api/ha_sentinel/update_action"

@@ -21,6 +21,7 @@ from .const import (
     DOMAIN,
     LOGGER,
 )
+from .dependency_prs import DependencyPRManager
 from .event_pipeline import (
     is_deterministic_deprecation_warning,
 )
@@ -84,6 +85,7 @@ class HaSentinelCoordinator(
         self.config_backup = ConfigBackupManager(hass, self)
         self.retry_outbox = SentinelRetryOutboxAdapter(hass, self)
         self.update_manager = AutonomousUpdateManager(hass, self)
+        self.dependency_prs = DependencyPRManager(hass, self)
 
         self.instance_id: str = ""
         self.targets: dict[str, TargetInfo] = {}

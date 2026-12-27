@@ -286,3 +286,10 @@ offload_backups_now:
       required: false
       selector:
         object:
+refresh_dependency_prs:
+  fields:
+    force:
+      required: false
+      default: true
+      selector:
+        boolean:

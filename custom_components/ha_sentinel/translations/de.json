@@ -267,7 +267,8 @@
           "auth": "Update GitHub Tokens",
           "config_backup": "Config-Backup & Auto-Sync",
           "update_manager": "Update-Manager",
-          "rclone_backups": "Rclone Backups"
+          "rclone_backups": "Rclone Backups",
+          "dependency_prs": "Dependency PRs"
         },
         "sections": {
           "github_api": {
@@ -547,6 +548,16 @@
           "rclone_remote_retention_days": "Maximales Alter auf dem Remote (0 deaktiviert).",
           "rclone_mirror_ha_config": "Spiegelt bereinigte HA-Konfig-Backups.",
           "rclone_pre_update_ha_backup": "Erstellt vor Core/OS-Updates ein HA-Backup."
+        }
+      },
+      "dependency_prs": {
+        "title": "GitHub Dependency PRs",
+        "description": "Opt-in: Offene Renovate- & Dependabot-PRs als dynamische HA-Update-Entitäten anzeigen (Merge nur bei sauberem CI & Mergeable).",
+        "data": {
+          "dependency_prs_enabled": "Dependency-PR-Tracking aktivieren",
+          "dependency_prs_repos": "Repositories (owner/repo, eines pro Zeile)",
+          "dependency_prs_poll_hours": "Abrufintervall (Stunden)",
+          "dependency_prs_merge_method": "Merge-Methode"
         }
       }
     },
@@ -900,6 +911,16 @@
     "offload_backups_now": {
       "name": "Backups jetzt auslagern",
       "description": "Backups jetzt auslagern"
+    },
+    "refresh_dependency_prs": {
+      "name": "Dependency PRs aktualisieren",
+      "description": "Offene Dependency-PRs sofort von GitHub abrufen.",
+      "fields": {
+        "force": {
+          "name": "Erzwingen",
+          "description": "ETag-Cache umgehen."
+        }
+      }
     }
   }
 }

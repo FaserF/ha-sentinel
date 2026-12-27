@@ -45,8 +45,10 @@ from .flow_schemas import (
 from .options_flow import split_csv_or_lines
 from .profiles import DEFAULT_PROFILES
 from .update_flow import (
+    apply_dependency_prs_options,
     apply_rclone_backups_options,
     apply_update_manager_options,
+    build_dependency_prs_schema,
     build_rclone_backups_schema,
     build_update_manager_schema,
 )
@@ -83,8 +85,27 @@ class _HaSentinelOptionsFlowPart2Mixin:
                 "auth",
                 "config_backup",
                 "update_manager",
+                "dependency_prs",
                 "rclone_backups",
             ],
+        )
+
+    async def async_step_dependency_prs(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Configure opt-in GitHub Dependency PR update entities."""
+        if user_input is not None:
+            updated = apply_dependency_prs_options(
+                self.config_entry.options, user_input, split_csv_or_lines
+            )
+            coord = getattr(self.config_entry, "runtime_data", None)
+            if coord is not None and getattr(coord, "dependency_prs", None) is not None:
+                coord.config.update(updated)
+                coord.dependency_prs.reconfigure()
+            return self.async_create_entry(title="", data=updated)
+        return self.async_show_form(
+            step_id="dependency_prs",
+            data_schema=build_dependency_prs_schema(self._merged()),
         )
 
     async def async_step_update_manager(

@@ -188,6 +188,16 @@ def _match_category(
     if plat_low == "hassio":
         return "ha_addon", cats.get("ha_addon") or {}
 
+    if attrs.get("managed_source") == "ha_sentinel_dependency_pr" or attrs.get("dependency_pr") is True:
+        return "dependency_pr", {
+            "label": "Dependency PR",
+            "risk_tier": "medium",
+            "dependency_group": "dependency_pr",
+            "execution_order": 90,
+            "requires_backup": False,
+            "disruptive": False,
+        }
+
     if attrs.get("faserf_managed") is True or attrs.get("managed_source") == "faserf_self_update":
         return "faserf_integration", cats.get("faserf_integration") or {}
 
@@ -361,15 +371,18 @@ def is_presence_guard_active(hass: Any, cfg: dict[str, Any]) -> tuple[bool, str 
 def _resolve_rule(
     candidate: UpdateCandidate, cfg: dict[str, Any], spec: dict[str, Any]
 ) -> tuple[str, str]:
-    preset_id = str(cfg.get(CONF_UPDATE_MANAGER_PRESET) or "smart_autonomous")
-    preset = (spec.get("presets") or {}).get(preset_id) or (spec.get("presets") or {}).get("smart_autonomous") or {}
-    rules_map = preset.get("rules") or {}
-    cat_rules = rules_map.get(candidate.category) or preset.get("default_rule") or {}
-    rule = dict(cat_rules.get(candidate.severity) or {"action": "notify_approve", "window": "weekend"})
-    if candidate.risk_tier in ("high", "critical"):
-        hr_ov = (preset.get("high_risk_override") or {}).get(candidate.severity)
-        if isinstance(hr_ov, dict):
-            rule.update(hr_ov)
+    if candidate.category == "dependency_pr":
+        rule = {"action": "notify_only", "window": "immediate"}
+    else:
+        preset_id = str(cfg.get(CONF_UPDATE_MANAGER_PRESET) or "smart_autonomous")
+        preset = (spec.get("presets") or {}).get(preset_id) or (spec.get("presets") or {}).get("smart_autonomous") or {}
+        rules_map = preset.get("rules") or {}
+        cat_rules = rules_map.get(candidate.category) or preset.get("default_rule") or {}
+        rule = dict(cat_rules.get(candidate.severity) or {"action": "notify_approve", "window": "weekend"})
+        if candidate.risk_tier in ("high", "critical"):
+            hr_ov = (preset.get("high_risk_override") or {}).get(candidate.severity)
+            if isinstance(hr_ov, dict):
+                rule.update(hr_ov)
     cat_ov = (cfg.get(CONF_UPDATE_CATEGORY_POLICIES) or {}).get(candidate.category) or {}
     if isinstance(cat_ov.get(candidate.severity), dict):
         rule.update(cat_ov[candidate.severity])

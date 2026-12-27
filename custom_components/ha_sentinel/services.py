@@ -26,6 +26,7 @@ from .const import (
     SERVICE_OFFLOAD_BACKUPS_NOW,
     SERVICE_PREVIEW_DRAFT,
     SERVICE_PULL_CONFIG,
+    SERVICE_REFRESH_DEP_PRS,
     SERVICE_REPORT_ANALYTICS,
     SERVICE_RUN_SECURITY_SCAN,
     SERVICE_RUN_UPDATE_NOW,
@@ -326,6 +327,12 @@ def async_register_services(hass: HomeAssistant) -> None:
             domains=call.data.get("domains")
         )
 
+    async def handle_refresh_dependency_prs(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _get_coordinator(hass)
+        return await coordinator.dependency_prs.async_refresh(
+            force=bool(call.data.get("force", True))
+        )
+
     hass.services.async_register(
         DOMAIN, SERVICE_EVALUATE_UPDATES, handle_evaluate_updates,
         schema=vol.Schema({vol.Optional("execute", default=True): cv.boolean}),
@@ -352,5 +359,10 @@ def async_register_services(hass: HomeAssistant) -> None:
     hass.services.async_register(
         DOMAIN, SERVICE_OFFLOAD_BACKUPS_NOW, handle_offload_backups_now,
         schema=vol.Schema({vol.Optional("domains"): vol.All(cv.ensure_list, [cv.string])}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_REFRESH_DEP_PRS, handle_refresh_dependency_prs,
+        schema=vol.Schema({vol.Optional("force", default=True): cv.boolean}),
         supports_response=SupportsResponse.OPTIONAL,
     )
