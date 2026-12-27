@@ -42,6 +42,7 @@ from .update_executor import UpdateExecutor, UpdateRunResult
 from .update_policy import (
     UpdateCandidate,
     UpdateDecision,
+    async_preload_update_policy_spec,
     classify_update_entity,
     evaluate_candidate,
     get_update_policy_spec,
@@ -87,6 +88,7 @@ class AutonomousUpdateManager:
 
     async def async_setup(self) -> None:
         """Attach event listeners, HTTP approval endpoint, and 5-min scheduler."""
+        await async_preload_update_policy_spec(self._hass)
         if getattr(self._hass, "http", None) is not None and not self._hass.data.get(_HTTP_VIEW_KEY):
             self._hass.http.register_view(UpdateActionView())
             self._hass.data[_HTTP_VIEW_KEY] = True

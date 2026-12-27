@@ -69,6 +69,17 @@ def get_update_policy_spec() -> dict[str, Any]:
     return loaded if loaded else _DEFAULT_POLICY_SPEC
 
 
+async def async_preload_update_policy_spec(hass: Any) -> dict[str, Any]:
+    """Preload and cache update-policy-spec.json outside the event loop."""
+    if hasattr(hass, "async_add_executor_job"):
+        loaded = await hass.async_add_executor_job(
+            load_shared_spec, "update-policy-spec.json"
+        )
+    else:
+        loaded = load_shared_spec("update-policy-spec.json")
+    return loaded if loaded else _DEFAULT_POLICY_SPEC
+
+
 @dataclass
 class UpdateCandidate:
     """Normalized representation of an available HA update.* entity."""
