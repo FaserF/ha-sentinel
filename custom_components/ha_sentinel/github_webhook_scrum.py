@@ -16,6 +16,10 @@ from .const import (
     DEFAULT_AGY_SCRUM_ENABLED,
     DEFAULT_GITHUB_PROJECT_ENABLED,
 )
+from .github_webhook_security import (
+    SECURITY_ALERT_EVENTS,
+    process_github_security_alert_event,
+)
 from .scrum_bridge import async_enroll_issue_in_project, async_forward_to_agy_scrum
 
 SCRUM_WEBHOOK_EVENTS: tuple[str, ...] = (
@@ -27,6 +31,9 @@ SCRUM_WEBHOOK_EVENTS: tuple[str, ...] = (
     "workflow_run",
     "projects_v2_item",
     "push",
+    "dependabot_alert",
+    "code_scanning_alert",
+    "secret_scanning_alert",
 )
 PRIVILEGED_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 MUTATING_COMMANDS: dict[str, tuple[str, str]] = {
@@ -112,6 +119,10 @@ async def process_github_scrum_event(
     """Route verified GitHub webhook event to AGY Scrum Swarm Board & Projects v2."""
     if not force and not config.get(CONF_AGY_SCRUM_ENABLED, DEFAULT_AGY_SCRUM_ENABLED) and not config.get(CONF_GITHUB_PROJECT_ENABLED, DEFAULT_GITHUB_PROJECT_ENABLED):
         return {"ok": True, "ignored": "scrum_disabled"}
+    ev = str(event_name or "").lower()
+    # Security alert events are commonly sent by dependabot[bot] / GitHub scanners; never drop via bot filter.
+    if ev in SECURITY_ALERT_EVENTS:
+        return await process_github_security_alert_event(hass, ev, payload)
     if is_bot_or_loop(payload):
         return {"ok": True, "ignored": "bot_or_loop"}
 
@@ -119,7 +130,6 @@ async def process_github_scrum_event(
     repo_full = str(repo_obj.get("full_name") or "")
     default_branch = str(repo_obj.get("default_branch") or "main")
     action = str(payload.get("action") or "").lower()
-    ev = str(event_name or "").lower()
 
     if ev == "issues" and action in ("opened", "labeled", "edited", "closed", "reopened"):
         issue = payload.get("issue") or {}

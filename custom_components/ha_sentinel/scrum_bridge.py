@@ -51,6 +51,7 @@ async def async_forward_to_agy_scrum(
     body: str,
     repo_full_name: str,
     severity: str = "error",
+    priority: str = "",
     source: str = "sentinel",
     dedup_key: str = "",
     executor: str = "auto",
@@ -101,6 +102,8 @@ async def async_forward_to_agy_scrum(
             }
             if issue_number is not None:
                 payload["issue_number"] = int(issue_number)
+            if priority:
+                payload["priority"] = str(priority).upper()
             if pr_number is not None:
                 payload["pr_number"] = int(pr_number)
             await services.async_call(AGY_DOMAIN, AGY_INTAKE_SERVICE, payload, blocking=False)
@@ -109,7 +112,7 @@ async def async_forward_to_agy_scrum(
         fallback: dict[str, Any] = {
             "title": str(title)[:200],
             "prompt": str(body or title),
-            "priority": severity_to_priority(severity),
+            "priority": str(priority).upper() if priority else severity_to_priority(severity),
             "status": status or ("planned" if auto_plan else "backlog"),
         }
         await services.async_call(AGY_DOMAIN, AGY_CREATE_SERVICE, fallback, blocking=False)
