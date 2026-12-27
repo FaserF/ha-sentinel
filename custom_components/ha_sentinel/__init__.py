@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from .pii_migration import async_sanitize_entry_and_registry
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -17,6 +15,7 @@ from .frontend import async_setup_frontend
 from .github_proxy import HaSentinelGitHubProvider, HaSentinelGitHubProxyView
 from .llm_api import async_setup_llm_api
 from .notifications import async_register_draft_action_handlers
+from .pii_migration import async_sanitize_entry_and_registry
 from .services import async_register_services
 from .ws_api import async_setup_ws_api
 
@@ -46,6 +45,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: HaSentinelConfigEntry) -> bool:
     """Set up HA Sentinel from a config entry."""
+    await async_sanitize_entry_and_registry(hass, entry, "HA Sentinel")
     coordinator = HaSentinelCoordinator(hass, entry)
     await coordinator.async_setup()
 

@@ -368,7 +368,7 @@ class DynamicSecurityAnalyzer:
                             )
                         )
                 except ValueError:
-                    pass
+                    _ignored = True
 
         # 3. Compare installed manifest version against latest release (opt-in maintenance)
         if include_maintenance:
