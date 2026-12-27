@@ -167,7 +167,7 @@ async def async_harvest_secrets_with_sources(
 
     try:
         dev_reg = dr.async_get(hass)
-        for device in dev_reg.devices.values():
+        for device in dev_reg.devices:
             _add_label_candidates(collected, getattr(device, "name", None), "device_registry.name", public_lower)
             _add_label_candidates(
                 collected, getattr(device, "name_by_user", None), "device_registry.name_by_user", public_lower
