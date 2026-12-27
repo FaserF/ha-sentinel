@@ -107,6 +107,22 @@ def test_classify_categories_and_security_promotion() -> None:
     assert c_kom.category == "komodo_docker"
     assert c_kom.severity == "security"
 
+    c_manual = classify_update_entity(
+        _fake_state(
+            "update.agy_headless",
+            attrs={
+                "installed_version": "1.0.0",
+                "latest_version": "1.1.0",
+                "supported_features": 1 | 16,
+                "updatable_via_ha": False,
+                "update_method": "docker_compose",
+            },
+        ),
+        MagicMock(platform="agy_headless"),
+    )
+    assert c_manual is not None
+    assert c_manual.supports_install is False
+
 
 def test_windows_soak_guard_and_quarantine() -> None:
     cfg = {

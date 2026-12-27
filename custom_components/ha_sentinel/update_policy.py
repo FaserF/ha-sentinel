@@ -271,7 +271,7 @@ def classify_update_entity(
         security_reasons=sec_reasons,
         release_summary=summary[:400],
         release_url=str(attrs.get("release_url") or ""),
-        supports_install=bool(features & FEATURE_INSTALL),
+        supports_install=bool(features & FEATURE_INSTALL) and attrs.get("updatable_via_ha") is not False,
         supports_backup=bool(features & FEATURE_BACKUP),
         supports_specific_version=bool(features & FEATURE_SPECIFIC_VERSION),
         in_progress=bool(attrs.get("in_progress")),
