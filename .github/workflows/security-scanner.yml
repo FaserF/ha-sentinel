@@ -27,7 +27,9 @@ permissions:
 
 jobs:
   security-scan:
-    uses: FaserF/repo-template/.github/workflows/reusable-security-scanner.yml@v8
+    uses: FaserF/repo-template/.github/workflows/reusable-security-scanner.yml@4d7c21aae204a37725c196967594d874a8c71462
     with:
       mode: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'full' || 'diff' }}
+      strict_security: true
+      template_ref: "4d7c21aae204a37725c196967594d874a8c71462"
     secrets: inherit

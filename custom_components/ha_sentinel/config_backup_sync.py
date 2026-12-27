@@ -274,7 +274,40 @@ class _ConfigBackupSyncMixin:
             except GitHubRateLimitError as err:
                 self._record_rate_limit(err)
             except Exception as err:
+                err_text = str(err)
+                if "not a fast forward" in err_text.lower() or "422" in err_text:
+                    self.sync_status = "remote_ahead"
+                    self.last_error = None
+                    LOGGER.debug(
+                        "Config auto-push deferred because remote branch moved ahead: %s",
+                        err_text,
+                    )
+                    cfg = self._cfg()
+                    if str(cfg.get(CONF_BACKUP_REPO) or ""):
+                        owner, repo = split_repo(str(cfg.get(CONF_BACKUP_REPO) or ""))
+                        branch = self._branch()
+                        ir.async_create_issue(
+                            self.hass,
+                            DOMAIN,
+                            "config_pull_available",
+                            is_fixable=True,
+                            is_persistent=True,
+                            severity=ir.IssueSeverity.WARNING,
+                            translation_key="config_pull_available",
+                            translation_placeholders={
+                                "repo": f"{owner}/{repo}",
+                                "branch": branch,
+                                "sha": "remote",
+                            },
+                            data={
+                                "kind": "config_pull_available",
+                                "repo": f"{owner}/{repo}",
+                                "branch": branch,
+                                "sha": "remote",
+                            },
+                        )
+                    return self.sync_status
                 self.sync_status = "error"
-                self.last_error = str(err)
-                LOGGER.warning("Bidirectional config auto-push failed: %s", err)
+                self.last_error = err_text
+                LOGGER.warning("Bidirectional config auto-push failed: %s", err_text)
         return self.sync_status

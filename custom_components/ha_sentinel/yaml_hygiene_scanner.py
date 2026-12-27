@@ -44,6 +44,7 @@ SKIP_DIRS = frozenset(
         "dummy_files",
     }
 )
+SKIP_DIR_PREFIXES = (".backups_", "backups_", "backups_audit_")
 SKIP_FILES = frozenset({"secrets.fake.yaml"})
 _REDACTED_RE = re.compile(r"\[REDACTED(?:_[A-Z0-9]+)?\]")
 
@@ -135,7 +136,10 @@ def scan_yaml_hygiene(config_dir: Path) -> list[YamlHygieneFinding]:
             continue
         rel = path.relative_to(config_dir).as_posix()
         parts = PurePosixPath(rel).parts
-        if any(p in SKIP_DIRS for p in parts) or path.name.lower() in SKIP_FILES:
+        if (
+            any(p in SKIP_DIRS or p.startswith(SKIP_DIR_PREFIXES) for p in parts)
+            or path.name.lower() in SKIP_FILES
+        ):
             continue
         try:
             if path.stat().st_size > MAX_YAML_BYTES:
