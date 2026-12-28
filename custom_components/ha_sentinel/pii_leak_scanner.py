@@ -16,11 +16,12 @@ from .const import DOMAIN, LOGGER
 ISSUE_ID_LOCAL_PII = "local_pii_leak_summary"
 MAX_SCAN_FILE_BYTES = 1024 * 1024
 SKIP_DIRS = frozenset({
-    ".git", ".github", ".ha_mcp", ".ha_sentinel_rollback", ".storage", ".cloud",
+    ".git", ".github", ".ha_mcp", ".ha_sentinel_rollback", ".faserf_update", ".storage", ".cloud",
     ".cache", "__pycache__", "custom_components", "deps", "tts", "www",
     "backups", "blueprints", "audio_cache", "dummy_files",
 })
 SKIP_FILES = frozenset({"secrets.yaml", "secrets.fake.yaml"})
+_REGISTRY_IGNORED_CATEGORIES = frozenset({"tailnet_host", "cgnat_ip"})
 
 _PII_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
@@ -101,6 +102,8 @@ def _scan_registry_json(config_dir: Path, filename: str, source: str) -> list[Lo
             if not isinstance(val, str):
                 continue
             for cat in _match_categories(val):
+                if cat in _REGISTRY_IGNORED_CATEGORIES:
+                    continue
                 sig = (loc, cat)
                 if sig not in seen:
                     seen.add(sig)
@@ -119,7 +122,10 @@ def _scan_config_files(config_dir: Path) -> list[LocalPiiFinding]:
             continue
         rel = path.relative_to(config_dir).as_posix()
         parts = PurePosixPath(rel).parts
-        if any(p in SKIP_DIRS for p in parts) or path.name.lower() in SKIP_FILES:
+        if (
+            any(p in SKIP_DIRS or p.startswith((".backups_", "backups_")) for p in parts)
+            or path.name.lower() in SKIP_FILES
+        ):
             continue
         try:
             if path.stat().st_size > MAX_SCAN_FILE_BYTES:

@@ -61,6 +61,30 @@ def parse_pypi_requirement(raw: str) -> tuple[str, str | None] | None:
     return req.name, pinned
 
 
+def _osv_is_unpatched_upstream(detail: dict[str, Any], pkg_name: str) -> bool:
+    """Return True if OSV detail lists matching package ranges with zero fixed versions."""
+    affected = detail.get("affected")
+    if not isinstance(affected, list) or not affected:
+        return False
+    pkg_l = pkg_name.lower()
+    matched_ranges = False
+    for aff in affected:
+        if not isinstance(aff, dict):
+            continue
+        pkg = aff.get("package") or {}
+        if str(pkg.get("name") or "").lower() != pkg_l:
+            continue
+        ranges = aff.get("ranges")
+        if not isinstance(ranges, list) or not ranges:
+            continue
+        matched_ranges = True
+        for rng in ranges:
+            for ev in rng.get("events") or []:
+                if isinstance(ev, dict) and ev.get("fixed"):
+                    return False
+    return matched_ranges
+
+
 def _normalize_severity(raw: str | None) -> str:
     """Normalize OSV / GHSA severity string into canonical bucket."""
     val = (raw or "").strip().lower()
@@ -232,6 +256,15 @@ class DynamicSecurityAnalyzer:
                 if not vuln_id:
                     continue
                 detail = await self._async_get_osv_vuln_detail(vuln_id)
+                if _osv_is_unpatched_upstream(detail, pkg):
+                    LOGGER.debug(
+                        "Skipping unpatched upstream OSV advisory %s for %s (%s %s)",
+                        vuln_id,
+                        domain,
+                        pkg,
+                        ver,
+                    )
+                    continue
                 db_spec = detail.get("database_specific") or {}
                 severity = _normalize_severity(str(db_spec.get("severity") or "high"))
                 summary = str(
