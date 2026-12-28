@@ -39,6 +39,12 @@ from .update_actions import (
     parse_notify_services,
 )
 from .update_executor import UpdateExecutor, UpdateRunResult
+from .update_notify_format import (
+    clean_update_display_name,
+    format_failure_or_quarantine,
+    is_german_locale,
+    notification_tag_for_entity,
+)
 from .update_policy import (
     UpdateCandidate,
     UpdateDecision,
@@ -103,6 +109,16 @@ class AutonomousUpdateManager:
         @callback
         def _on_mobile_action(event: Event) -> None:
             action = str(event.data.get("action") or "")
+            if action.startswith("HA_SENTINEL_RETRY:"):
+                eid = action.removeprefix("HA_SENTINEL_RETRY:").strip()
+                if eid:
+                    self._hass.async_create_task(self.async_approve_update(eid))
+                return
+            if action.startswith("HA_SENTINEL_UNQUARANTINE:"):
+                eid = action.removeprefix("HA_SENTINEL_UNQUARANTINE:").strip()
+                if eid:
+                    self._hass.async_create_task(self.async_unquarantine(eid))
+                return
             for prefix, mode in (
                 (UPDATE_MOBILE_APPROVE_PREFIX, "approve"),
                 (UPDATE_MOBILE_DEFER_PREFIX, "defer"),
@@ -240,10 +256,22 @@ class AutonomousUpdateManager:
                         if cand.is_security:
                             security_applied.append(f"{cand.name} ({cand.latest_version})")
                     elif res.status in ("failed", "quarantined"):
+                        is_de = is_german_locale(self._hass)
+                        title, msg, actions = format_failure_or_quarantine(
+                            name=cand.name,
+                            entity_id=cand.entity_id,
+                            version=cand.latest_version,
+                            status=res.status,
+                            reason=res.message,
+                            attempts=res.attempts,
+                            is_de=is_de,
+                        )
                         await self._async_notify(
                             "failure_quarantine",
-                            f"Update {res.status.title()}: {cand.name}",
-                            f"{cand.entity_id} {cand.latest_version} -> {res.message} (attempt {res.attempts})",
+                            title,
+                            msg,
+                            tag=notification_tag_for_entity(cand.entity_id),
+                            mobile_actions=actions,
                         )
 
             restart_status = "none"
@@ -281,21 +309,22 @@ class AutonomousUpdateManager:
             "token": token,
             "created_at": datetime.now(UTC).isoformat(),
         }
+        is_de = is_german_locale(self._hass)
+        clean_name = clean_update_display_name(cand.name, cand.entity_id)
         q = urlencode({"entity_id": cand.entity_id, "token": token})
         msg = (
-            f"**{cand.name}** (`{cand.entity_id}`)\n"
-            f"Version: `{cand.installed_version}` → `{cand.latest_version}`\n"
-            f"Category: `{cand.category}` · Severity: `{cand.severity.upper()}`\n"
-            f"Approve: {UPDATE_ACTION_URL_PATH}?{q}&decision=approve"
+            f"v{cand.installed_version} → v{cand.latest_version} · {cand.severity.upper()}\n"
+            f"{UPDATE_ACTION_URL_PATH}?{q}&decision=approve"
         )
         await self._async_notify(
             "approval_needed",
-            f"Update Approval Needed: {cand.name}",
+            f"Update freigeben: {clean_name}" if is_de else f"Update Approval Needed: {clean_name}",
             msg,
+            tag=notification_tag_for_entity(cand.entity_id),
             mobile_actions=[
-                {"action": f"{UPDATE_MOBILE_APPROVE_PREFIX}{token}", "title": "Approve & Install"},
-                {"action": f"{UPDATE_MOBILE_DEFER_PREFIX}{token}", "title": "Defer 24h"},
-                {"action": f"{UPDATE_MOBILE_SKIP_PREFIX}{token}", "title": "Skip Version"},
+                {"action": f"{UPDATE_MOBILE_APPROVE_PREFIX}{token}", "title": "Installieren" if is_de else "Approve & Install"},
+                {"action": f"{UPDATE_MOBILE_DEFER_PREFIX}{token}", "title": "24h später" if is_de else "Defer 24h"},
+                {"action": f"{UPDATE_MOBILE_SKIP_PREFIX}{token}", "title": "Überspringen" if is_de else "Skip Version"},
             ],
         )
 
@@ -305,20 +334,34 @@ class AutonomousUpdateManager:
         title: str,
         message: str,
         *,
+        tag: str | None = None,
         mobile_actions: list[dict[str, str]] | None = None,
     ) -> None:
         verb = str(self._coord.config.get(CONF_UPDATE_NOTIFY_VERBOSITY) or "balanced")
         if verb == "errors_only" and kind not in ("approval_needed", "failure_quarantine"):
             return
+        notif_id = tag or f"{DOMAIN}_upd_{kind}"
         persistent_notification.async_create(
-            self._hass, message, title=title, notification_id=f"{DOMAIN}_upd_{kind}"
+            self._hass, message, title=title, notification_id=notif_id
         )
+        is_de = is_german_locale(self._hass)
+        group_label = "System & Netzwerk" if is_de else "System & Network"
         for dom, svc in parse_notify_services(self._coord.config.get(CONF_UPDATE_NOTIFY_SERVICES)):
             if not self._hass.services.has_service(dom, svc):
                 continue
             payload: dict[str, Any] = {"title": title, "message": message}
-            if mobile_actions and svc.startswith("mobile_app_"):
-                payload["data"] = {"actions": mobile_actions}
+            if svc.startswith("mobile_app_"):
+                data: dict[str, Any] = {
+                    "group": group_label,
+                    "channel": group_label,
+                    "url": "/ha-sentinel",
+                    "clickAction": "/ha-sentinel",
+                }
+                if tag:
+                    data["tag"] = tag
+                if mobile_actions:
+                    data["actions"] = mobile_actions[:3]
+                payload["data"] = data
             try:
                 await self._hass.services.async_call(dom, svc, payload)
             except Exception as err:

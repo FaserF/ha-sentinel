@@ -283,7 +283,7 @@ def classify_update_entity(
 
     return UpdateCandidate(
         entity_id=entity_id,
-        name=str(attrs.get("friendly_name") or entity_id),
+        name=str(attrs.get("friendly_name") or entity_id).strip().replace(" Update Update", " Update"),
         category=cat_id,
         risk_tier=str(cat_cfg.get("risk_tier") or "medium"),
         dependency_group=str(cat_cfg.get("dependency_group") or "edge_device"),
