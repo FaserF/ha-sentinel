@@ -308,6 +308,24 @@
       "updated_at": "2026-12-23T03:00:53.597639+00:00"
     },
     {
+      "repository": "FaserF/ha-infisical",
+      "domain": "infisical",
+      "name": "Infisical",
+      "owner": "FaserF",
+      "visibility": "public",
+      "default_metrics": [
+        "main_entities_count",
+        "analytics_opt_in",
+        "auto_issue_opt_in"
+      ],
+      "custom_metrics_supported": true,
+      "discovery_pr_url": null,
+      "discussion_number": null,
+      "status": "active",
+      "added_at": "2026-12-28T02:40:05.165984+00:00",
+      "updated_at": "2026-12-28T02:40:05.165984+00:00"
+    },
+    {
       "repository": "FaserF/ha-kadermanager",
       "domain": "kadermanager",
       "name": "Kadermanager",
@@ -342,6 +360,24 @@
       "status": "active",
       "added_at": "2026-12-23T03:00:53.597639+00:00",
       "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-mail-hub",
+      "domain": "mail_hub",
+      "name": "Mail Hub",
+      "owner": "FaserF",
+      "visibility": "public",
+      "default_metrics": [
+        "main_entities_count",
+        "analytics_opt_in",
+        "auto_issue_opt_in"
+      ],
+      "custom_metrics_supported": true,
+      "discovery_pr_url": null,
+      "discussion_number": null,
+      "status": "active",
+      "added_at": "2026-12-28T02:40:05.165984+00:00",
+      "updated_at": "2026-12-28T02:40:05.165984+00:00"
     },
     {
       "repository": "FaserF/ha-mcphub",
@@ -526,7 +562,7 @@
     {
       "repository": "FaserF/ha-smarthome-launcher",
       "domain": "smarthome_launcher",
-      "name": "Smart Home Launcher",
+      "name": "Cevlon",
       "owner": "FaserF",
       "visibility": "public",
       "default_metrics": [
@@ -539,7 +575,7 @@
       "discussion_number": null,
       "status": "active",
       "added_at": "2026-12-23T19:27:13.959692+00:00",
-      "updated_at": "2026-12-23T19:27:13.959692+00:00"
+      "updated_at": "2026-12-28T02:40:05.165984+00:00"
     },
     {
       "repository": "FaserF/ha-speedport",
@@ -558,6 +594,24 @@
       "status": "active",
       "added_at": "2026-12-23T03:00:53.597639+00:00",
       "updated_at": "2026-12-23T03:00:53.597639+00:00"
+    },
+    {
+      "repository": "FaserF/ha-tado-aa",
+      "domain": "tado_aa",
+      "name": "Tado Auto-Assist",
+      "owner": "FaserF",
+      "visibility": "public",
+      "default_metrics": [
+        "main_entities_count",
+        "analytics_opt_in",
+        "auto_issue_opt_in"
+      ],
+      "custom_metrics_supported": true,
+      "discovery_pr_url": null,
+      "discussion_number": null,
+      "status": "active",
+      "added_at": "2026-12-28T02:40:05.165984+00:00",
+      "updated_at": "2026-12-28T02:40:05.165984+00:00"
     },
     {
       "repository": "FaserF/ha-tado_aa",
