@@ -480,25 +480,15 @@ class DependencyPRManager:
         self._prs.pop(key, None)
         repo_key = repo.lower()
         if repo_key in self._repo_prs:
-            self._repo_prs[repo_key] = [
-                p for p in self._repo_prs[repo_key] if p.number != number
-            ]
+            self._repo_prs[repo_key] = [p for p in self._repo_prs[repo_key] if p.number != number]
         self._notify_sync()
         return result if isinstance(result, dict) else {"merged": True}
 
     def snapshot(self) -> dict[str, Any]:
         """Return JSON-serializable state snapshot for WS API and frontend panel."""
+        sorted_prs = sorted(self._prs.values(), key=lambda p: (p.repo.lower(), p.number))
         return {
-            "enabled": self.enabled,
-            "repos": self.repos,
-            "poll_hours": self.poll_hours,
-            "merge_method": self.merge_method,
-            "last_checked_at": self._last_checked_at,
-            "last_error": self._last_error,
-            "prs": [
-                pr.to_dict()
-                for pr in sorted(
-                    self._prs.values(), key=lambda p: (p.repo.lower(), p.number)
-                )
-            ],
+            "enabled": self.enabled, "repos": self.repos, "poll_hours": self.poll_hours,
+            "merge_method": self.merge_method, "last_checked_at": self._last_checked_at,
+            "last_error": self._last_error, "prs": [pr.to_dict() for pr in sorted_prs],
         }

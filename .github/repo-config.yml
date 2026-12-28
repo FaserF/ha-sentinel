@@ -92,3 +92,13 @@ preflight:
   - package-lock.json
   - CHANGELOG.md
   - AGENTS.md
+line_limit:
+  exclude:
+  - path: catalog/analytics.json
+    reason: Generated integration catalog data file synced across fleet.
+  - path: catalog/integrations.json
+    reason: Generated integration catalog data file synced across fleet.
+  - path: custom_components/ha_sentinel/catalog_fallback/analytics.json
+    reason: Bundled fallback mirror of catalog/analytics.json data file.
+  - path: custom_components/ha_sentinel/catalog_fallback/integrations.json
+    reason: Bundled fallback mirror of catalog/integrations.json data file.

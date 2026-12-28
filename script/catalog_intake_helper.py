@@ -69,8 +69,11 @@ def _gh_get(path: str, token: str | None) -> Any:
     }
     if token:
         headers["Authorization"] = f"token {token}"
-    req = urllib.request.Request(f"https://api.github.com{path}", headers=headers)
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    url = f"https://api.github.com{path}"
+    if not url.startswith("https://"):
+        raise ValueError(f"Unsupported URL scheme: {url}")
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=20) as resp:  # nosec B310 - scheme validated as https://
         return json.loads(resp.read().decode("utf-8"))
 
 

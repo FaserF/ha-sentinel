@@ -101,7 +101,7 @@ def _scan_redacted_placeholders(rel: str, text: str) -> list[YamlHygieneFinding]
 def _scan_input_initial(rel: str, text: str) -> list[YamlHygieneFinding]:
     """Detect input_* helpers defining initial:, which resets persisted state on restart."""
     try:
-        parsed = yaml.load(text, Loader=_SafeHaYamlLoader)
+        parsed = yaml.load(text, Loader=_SafeHaYamlLoader)  # nosec B506 - subclasses yaml.SafeLoader
     except yaml.YAMLError as err:
         LOGGER.debug("Skipping unparseable YAML %s during hygiene scan: %s", rel, err)
         return []

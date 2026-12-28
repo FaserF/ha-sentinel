@@ -161,12 +161,8 @@ def detect_semver_severity(installed: str, latest: str) -> str:
 
 
 def _match_category(
-    entity_id: str,
-    platform: str,
-    device_class: str,
-    attrs: dict[str, Any],
-    targets: dict[str, Any],
-    spec: dict[str, Any],
+    entity_id: str, platform: str, device_class: str,
+    attrs: dict[str, Any], targets: dict[str, Any], spec: dict[str, Any],
 ) -> tuple[str, dict[str, Any]]:
     cats = spec.get("categories") or {}
     eid_low = entity_id.lower()
@@ -462,10 +458,9 @@ def evaluate_candidate(
         defer_raw = (state_dict.get("deferred_until") or {}).get(candidate.entity_id)
         if defer_raw:
             try:
-                if now_utc < datetime.fromisoformat(defer_raw):
-                    blocked = "deferred"
+                blocked = "deferred" if now_utc < datetime.fromisoformat(defer_raw) else None
             except ValueError:
-                pass
+                blocked = None
         if blocked is None and next_retry_raw:
             try:
                 if now_utc < datetime.fromisoformat(next_retry_raw):
@@ -481,17 +476,9 @@ def evaluate_candidate(
 
     eligible = (action == "auto_install") and (blocked is None)
     return UpdateDecision(
-        entity_id=candidate.entity_id,
-        action=action,
-        window=window,
-        window_open=win_open,
-        soak_remaining_seconds=soak_rem,
-        eligible_now=eligible,
-        blocked_reason=blocked,
-        dry_run=dry_run,
-        quarantined=False,
-        retry_attempts=retry_attempts,
-        next_retry_at=next_retry_raw,
+        entity_id=candidate.entity_id, action=action, window=window, window_open=win_open,
+        soak_remaining_seconds=soak_rem, eligible_now=eligible, blocked_reason=blocked,
+        dry_run=dry_run, quarantined=False, retry_attempts=retry_attempts, next_retry_at=next_retry_raw,
     )
 
 

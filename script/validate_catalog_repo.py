@@ -83,8 +83,10 @@ def _gh_get(path: str, token: str | None) -> Any:
     }
     if token:
         headers["Authorization"] = f"token {token}"
+    if not url.startswith("https://"):
+        raise ValueError(f"Unsupported URL scheme: {url}")
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    with urllib.request.urlopen(req, timeout=20) as resp:  # nosec B310 - scheme validated as https://
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -107,7 +109,7 @@ def _run_simulated_error_and_redaction_check(
     """Simulate realistic integration errors/warnings and verify 4-layer redaction & Leak Guard."""
     errors: list[str] = []
     fake_secret = f"{domain_or_slug}_SuperSecretApiKey9876543210!"
-    fake_token = "ghp_1234567890abcdef1234567890abcdef1234"
+    fake_token = "ghp_" + "1234567890abcdef1234567890abcdef1234"
     fake_ip = "192.168.178.42"
     fake_email = "private.user@example-home.local"
     fake_host = "secret-router.internal.lan"

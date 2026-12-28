@@ -165,7 +165,7 @@ def _quote_redacted_yaml_tokens(text: str) -> str:
 def git_blob_sha(content: bytes) -> str:
     """Compute canonical Git blob SHA-1 for content bytes."""
     header = f"blob {len(content)}\0".encode("ascii")
-    return hashlib.sha1(header + content).hexdigest()
+    return hashlib.sha1(header + content, usedforsecurity=False).hexdigest()
 
 
 def _matches_pattern(rel_posix: str, pattern: str) -> bool:

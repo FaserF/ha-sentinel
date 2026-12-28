@@ -160,9 +160,9 @@ def parse_addon_log_lines(
         if not stripped or _DECORATIVE_LINE_RE.match(stripped):
             continue
 
-        line_hash = hashlib.sha1(stripped.encode("utf-8", errors="ignore")).hexdigest()[
-            :12
-        ]
+        line_hash = hashlib.sha1(
+            stripped.encode("utf-8", errors="ignore"), usedforsecurity=False
+        ).hexdigest()[:12]
         already_seen = line_hash in seen_hashes
         if not already_seen:
             seen_hashes.append(line_hash)

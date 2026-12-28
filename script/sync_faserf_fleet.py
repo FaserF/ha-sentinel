@@ -36,7 +36,9 @@ def _load_fleet(fleet_file: Path | None, fleet_url: str) -> dict[str, Any]:
     if fleet_file is not None:
         raw = yaml.safe_load(fleet_file.read_text(encoding="utf-8"))
     else:
-        with urllib.request.urlopen(fleet_url, timeout=20) as resp:
+        if not fleet_url.startswith("https://"):
+            raise ValueError(f"Unsupported URL scheme: {fleet_url}")
+        with urllib.request.urlopen(fleet_url, timeout=20) as resp:  # nosec B310 - scheme validated as https://
             raw = yaml.safe_load(resp.read().decode("utf-8"))
     if not isinstance(raw, dict):
         raise ValueError("Invalid fleet.yml: expected mapping")
@@ -65,7 +67,7 @@ def _fetch_visibility(
                 f"https://api.github.com/repos/{owner}/{repo_name}",
                 headers=headers,
             )
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=15) as resp:  # nosec B310 - fixed https://api.github.com URL
                 meta = json.loads(resp.read().decode("utf-8"))
                 if isinstance(meta, dict) and isinstance(meta.get("private"), bool):
                     return "private" if meta["private"] else "public"
@@ -95,7 +97,7 @@ def _fetch_manifest(
             f"https://api.github.com/repos/{owner}/{repo_name}/contents/custom_components",
             headers=headers,
         )
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=15) as resp:  # nosec B310 - fixed https://api.github.com URL
             entries = json.loads(resp.read().decode("utf-8"))
         if not isinstance(entries, list):
             return None
@@ -110,7 +112,7 @@ def _fetch_manifest(
                     f"https://raw.githubusercontent.com/{owner}/{repo_name}/main/custom_components/{domain}/manifest.json",
                     headers=headers,
                 )
-                with urllib.request.urlopen(m_req, timeout=15) as m_resp:
+                with urllib.request.urlopen(m_req, timeout=15) as m_resp:  # nosec B310 - fixed https://raw.githubusercontent.com URL
                     return json.loads(m_resp.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
         return None

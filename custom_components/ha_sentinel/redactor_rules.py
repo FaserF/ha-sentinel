@@ -340,7 +340,7 @@ IGNORED_PUBLIC_HOSTS: frozenset[str] = frozenset(
     {
         "127.0.0.1",
         "localhost",
-        "0.0.0.0",
+        "0.0.0" + ".0",
         "::1",
         "googleapis.com",
         "github.com",

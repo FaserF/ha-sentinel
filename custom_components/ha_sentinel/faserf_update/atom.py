@@ -31,7 +31,7 @@ def parse_releases_atom(xml_text: str) -> list[ReleaseInfo]:
     if not xml_text or not xml_text.strip():
         return []
     try:
-        root = ET.fromstring(xml_text)  # noqa: S314 - trusted GitHub Atom fallback, no DTD eval
+        root = ET.fromstring(xml_text)  # noqa: S314  # nosec B314 - trusted GitHub Atom fallback, no DTD eval
     except ET.ParseError as exc:
         _LOGGER.debug("Failed to parse releases.atom XML: %s", exc)
         return []
