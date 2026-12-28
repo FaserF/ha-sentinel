@@ -13,7 +13,13 @@ from homeassistant.components.backup import (
 )
 from homeassistant.core import HomeAssistant, callback
 
-from .const import DATA_BACKUP_AGENT_LISTENERS, DOMAIN, LOGGER
+from .const import (
+    CONF_BACKUP_PULL_MODE,
+    DATA_BACKUP_AGENT_LISTENERS,
+    DEFAULT_BACKUP_PULL_MODE,
+    DOMAIN,
+    LOGGER,
+)
 
 if TYPE_CHECKING:
     from homeassistant.components.backup import OnProgressCallback
@@ -98,6 +104,15 @@ class HaSentinelBackupAgent(BackupAgent):
                 reason="ha_backup_agent",
                 backup_id=backup.backup_id,
             )
+            cfg = getattr(self._coordinator, "config", None) or {}
+            pull_mode = str(
+                cfg.get(CONF_BACKUP_PULL_MODE) or DEFAULT_BACKUP_PULL_MODE
+            ).lower()
+            sync_fn = getattr(
+                self._coordinator.config_backup, "async_sync_bidirectional", None
+            )
+            if pull_mode == "auto" and callable(sync_fn):
+                await sync_fn()
             self._coordinator.async_set_updated_data(
                 self._coordinator._build_snapshot()
             )
@@ -182,7 +197,8 @@ class HaSentinelBackupAgent(BackupAgent):
 
     @override
     async def async_delete_backup(self, backup_id: str, **kwargs: Any) -> None:
-        """Reject deletion because Git history backups are append-only/immutable."""
-        raise BackupAgentError(
-            "Git history config backups are immutable and cannot be deleted from Home Assistant."
+        """No-op retention deletion because Git history backups are append-only."""
+        LOGGER.info(
+            "Git history config backups are immutable; skipping retention delete for %s",
+            backup_id,
         )

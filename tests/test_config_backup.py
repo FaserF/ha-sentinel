@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from homeassistant.components.backup import AgentBackup, BackupAgentError
+from homeassistant.components.backup import AgentBackup
 
 from custom_components.ha_sentinel.auth import (
     GitHubAuthError,
@@ -320,10 +320,12 @@ async def test_pull_config_rolls_back_on_invalid_yaml(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_backup_agent_ignores_stream_and_rejects_delete() -> None:
+async def test_backup_agent_ignores_stream_and_noops_delete() -> None:
     coord = SimpleNamespace(
+        config={CONF_BACKUP_PULL_MODE: "manual"},
         config_backup=SimpleNamespace(
             async_backup_config=AsyncMock(),
+            async_sync_bidirectional=AsyncMock(),
         ),
         async_set_updated_data=MagicMock(),
         _build_snapshot=MagicMock(return_value={}),
@@ -359,10 +361,54 @@ async def test_backup_agent_ignores_stream_and_rejects_delete() -> None:
     coord.config_backup.async_backup_config.assert_awaited_once_with(
         reason="ha_backup_agent", backup_id="b1"
     )
+    coord.config_backup.async_sync_bidirectional.assert_not_awaited()
     assert progress.call_count == 2
 
-    with pytest.raises(BackupAgentError):
-        await agent.async_delete_backup("b1")
+    assert await agent.async_delete_backup("b1") is None
+
+
+@pytest.mark.asyncio
+async def test_backup_agent_runs_bidirectional_sync_when_auto_pull() -> None:
+    coord = SimpleNamespace(
+        config={CONF_BACKUP_PULL_MODE: "auto"},
+        config_backup=SimpleNamespace(
+            async_backup_config=AsyncMock(),
+            async_sync_bidirectional=AsyncMock(return_value="synced"),
+        ),
+        async_set_updated_data=MagicMock(),
+        _build_snapshot=MagicMock(return_value={}),
+        hass=SimpleNamespace(config=SimpleNamespace(version="2026.12.0")),
+    )
+    entry = SimpleNamespace(title="HA Sentinel", entry_id="entry1")
+    agent = HaSentinelBackupAgent(coord, entry)
+
+    async def _stream() -> AsyncIterator[bytes]:
+        yield b"ignored"
+
+    async def _open_stream() -> AsyncIterator[bytes]:
+        return _stream()
+
+    backup = AgentBackup(
+        addons=[],
+        backup_id="b2",
+        database_included=False,
+        date="2026-12-28T00:00:00+00:00",
+        extra_metadata={},
+        folders=[],
+        homeassistant_included=True,
+        homeassistant_version="2026.12.0",
+        name="Config sync",
+        protected=False,
+        size=7,
+    )
+    await agent.async_upload_backup(
+        open_stream=_open_stream, backup=backup, on_progress=MagicMock()
+    )
+    coord.config_backup.async_backup_config.assert_awaited_once_with(
+        reason="ha_backup_agent", backup_id="b2"
+    )
+    coord.config_backup.async_sync_bidirectional.assert_awaited_once()
+    coord.async_set_updated_data.assert_called_once()
 
 
 @pytest.mark.asyncio
