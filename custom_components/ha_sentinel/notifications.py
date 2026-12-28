@@ -190,14 +190,17 @@ class DraftActionView(HomeAssistantView):
                 created = await coord.async_approve_draft(draft_id)
             except Exception as err:
                 LOGGER.error(
-                    "Interactive draft approval failed for %s: %s", draft_id, err
+                    "Interactive draft approval failed for %s: %s",
+                    draft_id,
+                    err,
+                    exc_info=True,
                 )
                 return web.Response(
                     status=500,
                     content_type="text/html",
                     text=_render_html_page(
                         "Approval Failed",
-                        f"<p>{html.escape(str(err))}</p>",
+                        "<p>Draft approval failed. Check Home Assistant logs for details.</p>",
                     ),
                 )
             issue_url = html.escape(str(created.get("html_url") or ""))

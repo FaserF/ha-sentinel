@@ -51,24 +51,25 @@ from .supervisor_client import async_list_addons_and_repos
 _SLUG_HASH_RE = re.compile(r"^[0-9a-f]{6,12}_(.+)$", re.IGNORECASE)
 
 
-def parse_github_repo(url: str | None) -> tuple[str, str] | None:
-    """Extract (owner, repo) from a GitHub URL if valid."""
+def parse_github_repo(
+    url: str | None, *, allow_shorthand: bool = False
+) -> tuple[str, str] | None:
+    """Extract (owner, repo) from a GitHub URL (or 'owner/repo' if allow_shorthand)."""
     if not url or not isinstance(url, str):
         return None
     cleaned = url.strip()
-    if "github.com" not in cleaned.lower():
+    if not cleaned:
         return None
     parsed = urlparse(cleaned)
-    host = parsed.netloc.lower()
+    host = (parsed.hostname or "").lower()
     if host not in ("github.com", "www.github.com"):
+        if allow_shorthand and "://" not in cleaned and not cleaned.startswith("//"):
+            return parse_github_repo(f"https://github.com/{cleaned.strip('/')}")
         return None
     parts = [part for part in parsed.path.split("/") if part]
     if len(parts) < 2:
         return None
-    owner = parts[0].strip()
-    repo = parts[1].strip()
-    if repo.endswith(".git"):
-        repo = repo[:-4]
+    owner, repo = parts[0].strip(), parts[1].strip().removesuffix(".git")
     if not owner or not repo or owner.lower() in ("orgs", "users", "topics", "apps"):
         return None
     return owner, repo
@@ -336,11 +337,7 @@ def apply_target_policies(
         decision = decisions.get(target.target_key)
 
         if override.repo_override:
-            parsed = parse_github_repo(
-                override.repo_override
-                if "github.com" in override.repo_override.lower()
-                else f"https://github.com/{override.repo_override.strip('/')}"
-            )
+            parsed = parse_github_repo(override.repo_override, allow_shorthand=True)
             if parsed:
                 target.repo_owner, target.repo_name = parsed
                 target.repo_url = f"https://github.com/{parsed[0]}/{parsed[1]}"

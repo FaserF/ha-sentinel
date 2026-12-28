@@ -67,13 +67,7 @@ class _HaSentinelConfigFlowPart2Mixin:
             discovery_info.get("repository") or discovery_info.get("repo") or ""
         ).strip()
         parsed = (
-            parse_github_repo(
-                repo_raw
-                if "github.com" in repo_raw.lower()
-                else f"https://github.com/{repo_raw.strip('/')}"
-            )
-            if repo_raw
-            else None
+            parse_github_repo(repo_raw, allow_shorthand=True) if repo_raw else None
         )
         full_repo = f"{parsed[0]}/{parsed[1]}" if parsed else repo_raw
         is_faserf = is_faserf_owner(parsed[0]) if parsed else False

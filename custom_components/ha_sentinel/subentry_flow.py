@@ -80,11 +80,7 @@ class RepositorySubentryFlow(ConfigSubentryFlow):
                 self._pending_is_official = bool(target.is_official or target.is_faserf)
                 return await self.async_step_configure()
             raw_repo = str(user_input.get(CONF_SUBENTRY_REPO) or "").strip()
-            parsed = parse_github_repo(
-                raw_repo
-                if "github.com" in raw_repo.lower()
-                else f"https://github.com/{raw_repo.strip('/')}"
-            )
+            parsed = parse_github_repo(raw_repo, allow_shorthand=True)
             if parsed:
                 self._pending_repo = f"{parsed[0]}/{parsed[1]}"
                 self._pending_domain = parsed[1].lower()

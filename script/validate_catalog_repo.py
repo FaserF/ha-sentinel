@@ -167,10 +167,17 @@ def _run_simulated_error_and_redaction_check(
         msg_res = redactor.redact(ev.message)
         tb_res = redactor.redact(ev.traceback)
         combined = f"{msg_res.text}\n{tb_res.text}"
-        for leaked in (fake_secret, fake_token, fake_ip, fake_email, fake_host):
+        simulated_literals = (
+            ("api_secret", fake_secret),
+            ("token", fake_token),
+            ("ip", fake_ip),
+            ("email", fake_email),
+            ("hostname", fake_host),
+        )
+        for label, leaked in simulated_literals:
             if leaked in combined:
                 errors.append(
-                    f"Redaction failure: sensitive literal '{leaked[:12]}...' survived masking for {owner}/{repo}"
+                    f"Redaction failure: simulated {label} survived masking for {owner}/{repo}"
                 )
         fp = compute_fingerprint(target, ev)
         if len(fp) != 16:
