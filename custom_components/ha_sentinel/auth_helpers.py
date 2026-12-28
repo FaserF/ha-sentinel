@@ -25,6 +25,7 @@ from .const import (
     CONF_OAUTH_CLIENT_ID,
     CONF_PRIVATE_KEY,
     DEFAULT_AUTH_METHOD,
+    DEFAULT_OAUTH_SCOPES,
     GITHUB_API_BASE,
 )
 from .models import GitHubAccount
@@ -68,7 +69,7 @@ def _github_headers(
 async def async_request_device_code(
     session: aiohttp.ClientSession,
     client_id: str,
-    scope: str = "public_repo",
+    scope: str = DEFAULT_OAUTH_SCOPES,
 ) -> dict[str, Any]:
     """Initiate GitHub OAuth Device Flow and return verification details."""
     if not client_id.strip():
@@ -291,5 +292,3 @@ def extract_accounts_from_config(config: dict[str, Any]) -> dict[str, GitHubAcco
                 token=fb_token,
             )
     return accounts
-
-

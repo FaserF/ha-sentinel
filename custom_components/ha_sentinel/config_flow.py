@@ -32,6 +32,7 @@ class HaSentinelConfigFlow(
         self._options: dict[str, Any] = {}
         self._device_info: dict[str, Any] = {}
         self._device_for_fallback: bool = False
+        self._device_for_reauth: bool = False
         self._device_task: asyncio.Task[None] | None = None
         self._device_error: str | None = None
         self._device_error_code: str = "device_flow_error"

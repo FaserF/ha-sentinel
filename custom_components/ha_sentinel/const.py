@@ -39,6 +39,7 @@ DEFAULT_AUTH_METHOD: Final = AUTH_DEVICE_FLOW
 
 # Public GitHub OAuth App Client ID (RFC 8628 Device Flow; no client secret required)
 DEFAULT_OAUTH_CLIENT_ID: Final = "Ov23liE95Rkax0xQLKIe"
+DEFAULT_OAUTH_SCOPES: Final = "gist project read:org read:packages repo workflow"
 
 # Config / Auth / Multi-account keys
 CONF_AUTH_METHOD: Final = "auth_method"

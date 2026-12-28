@@ -71,6 +71,7 @@ class _HaSentinelConfigFlowPart1Mixin:
         _device_error: Any
         _device_error_code: Any
         _device_for_fallback: Any
+        _device_for_reauth: Any
         _device_info: Any
         _device_task: Any
         _get_reauth_entry: Any
@@ -258,6 +259,8 @@ class _HaSentinelConfigFlowPart1Mixin:
         )
         if self._device_error or not has_token:
             return self.async_show_progress_done(next_step_id="device_flow_failed")
+        if self._device_for_reauth:
+            return self.async_show_progress_done(next_step_id="reauth_finish")
         return self.async_show_progress_done(next_step_id="scope")
 
     async def _async_run_device_poll(self) -> None:
@@ -398,10 +401,28 @@ class _HaSentinelConfigFlowPart1Mixin:
         """Handle reauthentication request when GitHub credentials fail."""
         return await self.async_step_reauth_confirm()
 
+    async def async_step_reauth_finish(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Persist renewed Device Flow token on the existing config entry."""
+        entry = self._get_reauth_entry()
+        updates = dict(entry.data)
+        updates[CONF_AUTH_METHOD] = AUTH_DEVICE_FLOW
+        updates[CONF_OAUTH_CLIENT_ID] = str(
+            self._data.get(CONF_OAUTH_CLIENT_ID)
+            or entry.data.get(CONF_OAUTH_CLIENT_ID)
+            or DEFAULT_OAUTH_CLIENT_ID
+        ).strip()
+        updates[CONF_GITHUB_TOKEN] = str(self._data.get(CONF_GITHUB_TOKEN) or "")
+        updates[CONF_GITHUB_TOKEN] = updates[CONF_GITHUB_TOKEN].strip()
+        updates[CONF_GITHUB_USER] = str(self._data.get(CONF_GITHUB_USER) or "").strip()
+        self._device_for_reauth = False
+        return self.async_update_reload_and_abort(entry, data=updates)
+
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Re-enter token or PEM credentials on reauthentication."""
+        """Re-authenticate via Device Flow (default), PAT, or GitHub App PEM."""
         errors: dict[str, str] = {}
         entry = self._get_reauth_entry()
         method = entry.data.get(CONF_AUTH_METHOD, AUTH_PAT)
@@ -421,33 +442,59 @@ class _HaSentinelConfigFlowPart1Mixin:
                         user_input[CONF_PRIVATE_KEY]
                     ).strip()
                     updates[CONF_INSTALLATION_ID] = meta["installation_id"]
+                elif method == AUTH_DEVICE_FLOW:
+                    client_id = str(
+                        user_input.get(CONF_OAUTH_CLIENT_ID)
+                        or entry.data.get(CONF_OAUTH_CLIENT_ID)
+                        or DEFAULT_OAUTH_CLIENT_ID
+                    ).strip()
+                    self._device_info = await async_request_device_code(
+                        session, client_id
+                    )
+                    self._data[CONF_OAUTH_CLIENT_ID] = client_id
+                    self._device_for_fallback = False
+                    self._device_for_reauth = True
+                    self._device_task = None
+                    self._device_error = None
+                    self._device_error_code = "device_flow_error"
+                    return await self.async_step_device_flow_wait()
                 else:
                     token = str(user_input[CONF_GITHUB_TOKEN]).strip()
                     info = await async_validate_pat(session, token)
                     updates[CONF_GITHUB_TOKEN] = token
                     updates[CONF_GITHUB_USER] = info.get("login", "")
             except GitHubAuthError:
-                errors["base"] = "invalid_auth"
+                errors["base"] = (
+                    "device_flow_error"
+                    if method == AUTH_DEVICE_FLOW
+                    else "invalid_auth"
+                )
             else:
                 return self.async_update_reload_and_abort(entry, data=updates)
 
-        schema = (
-            vol.Schema(
+        if method == AUTH_GITHUB_APP:
+            schema = vol.Schema(
                 {
                     vol.Required(CONF_PRIVATE_KEY): TextSelector(
                         TextSelectorConfig(multiline=True)
                     )
                 }
             )
-            if method == AUTH_GITHUB_APP
-            else vol.Schema(
+        elif method == AUTH_DEVICE_FLOW:
+            default_cid = str(
+                entry.data.get(CONF_OAUTH_CLIENT_ID) or DEFAULT_OAUTH_CLIENT_ID
+            ).strip()
+            schema = vol.Schema(
+                {vol.Required(CONF_OAUTH_CLIENT_ID, default=default_cid): str}
+            )
+        else:
+            schema = vol.Schema(
                 {
                     vol.Required(CONF_GITHUB_TOKEN): TextSelector(
                         TextSelectorConfig(type=TextSelectorType.PASSWORD)
                     )
                 }
             )
-        )
         return self.async_show_form(
             step_id="reauth_confirm", data_schema=schema, errors=errors
         )
