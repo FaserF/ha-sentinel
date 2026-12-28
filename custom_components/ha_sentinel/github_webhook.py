@@ -210,6 +210,7 @@ class HaSentinelGitHubWebhookManager:
         self._last_invalid_sig_warn_at: float = 0.0
         self._invalid_sig_suppressed: int = 0
         self._fanout_cooldown_until: dict[str, float] = {}
+        self._fanout_sems: dict[str, asyncio.Semaphore] = {}
         self.last_received_at: float | None = None
         self.delivery_count: int = 0
         self.dedup_hits: int = 0
@@ -447,44 +448,41 @@ class HaSentinelGitHubWebhookManager:
                 LOGGER.debug("Webhook update_manager evaluate failed: %s", err)
 
     async def _async_fanout_one(
-        self,
-        target: dict[str, Any],
-        raw_body: bytes,
-        *,
-        event_type: str,
-        delivery_id: str,
+        self, target: dict[str, Any], raw_body: bytes, *, event_type: str, delivery_id: str,
     ) -> None:
         name = str(target.get("name") or target.get("url"))
         url = str(target.get("url") or "").strip()
         if time.monotonic() < self._fanout_cooldown_until.get(url, 0.0):
             return
-        secret = str(target.get("secret") or self.webhook_secret).strip()
+        sem = self._fanout_sems.setdefault(url, asyncio.Semaphore(2))
         headers = {
             "Content-Type": "application/json",
             "X-GitHub-Event": event_type,
             "X-GitHub-Delivery": delivery_id,
             "X-Sentinel-Relay-Source": self.relay_source,
-            "X-Hub-Signature-256": compute_hub_signature(secret, raw_body),
+            "X-Hub-Signature-256": compute_hub_signature(str(target.get("secret") or self.webhook_secret).strip(), raw_body),
         }
         session: aiohttp.ClientSession = self._coordinator.auth._session
         last_err: str | None = None
-        for attempt in range(1, _FANOUT_MAX_RETRIES + 1):
-            try:
-                async with session.post(
-                    url,
-                    data=raw_body,
-                    headers=headers,
-                    timeout=aiohttp.ClientTimeout(total=_FANOUT_TIMEOUT_S),
-                ) as resp:
-                    if 200 <= resp.status < 300:
-                        self.fanout_ok += 1
-                        self._fanout_cooldown_until.pop(url, None)
-                        return
-                    last_err = f"HTTP {resp.status}"
-            except (aiohttp.ClientError, TimeoutError, OSError) as err:
-                last_err = f"{type(err).__name__}: {err}" if str(err) else type(err).__name__
-            if attempt < _FANOUT_MAX_RETRIES:
-                await asyncio.sleep(0.5 * (2 ** (attempt - 1)))
-        self.fanout_failures += 1
-        self._fanout_cooldown_until[url] = time.monotonic() + 300.0
-        LOGGER.warning("Webhook fan-out to '%s' failed after %d retries (cooling down 300s): %s", name, _FANOUT_MAX_RETRIES, last_err)
+        async with sem:
+            if time.monotonic() < self._fanout_cooldown_until.get(url, 0.0):
+                return
+            for attempt in range(1, _FANOUT_MAX_RETRIES + 1):
+                try:
+                    async with session.post(url, data=raw_body, headers=headers, timeout=aiohttp.ClientTimeout(total=_FANOUT_TIMEOUT_S)) as resp:
+                        if 200 <= resp.status < 300:
+                            self.fanout_ok += 1
+                            self._fanout_cooldown_until.pop(url, None)
+                            return
+                        last_err = f"HTTP {resp.status}"
+                        if resp.status == 429:
+                            break
+                except (aiohttp.ClientError, TimeoutError, OSError) as err:
+                    last_err = f"{type(err).__name__}: {err}" if str(err) else type(err).__name__
+                if time.monotonic() < self._fanout_cooldown_until.get(url, 0.0):
+                    return
+                if attempt < _FANOUT_MAX_RETRIES:
+                    await asyncio.sleep(0.5 * (2 ** (attempt - 1)))
+            self.fanout_failures += 1
+            self._fanout_cooldown_until[url] = time.monotonic() + 300.0
+            LOGGER.warning("Webhook fan-out to '%s' failed (%s); cooling down 300s", name, last_err)
