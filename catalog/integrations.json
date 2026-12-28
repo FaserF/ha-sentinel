@@ -66,6 +66,22 @@
       "updated_at": "2026-12-23T03:00:53.597639+00:00"
     },
     {
+      "repository": "FaserF/ha-cevlon",
+      "domain": "cevlon",
+      "name": "Cevlon",
+      "owner": "FaserF",
+      "visibility": "public",
+      "features": [
+        "automated_error_reporting",
+        "diagnostic_reporting",
+        "issue_notifications"
+      ],
+      "status": "active",
+      "superseded_by": null,
+      "added_at": "2026-12-28T12:53:55.257446+00:00",
+      "updated_at": "2026-12-28T12:53:55.257446+00:00"
+    },
+    {
       "repository": "FaserF/ha-chefkoch",
       "domain": "chefkoch_ha",
       "name": "Chefkoch",

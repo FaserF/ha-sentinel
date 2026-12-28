@@ -7,7 +7,7 @@ Every integration and Supervisor add-on listed below is validated by HA Sentinel
 > [!NOTE]
 > **100% Automatic `FaserF/*` Support:** Any installed Home Assistant custom integration whose `manifest.json` points to `github.com/FaserF/*` is automatically treated as officially supported—even brand-new repositories before they appear in this catalog.
 
-## Custom Integrations (40)
+## Custom Integrations (41)
 
 | Repository | Domain | Visibility | Features | Status |
 |---|---|---|---|---|
@@ -15,6 +15,7 @@ Every integration and Supervisor add-on listed below is validated by HA Sentinel
 | [FaserF/ha-agy-headless](https://github.com/FaserF/ha-agy-headless) | `agy_headless` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-aldi](https://github.com/FaserF/ha-aldi) | `aldi` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | superseded |
 | [FaserF/ha-boulderwelt](https://github.com/FaserF/ha-boulderwelt) | `boulderwelt` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
+| [FaserF/ha-cevlon](https://github.com/FaserF/ha-cevlon) | `cevlon` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-chefkoch](https://github.com/FaserF/ha-chefkoch) | `chefkoch_ha` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-cloudflare](https://github.com/FaserF/ha-cloudflare) | `cloudflare` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 | [FaserF/ha-crunchyroll](https://github.com/FaserF/ha-crunchyroll) | `crunchyroll` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
@@ -58,13 +59,14 @@ Every integration and Supervisor add-on listed below is validated by HA Sentinel
 |---|---|---|---|---|
 | [FaserF/hassio-addons](https://github.com/FaserF/hassio-addons) | `hassio_addons` | public | `automated_error_reporting`, `diagnostic_reporting`, `issue_notifications` | active |
 
-## Anonymous Analytics Opt-In Integrations (40)
+## Anonymous Analytics Opt-In Integrations (41)
 
 | Repository | Domain | Default Metrics | Custom Metrics | Status |
 |---|---|---|---|---|
 | [FaserF/ha-aegisbot](https://github.com/FaserF/ha-aegisbot) | `aegisbot` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
 | [FaserF/ha-agy-headless](https://github.com/FaserF/ha-agy-headless) | `agy_headless` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
 | [FaserF/ha-boulderwelt](https://github.com/FaserF/ha-boulderwelt) | `boulderwelt` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
+| [FaserF/ha-cevlon](https://github.com/FaserF/ha-cevlon) | `cevlon` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
 | [FaserF/ha-chefkoch](https://github.com/FaserF/ha-chefkoch) | `chefkoch_ha` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
 | [FaserF/ha-cloudflare](https://github.com/FaserF/ha-cloudflare) | `cloudflare` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
 | [FaserF/ha-crunchyroll](https://github.com/FaserF/ha-crunchyroll) | `crunchyroll` | `main_entities_count`, `analytics_opt_in`, `auto_issue_opt_in` | Yes | active |
