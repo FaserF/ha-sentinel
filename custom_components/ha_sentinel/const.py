@@ -360,7 +360,7 @@ CONF_GITGUARDIAN_WEBHOOK_SECRET: Final = "gitguardian_webhook_secret"
 CONF_GITGUARDIAN_API_KEY: Final = "gitguardian_api_key"
 CONF_GITGUARDIAN_POLL_ENABLED: Final = "gitguardian_poll_enabled"
 CONF_GITGUARDIAN_POLL_MINUTES: Final = "gitguardian_poll_minutes"
-DEFAULT_GITGUARDIAN_POLL_ENABLED: Final = False
+DEFAULT_GITGUARDIAN_POLL_ENABLED: Final = True
 DEFAULT_GITGUARDIAN_POLL_MINUTES: Final = 30
 
 DEFAULT_GITHUB_WEBHOOK_MODE: Final = "disabled"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import re
 import time
 from collections.abc import Mapping
@@ -38,6 +39,68 @@ _GG_CLOSED_ACTIONS = frozenset({"incident_resolved", "incident_ignored"})
 _GITHUB_REPO_RE = re.compile(r"github\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git|/|$)")
 _LINK_NEXT_RE = re.compile(r'<([^>]+)>;\s*rel="next"')
 _FORBIDDEN_FIELDS = frozenset({"match", "secret", "pre_line_context", "post_line_context"})
+
+
+async def async_resolve_infisical_secret(hass: HomeAssistant, key: str) -> str:
+    """Resolve a secret value via ha-infisical runtime service without logging it."""
+    services = getattr(hass, "services", None)
+    if services is None or not services.has_service("infisical", "get_secret"):
+        return ""
+    try:
+        resp = await services.async_call(
+            "infisical",
+            "get_secret",
+            {"key": key},
+            blocking=True,
+            return_response=True,
+        )
+    except Exception:  # noqa: BLE001
+        return ""
+    if isinstance(resp, dict):
+        return str(resp.get("value") or resp.get("secret") or "").strip()
+    return ""
+
+
+async def async_resolve_gitguardian_webhook_secret(
+    hass: HomeAssistant, config: dict[str, Any], *, fallback: str = ""
+) -> str:
+    """Resolve GitGuardian webhook HMAC secret: config -> Infisical -> fallback."""
+    configured = str(config.get("gitguardian_webhook_secret") or "").strip()
+    if configured:
+        return configured
+    from_infisical = await async_resolve_infisical_secret(hass, "GITGUARDIAN_WEBHOOK_SECRET")
+    if from_infisical:
+        return from_infisical
+    return str(fallback or "").strip()
+
+
+def _extract_mcphub_incidents_payload(resp: Any) -> tuple[list[dict[str, Any]], str | None]:
+    """Parse list_incidents result across dict/list/MCP-text envelopes."""
+    payload: Any = resp
+    if isinstance(payload, dict) and "result" in payload and not any(
+        k in payload for k in ("incidents", "results", "data", "content")
+    ):
+        payload = payload["result"]
+    if isinstance(payload, dict) and isinstance(payload.get("content"), list):
+        for item in payload["content"]:
+            if isinstance(item, dict) and isinstance(item.get("text"), str):
+                try:
+                    payload = json.loads(item["text"])
+                    break
+                except ValueError:
+                    continue
+    if isinstance(payload, str):
+        try:
+            payload = json.loads(payload)
+        except ValueError:
+            return [], None
+    if isinstance(payload, list):
+        return [i for i in payload if isinstance(i, dict)], None
+    if isinstance(payload, dict):
+        items = payload.get("incidents") or payload.get("results") or payload.get("data") or []
+        nxt = payload.get("next_cursor")
+        return ([i for i in items if isinstance(i, dict)] if isinstance(items, list) else []), (str(nxt) if nxt else None)
+    return [], None
 
 
 def is_gitguardian_request(headers: Mapping[str, str]) -> bool:
@@ -289,7 +352,7 @@ async def process_gitguardian_event(
 
 
 class GitGuardianSecurityPoller:
-    """Optional API reconciliation poller for GitGuardian triggered incidents."""
+    """Optional API reconciliation poller (direct key, Infisical, or MCPHub fallback)."""
 
     def __init__(self, hass: HomeAssistant, session: aiohttp.ClientSession, config: dict[str, Any]) -> None:
         self._hass = hass
@@ -300,8 +363,17 @@ class GitGuardianSecurityPoller:
 
     @property
     def enabled(self) -> bool:
-        api_key = str(self._config.get(CONF_GITGUARDIAN_API_KEY) or "").strip()
-        return bool(self._config.get(CONF_GITGUARDIAN_POLL_ENABLED, DEFAULT_GITGUARDIAN_POLL_ENABLED) and api_key)
+        if not bool(self._config.get(CONF_GITGUARDIAN_POLL_ENABLED, DEFAULT_GITGUARDIAN_POLL_ENABLED)):
+            return False
+        if str(self._config.get(CONF_GITGUARDIAN_API_KEY) or "").strip():
+            return True
+        services = getattr(self._hass, "services", None)
+        if services is None:
+            return False
+        return bool(
+            services.has_service("infisical", "get_secret")
+            or services.has_service("mcphub", "call_tool")
+        )
 
     def is_due(self, *, now_mono: float | None = None) -> bool:
         if not self.enabled:
@@ -312,11 +384,7 @@ class GitGuardianSecurityPoller:
         cur = time.monotonic() if now_mono is None else now_mono
         return (cur - self._last_poll_monotonic) >= interval_s
 
-    async def async_poll_if_due(self, *, force: bool = False) -> dict[str, Any]:
-        if not self.enabled or (not force and not self.is_due()):
-            return {"ok": True, "skipped": True}
-        self._last_poll_monotonic = time.monotonic()
-        api_key = str(self._config.get(CONF_GITGUARDIAN_API_KEY) or "").strip()
+    async def _fetch_via_rest(self, api_key: str) -> tuple[list[dict[str, Any]] | None, str | None]:
         headers = {"Authorization": f"Token {api_key}", "Accept": "application/json"}
         url: str | None = f"{GITGUARDIAN_API_BASE}/incidents/secrets?status=TRIGGERED&per_page=50"
         found: list[dict[str, Any]] = []
@@ -329,7 +397,7 @@ class GitGuardianSecurityPoller:
                 ) as resp:
                     if resp.status != 200:
                         LOGGER.warning("GitGuardian API poll HTTP %s", resp.status)
-                        return {"ok": False, "error": f"http_{resp.status}"}
+                        return None, f"http_{resp.status}"
                     data = await resp.json()
                     if isinstance(data, list):
                         found.extend(item for item in data if isinstance(item, dict))
@@ -337,7 +405,58 @@ class GitGuardianSecurityPoller:
                     url = m.group(1) if m else None
             except (aiohttp.ClientError, TimeoutError, OSError, ValueError) as err:
                 LOGGER.warning("GitGuardian API poll failed: %s", type(err).__name__)
-                return {"ok": False, "error": type(err).__name__}
+                return None, type(err).__name__
+        return found, None
+
+    async def _fetch_via_mcphub(self) -> tuple[list[dict[str, Any]] | None, str | None]:
+        services = getattr(self._hass, "services", None)
+        if services is None or not services.has_service("mcphub", "call_tool"):
+            return None, "no_backend"
+        found: list[dict[str, Any]] = []
+        cursor: str | None = None
+        for _ in range(_GG_MAX_PAGES):
+            args: dict[str, Any] = {"status": "TRIGGERED", "per_page": 50}
+            if cursor:
+                args["cursor"] = cursor
+            try:
+                resp = await services.async_call(
+                    "mcphub",
+                    "call_tool",
+                    {
+                        "server": "gitguardian",
+                        "tool_name": "gitguardian-gitguardian_list_incidents",
+                        "arguments": args,
+                    },
+                    blocking=True,
+                    return_response=True,
+                )
+            except Exception as err:  # noqa: BLE001
+                LOGGER.warning("GitGuardian MCPHub poll failed: %s", type(err).__name__)
+                return None, type(err).__name__
+            batch, nxt = _extract_mcphub_incidents_payload(resp)
+            found.extend(batch)
+            if not nxt or not batch:
+                break
+            cursor = nxt
+        return found, None
+
+    async def async_poll_if_due(self, *, force: bool = False) -> dict[str, Any]:
+        if not self.enabled or (not force and not self.is_due()):
+            return {"ok": True, "skipped": True}
+        self._last_poll_monotonic = time.monotonic()
+        api_key = str(self._config.get(CONF_GITGUARDIAN_API_KEY) or "").strip()
+        if not api_key:
+            api_key = await async_resolve_infisical_secret(self._hass, "GITGUARDIAN_API_KEY")
+        if api_key:
+            found, err = await self._fetch_via_rest(api_key)
+            backend = "rest"
+        else:
+            found, err = await self._fetch_via_mcphub()
+            backend = "mcphub"
+        if found is None:
+            if err == "no_backend":
+                return {"ok": True, "skipped": True, "reason": "no_backend"}
+            return {"ok": False, "error": err or "unknown", "backend": backend}
 
         current_ids: set[str] = set()
         opened = 0
@@ -352,7 +471,7 @@ class GitGuardianSecurityPoller:
                     self._hass,
                     self._config,
                     {"action": "incident_triggered", "incident": inc},
-                    source="gitguardian_poll",
+                    source=f"gitguardian_poll_{backend}",
                 )
                 opened += 1
 
@@ -362,7 +481,13 @@ class GitGuardianSecurityPoller:
                 self._hass,
                 self._config,
                 {"action": "incident_resolved", "incident": {"id": cid, "status": "resolved"}},
-                source="gitguardian_poll",
+                source=f"gitguardian_poll_{backend}",
             )
         self._tracked_open_ids = current_ids
-        return {"ok": True, "open": len(current_ids), "newly_forwarded": opened, "reconciled_closed": len(closed_ids)}
+        return {
+            "ok": True,
+            "backend": backend,
+            "open": len(current_ids),
+            "newly_forwarded": opened,
+            "reconciled_closed": len(closed_ids),
+        }

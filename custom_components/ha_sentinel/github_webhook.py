@@ -36,6 +36,7 @@ from .const import (
     WEBHOOK_EVENT_NAME,
 )
 from .gitguardian_webhook import (
+    async_resolve_gitguardian_webhook_secret,
     extract_gitguardian_headers,
     is_gitguardian_request,
     process_gitguardian_event,
@@ -320,7 +321,8 @@ class HaSentinelGitHubWebhookManager:
         self, hass: HomeAssistant, request: web.Request, raw_body: bytes
     ) -> web.Response:
         sig, ts = extract_gitguardian_headers(request.headers)
-        if not verify_gitguardian_signature(self.gitguardian_webhook_secret, ts, raw_body, sig):
+        secret = await async_resolve_gitguardian_webhook_secret(hass, self._cfg, fallback=self.webhook_secret)
+        if not verify_gitguardian_signature(secret, ts, raw_body, sig):
             self._log_invalid_sig("gitguardian", bool(sig))
             return web.json_response({"ok": False, "error": "invalid_signature"}, status=401)
         try:

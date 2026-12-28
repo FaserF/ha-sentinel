@@ -174,6 +174,57 @@ async def test_gitguardian_poller_opens_and_reconciles_closed() -> None:
 
     session.get = MagicMock(side_effect=[cm1, cm2])
     r1 = await poller.async_poll_if_due(force=True)
-    assert r1 == {"ok": True, "open": 1, "newly_forwarded": 1, "reconciled_closed": 0}
+    assert r1 == {"ok": True, "backend": "rest", "open": 1, "newly_forwarded": 1, "reconciled_closed": 0}
     r2 = await poller.async_poll_if_due(force=True)
-    assert r2 == {"ok": True, "open": 0, "newly_forwarded": 0, "reconciled_closed": 1}
+    assert r2 == {"ok": True, "backend": "rest", "open": 0, "newly_forwarded": 0, "reconciled_closed": 1}
+
+
+@pytest.mark.asyncio
+async def test_gitguardian_infisical_and_mcphub_fallback() -> None:
+    from custom_components.ha_sentinel.gitguardian_webhook import (
+        async_resolve_gitguardian_webhook_secret,
+    )
+
+    hass = MagicMock()
+    hass.data = {}
+    hass.bus = MagicMock()
+    hass.services.has_service = MagicMock(
+        side_effect=lambda d, s: (d, s)
+        in {
+            ("infisical", "get_secret"),
+            ("mcphub", "call_tool"),
+            ("agy_headless", "intake_sentinel_scrum_task"),
+        }
+    )
+
+    async def fake_call(domain, service, data=None, blocking=False, return_response=False):
+        if (domain, service) == ("infisical", "get_secret"):
+            if data["key"] == "GITGUARDIAN_WEBHOOK_SECRET":
+                return {"value": "inf-gg-hmac-secret"}
+            return {"value": ""}
+        if (domain, service) == ("mcphub", "call_tool"):
+            return {
+                "content": [
+                    {
+                        "type": "text",
+                        "text": json.dumps(
+                            {
+                                "incidents": [
+                                    {"id": 314, "status": "triggered", "severity": "high", "validity": "valid"}
+                                ],
+                                "next_cursor": None,
+                            }
+                        ),
+                    }
+                ]
+            }
+        return None
+
+    hass.services.async_call = AsyncMock(side_effect=fake_call)
+    secret = await async_resolve_gitguardian_webhook_secret(hass, {}, fallback="gh-fallback")
+    assert secret == "inf-gg-hmac-secret"
+
+    poller = GitGuardianSecurityPoller(hass, MagicMock(), {CONF_GITGUARDIAN_POLL_ENABLED: True})
+    assert poller.enabled is True
+    res = await poller.async_poll_if_due(force=True)
+    assert res == {"ok": True, "backend": "mcphub", "open": 1, "newly_forwarded": 1, "reconciled_closed": 0}
