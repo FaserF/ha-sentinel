@@ -98,13 +98,13 @@ HA Sentinel: Home Assistant guardian for automated deduplicated issue & diagnost
 
 ## 🔌 Services & Endpoints
 
-**Home Assistant Services:** `ha_sentinel.approve_draft`, `ha_sentinel.backup_config`, `ha_sentinel.clear_cooldowns`, `ha_sentinel.dismiss_draft`, `ha_sentinel.execute_with_retry`, `ha_sentinel.flush_retry_outbox`, `ha_sentinel.preview_draft`, `ha_sentinel.pull_config`, `ha_sentinel.report_analytics`, `ha_sentinel.run_security_scan`, `ha_sentinel.scan_now`, `ha_sentinel.test_redaction`
+**Home Assistant Services:** `ha_sentinel.approve_draft`, `ha_sentinel.approve_update`, `ha_sentinel.backup_config`, `ha_sentinel.clear_cooldowns`, `ha_sentinel.defer_update`, `ha_sentinel.dismiss_draft`, `ha_sentinel.evaluate_updates`, `ha_sentinel.execute_with_retry`, `ha_sentinel.flush_retry_outbox`, `ha_sentinel.offload_backups_now`, `ha_sentinel.preview_draft`, `ha_sentinel.pull_config`, `ha_sentinel.refresh_dependency_prs`, `ha_sentinel.report_analytics`, `ha_sentinel.run_security_scan`, `ha_sentinel.run_update_now`, `ha_sentinel.scan_now`, `ha_sentinel.set_update_policy`, `ha_sentinel.test_redaction`, `ha_sentinel.unquarantine_update`
 
 ## 🔌 Integrations & Protocols
 
 | Integration | Protocol | Description |
 | :--- | :--- | :--- |
-| **HA Sentinel** | `auto-discovery` | Automated issue diagnostics & redaction |
+| **Home Assistant Supervisor / Core** | `native` | Standardized `faserf-ha-templates` / `faserf-addon-sdk` lifecycle & repairs |
 
 ## 🛠️ Troubleshooting
 

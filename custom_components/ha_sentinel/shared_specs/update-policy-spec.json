@@ -319,5 +319,12 @@
         "unknown": {"action": "notify_only", "window": "weekend"}
       }
     }
+  },
+  "webhook_defaults": {
+    "mode": "disabled",
+    "webhook_only": false,
+    "safety_poll_hours": 24,
+    "stale_fallback_hours": 48,
+    "spec_ref": "shared/ecosystem/update-webhook-spec.json"
   }
 }
