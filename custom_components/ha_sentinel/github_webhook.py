@@ -207,6 +207,9 @@ class HaSentinelGitHubWebhookManager:
         self._registered_webhook_id: str | None = None
         self._seen_deliveries: OrderedDict[str, float] = OrderedDict()
         self._bg_tasks: set[asyncio.Task[Any]] = set()
+        self._last_invalid_sig_warn_at: float = 0.0
+        self._invalid_sig_suppressed: int = 0
+        self._fanout_cooldown_until: dict[str, float] = {}
         self.last_received_at: float | None = None
         self.delivery_count: int = 0
         self.dedup_hits: int = 0
@@ -327,7 +330,17 @@ class HaSentinelGitHubWebhookManager:
         raw_body = await request.read()
         sig = request.headers.get("X-Hub-Signature-256")
         if not verify_hub_signature(self.webhook_secret, raw_body, sig):
-            LOGGER.warning("Rejected GitHub webhook with invalid HMAC signature")
+            now_mono = time.monotonic()
+            if (now_mono - self._last_invalid_sig_warn_at) >= 60.0:
+                evt = str(request.headers.get("X-GitHub-Event") or "unknown").strip().lower()
+                LOGGER.warning(
+                    "Rejected GitHub webhook with invalid HMAC signature (event=%s, sig_present=%s, suppressed=%d)",
+                    evt, bool(sig), self._invalid_sig_suppressed,
+                )
+                self._last_invalid_sig_warn_at = now_mono
+                self._invalid_sig_suppressed = 0
+            else:
+                self._invalid_sig_suppressed += 1
             return web.json_response({"ok": False, "error": "invalid_signature"}, status=401)
 
         event_type = str(request.headers.get("X-GitHub-Event") or "").strip().lower()
@@ -443,6 +456,8 @@ class HaSentinelGitHubWebhookManager:
     ) -> None:
         name = str(target.get("name") or target.get("url"))
         url = str(target.get("url") or "").strip()
+        if time.monotonic() < self._fanout_cooldown_until.get(url, 0.0):
+            return
         secret = str(target.get("secret") or self.webhook_secret).strip()
         headers = {
             "Content-Type": "application/json",
@@ -463,6 +478,7 @@ class HaSentinelGitHubWebhookManager:
                 ) as resp:
                     if 200 <= resp.status < 300:
                         self.fanout_ok += 1
+                        self._fanout_cooldown_until.pop(url, None)
                         return
                     last_err = f"HTTP {resp.status}"
             except (aiohttp.ClientError, TimeoutError, OSError) as err:
@@ -470,4 +486,5 @@ class HaSentinelGitHubWebhookManager:
             if attempt < _FANOUT_MAX_RETRIES:
                 await asyncio.sleep(0.5 * (2 ** (attempt - 1)))
         self.fanout_failures += 1
-        LOGGER.warning("Webhook fan-out to '%s' failed after %d retries: %s", name, _FANOUT_MAX_RETRIES, last_err)
+        self._fanout_cooldown_until[url] = time.monotonic() + 300.0
+        LOGGER.warning("Webhook fan-out to '%s' failed after %d retries (cooling down 300s): %s", name, _FANOUT_MAX_RETRIES, last_err)
