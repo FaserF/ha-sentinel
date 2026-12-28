@@ -347,7 +347,7 @@ class HaSentinelGitHubWebhookManager:
 
         incoming_relay = str(request.headers.get("X-Sentinel-Relay-Source") or "").strip()
         if event_type in SCRUM_WEBHOOK_EVENTS:
-            self._schedule_bg(process_github_scrum_event(hass, self._cfg(), event_type, payload))
+            self._schedule_bg(process_github_scrum_event(hass, self._cfg, event_type, payload))
         if event_type not in SUPPORTED_EVENTS:
             return web.json_response({"ok": True, "mode": self.mode, "event": event_type, "scrum_routed": True})
         normalized = normalize_github_webhook(
