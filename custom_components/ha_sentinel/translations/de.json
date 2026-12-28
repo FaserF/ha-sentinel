@@ -873,6 +873,10 @@
     "update_manager_batched_restart": {
       "title": "Gebündelter Neustart ausstehend ({domains})",
       "description": "Aktualisierte Integrationen warten auf einen Home-Assistant-Neustart ({reason})."
+    },
+    "addon_stopped": {
+      "title": "Zugehöriges Add-on {addon_name} ist {state}",
+      "description": "Das zugehörige Home-Assistant-Add-on **{addon_name}** (`{addon_slug}`) ist aktuell **{state}**. Die Integration bleibt sauber eingerichtet und läuft automatisch weiter, sobald das Add-on unter **Einstellungen → Add-ons** gestartet wird."
     }
   },
   "exceptions": {
