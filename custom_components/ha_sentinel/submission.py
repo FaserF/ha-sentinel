@@ -123,7 +123,32 @@ async def async_submit_issue(
     rendered: Any,
     fp: str,
 ) -> str:
-    """Submit rendered issue to GitHub, notify user (opt-out), and track for resolution."""
+    """Submit rendered issue to GitHub or internal Cevlon Scrum Hub based on issue_target."""
+    from .const import CONF_ISSUE_TARGET, DEFAULT_ISSUE_TARGET
+    from .scrum_hub_client import async_report_internal_issue_to_scrum
+
+    issue_target = str(coord.config.get(CONF_ISSUE_TARGET, DEFAULT_ISSUE_TARGET) or "github").strip().lower()
+    if issue_target == "scrum":
+        res = await async_report_internal_issue_to_scrum(
+            coord.hass,
+            coord.config,
+            title=rendered.title,
+            body=rendered.body,
+            repo_full_name=rendered.repo,
+            labels=list(rendered.labels or []),
+            dedup_key=fp,
+            affected_version=str(target.version or ""),
+            internal_only=True,
+        )
+        if not res.get("ok"):
+            coord.stats.last_error = str(res.get("error") or "scrum_error")
+            return "scrum_error"
+        coord.stats.issues_created += 1
+        coord.stats.last_issue_url = str(res.get("issue_url") or "") or coord.stats.last_issue_url
+        coord.store.set_cooldown(fp)
+        coord.store.record_post_rate(rendered.repo, target_key=target.target_key)
+        return "created_scrum"
+
     if not target.repo_owner or not target.repo_name:
         return "missing_repo"
     if not coord.store.is_submission_spaced():

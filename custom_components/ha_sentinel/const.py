@@ -48,6 +48,15 @@ CONF_OAUTH_CLIENT_ID: Final = "oauth_client_id"
 CONF_APP_ID: Final = "app_id"
 CONF_INSTALLATION_ID: Final = "installation_id"
 CONF_PRIVATE_KEY: Final = "private_key"
+
+# Centralized Cevlon Scrum Hub integration
+CONF_ISSUE_TARGET: Final = "issue_target"
+DEFAULT_ISSUE_TARGET: Final = "github"
+CONF_SCRUM_HUB_URL: Final = "scrum_hub_url"
+DEFAULT_SCRUM_HUB_URL: Final = ""
+CONF_SCRUM_HUB_TOKEN: Final = "scrum_hub_token"
+DEFAULT_SCRUM_HUB_TOKEN: Final = ""
+
 CONF_FALLBACK_AUTH_METHOD: Final = "fallback_auth_method"
 CONF_FALLBACK_TOKEN: Final = "fallback_token"
 CONF_FALLBACK_USER: Final = "fallback_user"

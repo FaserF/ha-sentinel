@@ -31,6 +31,7 @@ export class HaSentinelReportTab extends LitElement {
   @state() private _msg = "";
   @state() private _preview?: ManualIssuePreview;
   @state() private _submitted?: ManualIssueSubmitResult;
+  @state() private _target: "github" | "scrum" | "both" = "github";
   @state() private _liveMatches: Array<{ number: number; title: string; html_url: string; state: string }> = [];
   private _searchTimer?: number;
 
@@ -206,6 +207,7 @@ export class HaSentinelReportTab extends LitElement {
     this._error = "";
     try {
       this._preview = await this.hass.callWS<ManualIssuePreview>(this._buildPayload());
+      if (this._preview.default_target) this._target = this._preview.default_target;
     } catch (err) {
       this._error = err instanceof Error ? err.message : String(err);
     } finally {
@@ -218,7 +220,7 @@ export class HaSentinelReportTab extends LitElement {
     this._submitting = true;
     this._error = "";
     try {
-      const payload = { ...this._buildPayload(), type: "ha_sentinel/submit_manual_issue" };
+      const payload = { ...this._buildPayload(), type: "ha_sentinel/submit_manual_issue", target: this._target };
       this._submitted = await this.hass.callWS<ManualIssueSubmitResult>(payload);
       this.dispatchEvent(new CustomEvent("issue-submitted", { bubbles: true, composed: true }));
     } catch (err) {
@@ -318,7 +320,7 @@ export class HaSentinelReportTab extends LitElement {
         ? html`
             <div class="card">
               <div class="banner ok">
-                <strong>Issue #${this._submitted.issue_number ?? ""} created!</strong>
+                <strong>${this._submitted.internal_only && this._submitted.issue_key ? `Scrum ${this._submitted.issue_key}` : `Issue #${this._submitted.issue_number ?? ""}`} created!</strong>
                 <a href=${this._submitted.issue_url} target="_blank" rel="noopener noreferrer">${this._submitted.issue_url}</a>
               </div>
               <div class="row">
@@ -450,13 +452,20 @@ export class HaSentinelReportTab extends LitElement {
                 : ""}
               <pre>${this._preview.body}</pre>
               <div class="row">
+                <select aria-label="Report target" style="width:auto" .value=${this._target} @change=${(e: Event) => (this._target = (e.target as HTMLSelectElement).value as "github" | "scrum" | "both")}>
+                  <option value="github">GitHub Issues</option>
+                  <option value="scrum">Internal Scrum Board (Cevlon)</option>
+                  <option value="both">Both (GitHub + Scrum)</option>
+                </select>
+                ${this._preview.scrum_hub_url ? html`<a class="btn-link" href=${`${this._preview.scrum_hub_url.replace(/\/$/, "")}/#/scrum`} target="_blank" rel="noopener noreferrer">Cevlon Board</a>` : ""}
+                ${this._preview.agy_panel_url ? html`<a class="btn-link" href=${this._preview.agy_panel_url}>AGY Headless</a>` : ""}
                 <button type="button" @click=${() => (this._preview = undefined)}>Back to Edit</button>
                 <button type="button" @click=${() => void this._copyMarkdown(this._preview?.body ?? "")}>Copy Markdown</button>
                 <a class="btn-link" href=${`https://github.com/${this._preview.repo}/issues/new?title=${encodeURIComponent(this._preview.title)}&body=${encodeURIComponent(this._preview.body.slice(0, 6000))}`}
                   target="_blank" rel="noopener noreferrer">Open on GitHub</a>
-                <button type="button" class="primary" ?disabled=${this._submitting || this.dryRun || !this._preview.leak_guard_passed}
+                <button type="button" class="primary" ?disabled=${this._submitting || (this._target !== "scrum" && this.dryRun) || !this._preview.leak_guard_passed}
                   @click=${() => this._submitIssue()}>
-                  ${this._submitting ? "Submitting..." : "Submit to GitHub"}
+                  ${this._submitting ? "Submitting..." : this._target === "scrum" ? "Submit to Scrum" : this._target === "both" ? "Submit to Both" : "Submit to GitHub"}
                 </button>
               </div>
             </div>

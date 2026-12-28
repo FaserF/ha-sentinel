@@ -21,6 +21,10 @@ from .github_webhook_security import (
     process_github_security_alert_event,
 )
 from .scrum_bridge import async_enroll_issue_in_project, async_forward_to_agy_scrum
+from .scrum_hub_client import (
+    async_forward_commits_to_scrum,
+    async_forward_release_to_scrum,
+)
 
 SCRUM_WEBHOOK_EVENTS: tuple[str, ...] = (
     "issues",
@@ -31,6 +35,7 @@ SCRUM_WEBHOOK_EVENTS: tuple[str, ...] = (
     "workflow_run",
     "projects_v2_item",
     "push",
+    "release",
     "dependabot_alert",
     "code_scanning_alert",
     "secret_scanning_alert",
@@ -48,7 +53,7 @@ MUTATING_COMMANDS: dict[str, tuple[str, str]] = {
 }
 PUBLIC_COMMANDS = frozenset({"/review", "/help"})
 LIGHT_REVIEW_KEYWORDS = ("lint", "ruff", "eslint", "typo", "format", "whitespace", "nit", "docs", "readme")
-SKIP_BRANCH_PREFIXES = ("ai/", "openhands/", "scrum/")
+SKIP_BRANCH_PREFIXES = ("ai/", "scrum/")
 PROJECT_STATUS_MAP = {
     "backlog": "backlog",
     "todo": "backlog",
@@ -137,7 +142,7 @@ async def process_github_scrum_event(
         labels = issue.get("labels") or []
         label_names = {str(lb.get("name") or "").lower() for lb in labels if isinstance(lb, dict)}
         prio = _priority_from_labels(labels)
-        status = "done" if action == "closed" else ("planned" if ("ai:ready" in label_names or prio in ("P0", "P1")) else "backlog")
+        status = "done" if action == "closed" else ("planned" if ("status:ai-ready" in label_names or prio in ("P0", "P1")) else "backlog")
         ok = await async_forward_to_agy_scrum(
             hass, title=str(issue.get("title") or f"{repo_full}#{num}"),
             body=str(issue.get("body") or issue.get("title") or ""), repo_full_name=repo_full,
@@ -253,6 +258,15 @@ async def process_github_scrum_event(
         branch = str(payload.get("ref") or "").removeprefix("refs/heads/")
         sha = str(payload.get("after") or "")[:7]
         head_msg = str(((payload.get("head_commit") or {}).get("message")) or "").splitlines()[0][:120]
+        raw_commits = payload.get("commits") if isinstance(payload.get("commits"), list) else []
+        if branch and raw_commits:
+            await async_forward_commits_to_scrum(
+                hass,
+                config,
+                repo_full_name=repo_full,
+                commits=raw_commits,
+                branch=branch,
+            )
         if not branch or branch == default_branch or not sha:
             return {"ok": True, "ignored": "default_or_empty_push"}
         ok = await async_forward_to_agy_scrum(
@@ -261,5 +275,23 @@ async def process_github_scrum_event(
             branch_name=branch, comment_body=f"Pushed `{sha}` to `{branch}`: {head_msg}", comment_visibility="internal",
         )
         return {"ok": ok, "event": ev, "branch": branch, "sha": sha}
+
+    if ev == "release" and action in ("published", "released", "prereleased"):
+        rel = payload.get("release") or {}
+        tag = str(rel.get("tag_name") or "").strip()
+        version = tag.lstrip("vV")
+        prerelease = bool(rel.get("prerelease", False))
+        channel = "beta" if ("b" in version.lower() or "beta" in version.lower()) else ("rc" if "rc" in version.lower() else ("beta" if prerelease else "stable"))
+        ok = await async_forward_release_to_scrum(
+            hass,
+            config,
+            repo_full_name=repo_full,
+            version=version,
+            channel=channel,
+            tag=tag,
+            release_url=str(rel.get("html_url") or ""),
+            prerelease=prerelease,
+        )
+        return {"ok": ok, "event": ev, "action": action, "version": version, "channel": channel}
 
     return {"ok": True, "ignored": f"unhandled:{ev}:{action}"}

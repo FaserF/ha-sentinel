@@ -39,7 +39,7 @@ def test_scrum_webhook_events_and_hermes_parity() -> None:
     r1 = asyncio.run(process_github_scrum_event(hass, cfg, "issues", {
         "action": "opened", "sender": {"login": "FaserF", "type": "User"},
         "repository": {"full_name": "FaserF/demo", "default_branch": "main"},
-        "issue": {"number": 10, "title": "Bug", "body": "Fix it", "labels": [{"name": "ai:ready"}]},
+        "issue": {"number": 10, "title": "Bug", "body": "Fix it", "labels": [{"name": "status:ai-ready"}]},
     }))
     assert r1["status"] == "planned"
 
@@ -94,3 +94,11 @@ def test_scrum_webhook_events_and_hermes_parity() -> None:
         "head_commit": {"message": "feat: progress"},
     }))
     assert r7["sha"] == "abcdef1"
+
+    r8 = asyncio.run(process_github_scrum_event(hass, cfg, "release", {
+        "action": "published", "sender": {"login": "FaserF", "type": "User"},
+        "repository": {"full_name": "FaserF/demo", "default_branch": "main"},
+        "release": {"tag_name": "v1.2.3", "prerelease": False, "html_url": "https://github.com/FaserF/demo/releases/tag/v1.2.3"},
+    }))
+    assert r8["version"] == "1.2.3"
+    assert r8["channel"] == "stable"

@@ -101,3 +101,40 @@ def test_enroll_and_sync_project_success_and_scope_error() -> None:
     assert asyncio.run(
         async_enroll_issue_in_project(sess_403, "tok", owner="FaserF", project_number=1, issue_node_id="I_1")  # type: ignore[arg-type]
     ) is None
+
+
+def test_scrum_hub_discovery_and_internal_only_guard() -> None:
+    from custom_components.ha_sentinel.scrum_bridge import async_post_issue_hooks
+    from custom_components.ha_sentinel.scrum_hub_client import (
+        build_scrum_issue_url,
+        discover_agy_panel_url,
+        discover_cevlon_scrum_url,
+    )
+
+    entry_cevlon = MagicMock(data={"hub_url": "https://hub.example.test/?token=secret#frag"}, options={})
+    entry_agy = MagicMock(data={"panel_url": "/agy-headless"}, options={})
+    hass = MagicMock()
+    hass.config_entries.async_entries = MagicMock(
+        side_effect=lambda domain: [entry_cevlon] if domain == "cevlon" else ([entry_agy] if domain == "agy_headless" else [])
+    )
+    hass.services.has_service = MagicMock(return_value=False)
+
+    assert discover_cevlon_scrum_url(hass, {}) == "https://hub.example.test"
+    assert discover_agy_panel_url(hass) == "/agy-headless"
+    assert build_scrum_issue_url("https://hub.example.test/?x=1", "sen-12") == "https://hub.example.test/#/scrum/SEN-12"
+
+    sess = MagicMock()
+    sess.post = MagicMock(side_effect=AssertionError("internal_only must never call GitHub Projects GraphQL"))
+    asyncio.run(
+        async_post_issue_hooks(
+            hass,
+            {"agy_scrum_enabled": False, "github_project_enabled": True, "github_token": "tok", "github_project_number": 1},
+            title="Internal",
+            body="Body",
+            repo_full_name="FaserF/ha-sentinel",
+            created={"node_id": "I_INTERNAL", "internal_only": True},
+            internal_only=True,
+            session=sess,
+        )
+    )
+    sess.post.assert_not_called()

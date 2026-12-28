@@ -258,6 +258,13 @@ async def async_build_manual_preview(
     ) as err:
         LOGGER.debug("Similar issues search skipped for %s: %s", target.full_repo, err)
 
+    from .const import CONF_ISSUE_TARGET, DEFAULT_ISSUE_TARGET
+    from .scrum_hub_client import discover_agy_panel_url, discover_cevlon_scrum_url
+
+    default_target = str(coord.config.get(CONF_ISSUE_TARGET, DEFAULT_ISSUE_TARGET) or "github").strip().lower()
+    if default_target not in ("github", "scrum", "both"):
+        default_target = "github"
+
     return {
         "repo": target.full_repo,
         "title": red_title.text[:120],
@@ -268,6 +275,9 @@ async def async_build_manual_preview(
         "leak_guard_passed": safe,
         "leak_guard_reasons": reasons,
         "similar_issues": similar_issues,
+        "scrum_hub_url": discover_cevlon_scrum_url(hass, coord.config),
+        "agy_panel_url": discover_agy_panel_url(hass),
+        "default_target": default_target,
     }
 
 
@@ -288,6 +298,40 @@ async def async_submit_manual_issue(
 
     target = coord.targets[str(payload["target_key"])]
     assert target.repo_owner and target.repo_name
+    from .const import CONF_ISSUE_TARGET, DEFAULT_ISSUE_TARGET
+    from .scrum_bridge import async_post_issue_hooks
+    from .scrum_hub_client import async_report_internal_issue_to_scrum
+
+    issue_target = str(payload.get("target") or opts.get(CONF_ISSUE_TARGET, DEFAULT_ISSUE_TARGET) or "github").strip().lower()
+    if issue_target not in ("github", "scrum", "both"):
+        issue_target = "github"
+
+    if issue_target == "scrum":
+        scrum_res = await async_report_internal_issue_to_scrum(
+            hass,
+            coord.config,
+            title=preview["title"],
+            body=preview["body"],
+            repo_full_name=f"{target.repo_owner}/{target.repo_name}",
+            labels=preview["labels"],
+            affected_version=str(target.version or ""),
+            internal_only=True,
+        )
+        if not scrum_res.get("ok"):
+            raise ValueError(f"Scrum Hub report failed: {scrum_res.get('error', 'unknown')}")
+        issue_key = str(scrum_res.get("issue_key") or scrum_res.get("key") or "")
+        issue_url = str(scrum_res.get("issue_url") or "")
+        coord.stats.issues_created += 1
+        coord.stats.last_issue_url = issue_url or coord.stats.last_issue_url
+        return {
+            "ok": True,
+            "target": "scrum",
+            "internal_only": True,
+            "issue_key": issue_key,
+            "issue_url": issue_url,
+            "title": preview["title"],
+        }
+
     result = await coord.github.async_create_issue(
         target.repo_owner,
         target.repo_name,
@@ -297,7 +341,6 @@ async def async_submit_manual_issue(
         account_id=target.account_id,
     )
     coord.stats.issues_created += 1
-    from .scrum_bridge import async_post_issue_hooks
 
     await async_post_issue_hooks(
         coord.hass,
@@ -310,6 +353,7 @@ async def async_submit_manual_issue(
     coord.stats.last_issue_url = str(result.get("html_url") or "")
     return {
         "ok": True,
+        "target": issue_target,
         "issue_number": result.get("number"),
         "issue_url": str(result.get("html_url") or ""),
         "title": preview["title"],

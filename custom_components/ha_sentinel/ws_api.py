@@ -438,6 +438,7 @@ _SUBMIT_MANUAL_SCHEMA: dict[Any, Any] = {
     "type": "ha_sentinel/submit_manual_issue",
     vol.Required("target_key"): str,
     vol.Required("title"): str,
+    vol.Optional("target", default="github"): vol.In(["github", "scrum", "both"]),
     vol.Optional("labels", default=[]): [str],
     vol.Optional("fields", default=[]): list,
     vol.Optional("values", default={}): dict,

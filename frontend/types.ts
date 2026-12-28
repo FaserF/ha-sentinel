@@ -122,10 +122,16 @@ export interface ManualIssuePreview {
   leak_guard_passed: boolean;
   leak_guard_reasons: string[];
   similar_issues: SimilarIssueHint[];
+  scrum_hub_url?: string;
+  agy_panel_url?: string;
+  default_target?: "github" | "scrum" | "both";
 }
 
 export interface ManualIssueSubmitResult {
   ok: boolean;
+  target?: string;
+  internal_only?: boolean;
+  issue_key?: string;
   issue_number: number | null;
   issue_url: string;
   title: string;

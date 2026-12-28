@@ -238,6 +238,7 @@ async def async_post_issue_hooks(
     body: str,
     repo_full_name: str,
     created: dict[str, Any],
+    internal_only: bool = False,
     session: aiohttp.ClientSession | None = None,
 ) -> None:
     """Best-effort post-create hook: forward to AGY Scrum and enroll in Project v2."""
@@ -252,11 +253,13 @@ async def async_post_issue_hooks(
             repo_full_name=repo_full_name,
             severity="error",
             source="sentinel",
-            dedup_key=f"gh:{repo_full_name}#{issue_num}" if repo_full_name and issue_num else "",
-            issue_number=int(issue_num) if issue_num else None,
-            issue_url=issue_url,
+            dedup_key=f"gh:{repo_full_name}#{issue_num}" if (not internal_only and repo_full_name and issue_num) else str(created.get("dedup_key") or ""),
+            issue_number=int(issue_num) if (not internal_only and issue_num) else None,
+            issue_url="" if internal_only else issue_url,
             auto_plan=bool(config.get(CONF_AGY_SCRUM_AUTO_PLAN, DEFAULT_AGY_SCRUM_AUTO_PLAN)),
         )
+    if internal_only or bool(created.get("internal_only")):
+        return
     if config.get(CONF_GITHUB_PROJECT_ENABLED, DEFAULT_GITHUB_PROJECT_ENABLED) and node_id:
         owner = str(config.get(CONF_GITHUB_PROJECT_OWNER) or (repo_full_name.split("/")[0] if "/" in repo_full_name else ""))
         number = int(config.get(CONF_GITHUB_PROJECT_NUMBER) or 0)
