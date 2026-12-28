@@ -374,49 +374,37 @@ class _HaSentinelCoordinatorPart1Mixin:
                 async with asyncio.timeout(20):
                     await coro
             except Exception as err:
-                LOGGER.warning(
-                    "Periodic %s check failed: %s", label, format_exception(err)
-                )
+                LOGGER.warning("Periodic %s check failed: %s", label, format_exception(err))
 
         if self.instance_id:
             try:
                 async with asyncio.timeout(20):
-                    await self.analytics.async_report_due_targets(
-                        self.hass, self.targets, self.instance_id, force=False
-                    )
+                    await self.analytics.async_report_due_targets(self.hass, self.targets, self.instance_id, force=False)
             except Exception as err:
-                LOGGER.warning(
-                    "Periodic analytics reporting failed: %s", format_exception(err)
-                )
+                LOGGER.warning("Periodic analytics reporting failed: %s", format_exception(err))
 
         if self.security_analyzer.is_scan_due():
             try:
                 snoozed = set(self.store.snoozed_security_findings.keys())
                 async with asyncio.timeout(45):
-                    findings = await self.security_analyzer.async_scan_all(
-                        self.hass, force=False, snoozed_ids=snoozed
-                    )
+                    findings = await self.security_analyzer.async_scan_all(self.hass, force=False, snoozed_ids=snoozed)
                 self.stats.security_findings_count = len(findings)
-                self.stats.security_critical_count = sum(
-                    1
-                    for f in findings
-                    if f.severity in ("critical", "high")
-                    and f.finding_id not in snoozed
-                )
+                self.stats.security_critical_count = sum(1 for f in findings if f.severity in ("critical", "high") and f.finding_id not in snoozed)
                 if self.security_analyzer.last_scan_at is not None:
-                    self.stats.last_security_scan_at = (
-                        self.security_analyzer.last_scan_at.isoformat()
-                    )
+                    self.stats.last_security_scan_at = self.security_analyzer.last_scan_at.isoformat()
             except Exception as err:
-                LOGGER.warning(
-                    "Periodic security scan failed: %s", format_exception(err)
-                )
+                LOGGER.warning("Periodic security scan failed: %s", format_exception(err))
 
         if self.github.rate_limit_remaining is None:
             await self.github.async_refresh_rate_limit()
-
         if self.config_backup.is_enabled:
             await self.config_backup.async_sync_bidirectional()
+        if self.gitguardian_poller.is_due():
+            try:
+                async with asyncio.timeout(25):
+                    await self.gitguardian_poller.async_poll_if_due()
+            except Exception as err:
+                LOGGER.warning("Periodic GitGuardian poll failed: %s", format_exception(err))
 
         for label, scan_fn in (
             ("local_pii_leak", async_scan_local_pii_leaks),

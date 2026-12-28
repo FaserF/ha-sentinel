@@ -343,6 +343,7 @@ DEFAULT_BACKUP_AUTO_RELOAD: Final = True
 
 # GitHub Webhook SSoT (Direct + Fan-Out / Relay Slave) & Add-on Proxy Token
 WEBHOOK_EVENT_NAME: Final = "faserf_update_webhook"
+SECURITY_ALERT_BUS_EVENT: Final = "ha_sentinel_security_alert"
 SENTINEL_WEBHOOK_MANAGER_KEY: Final = f"{DOMAIN}_webhook_manager"
 CONF_GITHUB_WEBHOOK_MODE: Final = "github_webhook_mode"
 CONF_GITHUB_WEBHOOK_ID: Final = "github_webhook_id"
@@ -353,6 +354,14 @@ CONF_GITHUB_WEBHOOK_SAFETY_POLL_HOURS: Final = "github_webhook_safety_poll_hours
 CONF_GITHUB_WEBHOOK_STALE_HOURS: Final = "github_webhook_stale_hours"
 CONF_GITHUB_WEBHOOK_RELAY_SOURCE: Final = "github_webhook_relay_source"
 CONF_GITHUB_PROXY_TOKEN: Final = "github_proxy_token"
+
+# GitGuardian Unified Security Ingestion (Webhook + Optional API Poll)
+CONF_GITGUARDIAN_WEBHOOK_SECRET: Final = "gitguardian_webhook_secret"
+CONF_GITGUARDIAN_API_KEY: Final = "gitguardian_api_key"
+CONF_GITGUARDIAN_POLL_ENABLED: Final = "gitguardian_poll_enabled"
+CONF_GITGUARDIAN_POLL_MINUTES: Final = "gitguardian_poll_minutes"
+DEFAULT_GITGUARDIAN_POLL_ENABLED: Final = False
+DEFAULT_GITGUARDIAN_POLL_MINUTES: Final = 30
 
 DEFAULT_GITHUB_WEBHOOK_MODE: Final = "disabled"
 DEFAULT_GITHUB_WEBHOOK_ONLY: Final = False

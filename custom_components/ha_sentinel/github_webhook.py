@@ -17,6 +17,7 @@ from homeassistant.components import webhook as ha_webhook
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    CONF_GITGUARDIAN_WEBHOOK_SECRET,
     CONF_GITHUB_WEBHOOK_FANOUT_TARGETS,
     CONF_GITHUB_WEBHOOK_ID,
     CONF_GITHUB_WEBHOOK_MODE,
@@ -34,7 +35,14 @@ from .const import (
     SENTINEL_GITHUB_PROVIDER_KEY,
     WEBHOOK_EVENT_NAME,
 )
+from .gitguardian_webhook import (
+    extract_gitguardian_headers,
+    is_gitguardian_request,
+    process_gitguardian_event,
+    verify_gitguardian_signature,
+)
 from .github_webhook_scrum import SCRUM_WEBHOOK_EVENTS, process_github_scrum_event
+from .github_webhook_security import SECURITY_ALERT_EVENTS
 
 if TYPE_CHECKING:
     from .coordinator import HaSentinelCoordinator
@@ -100,53 +108,33 @@ def normalize_github_webhook(
     if event_type == "release":
         rel = payload.get("release") or {}
         if isinstance(rel, dict) and rel:
-            assets_out: list[dict[str, Any]] = []
-            for a in rel.get("assets") or []:
-                if isinstance(a, dict) and a.get("name"):
-                    assets_out.append(
-                        {
-                            "name": str(a["name"]),
-                            "size": int(a.get("size") or 0),
-                            "digest": a.get("digest"),
-                            "browser_download_url": str(
-                                a.get("browser_download_url") or ""
-                            ),
-                        }
-                    )
-            body_text = str(rel.get("body") or "")
-            out.update(
-                {
-                    "tag_name": str(rel.get("tag_name") or "").strip(),
-                    "name": str(rel.get("name") or rel.get("tag_name") or "").strip(),
-                    "prerelease": bool(rel.get("prerelease", False)),
-                    "draft": bool(rel.get("draft", False)),
-                    "html_url": str(rel.get("html_url") or ""),
-                    "published_at": str(rel.get("published_at") or ""),
-                    "body_summary": body_text[:_BODY_SUMMARY_LIMIT],
-                    "assets": assets_out,
-                }
-            )
+            assets_out = [
+                {"name": str(a["name"]), "size": int(a.get("size") or 0), "digest": a.get("digest"), "browser_download_url": str(a.get("browser_download_url") or "")}
+                for a in rel.get("assets") or [] if isinstance(a, dict) and a.get("name")
+            ]
+            out.update({
+                "tag_name": str(rel.get("tag_name") or "").strip(),
+                "name": str(rel.get("name") or rel.get("tag_name") or "").strip(),
+                "prerelease": bool(rel.get("prerelease", False)),
+                "draft": bool(rel.get("draft", False)),
+                "html_url": str(rel.get("html_url") or ""),
+                "published_at": str(rel.get("published_at") or ""),
+                "body_summary": str(rel.get("body") or "")[:_BODY_SUMMARY_LIMIT],
+                "assets": assets_out,
+            })
     elif event_type == "package":
         pkg = payload.get("package") or {}
         ver = (pkg.get("package_version") or {}) if isinstance(pkg, dict) else {}
-        out.update(
-            {
-                "package_name": str(pkg.get("name") or "").strip().lower(),
-                "package_type": str(pkg.get("package_type") or "").strip().lower(),
-                "package_version": str(ver.get("version") or ver.get("name") or "").strip(),
-                "html_url": str(ver.get("html_url") or pkg.get("html_url") or ""),
-            }
-        )
+        out.update({
+            "package_name": str(pkg.get("name") or "").strip().lower(),
+            "package_type": str(pkg.get("package_type") or "").strip().lower(),
+            "package_version": str(ver.get("version") or ver.get("name") or "").strip(),
+            "html_url": str(ver.get("html_url") or pkg.get("html_url") or ""),
+        })
     elif event_type == "workflow_run":
         wf = payload.get("workflow_run") or {}
         if isinstance(wf, dict):
-            out.update(
-                {
-                    "name": str(wf.get("name") or ""),
-                    "html_url": str(wf.get("html_url") or ""),
-                    "conclusion": str(wf.get("conclusion") or ""),
-                }
-            )
+            out.update({"name": str(wf.get("name") or ""), "html_url": str(wf.get("html_url") or ""), "conclusion": str(wf.get("conclusion") or "")})
     elif event_type == "push":
         out["ref"] = str(payload.get("ref") or "")
         out["head_sha"] = str(payload.get("after") or "")
@@ -213,6 +201,8 @@ class HaSentinelGitHubWebhookManager:
         self._fanout_sems: dict[str, asyncio.Semaphore] = {}
         self.last_received_at: float | None = None
         self.delivery_count: int = 0
+        self.security_delivery_count: int = 0
+        self.security_alerts: dict[str, dict[str, Any]] = {}
         self.dedup_hits: int = 0
         self.fanout_ok: int = 0
         self.fanout_failures: int = 0
@@ -238,6 +228,10 @@ class HaSentinelGitHubWebhookManager:
     @property
     def webhook_secret(self) -> str:
         return str(self._cfg.get(CONF_GITHUB_WEBHOOK_SECRET) or "").strip()
+
+    @property
+    def gitguardian_webhook_secret(self) -> str:
+        return str(self._cfg.get(CONF_GITGUARDIAN_WEBHOOK_SECRET) or self.webhook_secret or "").strip()
 
     @property
     def relay_source(self) -> str:
@@ -266,6 +260,8 @@ class HaSentinelGitHubWebhookManager:
             "healthy": self.is_healthy(),
             "last_received_at": self.last_received_at,
             "delivery_count": self.delivery_count,
+            "security_delivery_count": self.security_delivery_count,
+            "security_alerts_open": sum(1 for a in self.security_alerts.values() if a.get("status") != "done"),
             "dedup_hits": self.dedup_hits,
             "fanout_target_count": len(self.fanout_targets) if self.mode == "direct" else 0,
             "fanout_ok": self.fanout_ok,
@@ -320,28 +316,51 @@ class HaSentinelGitHubWebhookManager:
             self._seen_deliveries.popitem(last=False)
         return False
 
+    async def _async_handle_gitguardian(
+        self, hass: HomeAssistant, request: web.Request, raw_body: bytes
+    ) -> web.Response:
+        sig, ts = extract_gitguardian_headers(request.headers)
+        if not verify_gitguardian_signature(self.gitguardian_webhook_secret, ts, raw_body, sig):
+            self._log_invalid_sig("gitguardian", bool(sig))
+            return web.json_response({"ok": False, "error": "invalid_signature"}, status=401)
+        try:
+            payload = json.loads(raw_body.decode("utf-8")) if raw_body else {}
+        except (UnicodeDecodeError, ValueError):
+            return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+        if not isinstance(payload, dict):
+            return web.json_response({"ok": False, "error": "invalid_payload"}, status=400)
+        inc_id = (payload.get("incident") or {}).get("id") if isinstance(payload.get("incident"), dict) else payload.get("id")
+        dedup_id = f"gg:{ts}:{payload.get('action') or ''}:{inc_id or ''}"
+        if self._is_duplicate(dedup_id):
+            return web.json_response({"ok": True, "duplicate": True, "delivery_id": dedup_id})
+        self.last_received_at = time.time()
+        self.delivery_count += 1
+        self.security_delivery_count += 1
+        self._schedule_bg(process_gitguardian_event(hass, self._cfg, payload, source="gitguardian_webhook"))
+        return web.json_response({"ok": True, "provider": "gitguardian", "scrum_routed": True})
+
+    def _log_invalid_sig(self, evt: str, sig_present: bool) -> None:
+        now_mono = time.monotonic()
+        if (now_mono - self._last_invalid_sig_warn_at) >= 60.0:
+            LOGGER.warning("Rejected webhook with invalid HMAC signature (event=%s, sig_present=%s, suppressed=%d)", evt, sig_present, self._invalid_sig_suppressed)
+            self._last_invalid_sig_warn_at, self._invalid_sig_suppressed = now_mono, 0
+        else:
+            self._invalid_sig_suppressed += 1
+
     async def async_handle_webhook(
         self,
         hass: HomeAssistant,
         webhook_id: str,
         request: web.Request,
     ) -> web.Response:
-        """Handle incoming GitHub or upstream-relayed HMAC-SHA256 webhook POST."""
+        """Handle incoming GitHub, GitGuardian, or upstream-relayed HMAC-SHA256 webhook POST."""
         del webhook_id
         raw_body = await request.read()
+        if is_gitguardian_request(request.headers):
+            return await self._async_handle_gitguardian(hass, request, raw_body)
         sig = request.headers.get("X-Hub-Signature-256")
         if not verify_hub_signature(self.webhook_secret, raw_body, sig):
-            now_mono = time.monotonic()
-            if (now_mono - self._last_invalid_sig_warn_at) >= 60.0:
-                evt = str(request.headers.get("X-GitHub-Event") or "unknown").strip().lower()
-                LOGGER.warning(
-                    "Rejected GitHub webhook with invalid HMAC signature (event=%s, sig_present=%s, suppressed=%d)",
-                    evt, bool(sig), self._invalid_sig_suppressed,
-                )
-                self._last_invalid_sig_warn_at = now_mono
-                self._invalid_sig_suppressed = 0
-            else:
-                self._invalid_sig_suppressed += 1
+            self._log_invalid_sig(str(request.headers.get("X-GitHub-Event") or "unknown").strip().lower(), bool(sig))
             return web.json_response({"ok": False, "error": "invalid_signature"}, status=401)
 
         event_type = str(request.headers.get("X-GitHub-Event") or "").strip().lower()
@@ -361,8 +380,12 @@ class HaSentinelGitHubWebhookManager:
 
         incoming_relay = str(request.headers.get("X-Sentinel-Relay-Source") or "").strip()
         if event_type in SCRUM_WEBHOOK_EVENTS:
+            if event_type in SECURITY_ALERT_EVENTS:
+                self.security_delivery_count += 1
             self._schedule_bg(process_github_scrum_event(hass, self._cfg, event_type, payload))
         if event_type not in SUPPORTED_EVENTS:
+            self.last_received_at = time.time()
+            self.delivery_count += 1
             return web.json_response({"ok": True, "mode": self.mode, "event": event_type, "scrum_routed": True})
         normalized = normalize_github_webhook(
             event_type,
@@ -384,44 +407,24 @@ class HaSentinelGitHubWebhookManager:
         normalized["matched_entity_ids"] = mapped
         self.last_mapped_entities = mapped
 
-        # Emit unified bus event for all @FaserF integrations
+        # Emit unified bus event and trigger immediate refresh for mapped entities
         if getattr(hass, "bus", None) is not None:
             hass.bus.async_fire(WEBHOOK_EVENT_NAME, normalized)
-
-        # Trigger immediate refresh for mapped entities on release/package/workflow_run
         if event_type in ("release", "package", "workflow_run") and mapped:
             self._schedule_bg(self._async_refresh_mapped(hass, mapped))
 
-        # Direct mode fans out to configured downstream targets (Oracle VM, HA Dev slave, etc.)
         fanout_scheduled = 0
         if self.mode == "direct":
             for target in self.fanout_targets:
                 target_events = [str(e).lower() for e in (target.get("events") or [])]
                 if target_events and event_type not in target_events:
                     continue
-                target_repos = list(target.get("repos") or [])
-                if repo and not _repo_matches(repo, target_repos):
+                if repo and not _repo_matches(repo, list(target.get("repos") or [])):
                     continue
                 fanout_scheduled += 1
-                self._schedule_bg(
-                    self._async_fanout_one(
-                        target,
-                        raw_body,
-                        event_type=event_type,
-                        delivery_id=delivery_id,
-                    )
-                )
+                self._schedule_bg(self._async_fanout_one(target, raw_body, event_type=event_type, delivery_id=delivery_id))
 
-        return web.json_response(
-            {
-                "ok": True,
-                "mode": self.mode,
-                "event": event_type,
-                "repo": repo,
-                "mapped_entities": len(mapped),
-                "fanout_scheduled": fanout_scheduled,
-            }
-        )
+        return web.json_response({"ok": True, "mode": self.mode, "event": event_type, "repo": repo, "mapped_entities": len(mapped), "fanout_scheduled": fanout_scheduled})
 
     def _schedule_bg(self, coro: Any) -> None:
         task = asyncio.create_task(coro)

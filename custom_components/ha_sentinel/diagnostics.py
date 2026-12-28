@@ -35,6 +35,8 @@ TO_REDACT = {
     "github_webhook_secret",
     "github_webhook_id",
     "github_webhook_fanout_targets",
+    "gitguardian_webhook_secret",
+    "gitguardian_api_key",
     "github_proxy_token",
     "proxy_token",
 }

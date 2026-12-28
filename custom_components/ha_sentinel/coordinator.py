@@ -26,6 +26,7 @@ from .event_pipeline import (
     is_deterministic_deprecation_warning,
 )
 from .filters import ErrorFilter
+from .gitguardian_webhook import GitGuardianSecurityPoller
 from .github_client import GitHubClient
 from .learning import AdaptiveLearningEngine
 from .log_monitor import (
@@ -81,6 +82,9 @@ class HaSentinelCoordinator(
         )
         self.security_analyzer = DynamicSecurityAnalyzer(
             session, self.github, self.config
+        )
+        self.gitguardian_poller = GitGuardianSecurityPoller(
+            hass, session, self.config
         )
         self.config_backup = ConfigBackupManager(hass, self)
         self.retry_outbox = SentinelRetryOutboxAdapter(hass, self)

@@ -111,6 +111,8 @@ async def ws_snapshot(
         + stats.rate_limited_suppressed
         + stats.leak_guard_blocks
     )
+    webhook_mgr = hass.data.get("ha_sentinel_webhook_manager")
+    wh_alerts = list(webhook_mgr.security_alerts.values())[-50:] if webhook_mgr is not None and hasattr(webhook_mgr, "security_alerts") else []
     connection.send_result(
         msg["id"],
         {
@@ -122,6 +124,7 @@ async def ws_snapshot(
                 "suppressed": suppressed,
                 "pending_drafts": len(drafts),
                 "security_findings": len(coord.security_analyzer.findings),
+                "webhook_security_alerts_open": sum(1 for a in wh_alerts if a.get("status") != "done"),
                 "analytics_reports": stats.analytics_reports_sent,
                 "last_scan": stats.last_scan_at,
                 "last_security_scan": stats.last_security_scan_at,
@@ -130,6 +133,7 @@ async def ws_snapshot(
             "security_findings": [
                 f.to_dict() for f in coord.security_analyzer.findings[:50]
             ],
+            "webhook_security_alerts": wh_alerts,
             "classification_counts": dict(coord.store.classification_counts),
             "local_hints": list(coord.store.local_hints[-15:]),
             "ecosystem_pairs": build_ecosystem_pairs(coord.targets),

@@ -4,9 +4,71 @@ from __future__ import annotations
 
 from typing import Any
 
+from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 
+from .const import SECURITY_ALERT_BUS_EVENT, SENTINEL_WEBHOOK_MANAGER_KEY
 from .scrum_bridge import async_forward_to_agy_scrum
+
+_MAX_TRACKED_SECURITY_ALERTS = 100
+
+
+async def async_emit_unified_security_alert(
+    hass: HomeAssistant,
+    *,
+    provider: str,
+    alert_type: str,
+    repo_full_name: str,
+    alert_id: str,
+    action: str,
+    severity: str,
+    priority: str,
+    status: str,
+    title: str,
+    url: str = "",
+    summary: str = "",
+) -> None:
+    """Emit unified HA bus event, update telemetry ring buffer, and manage critical alerts."""
+    event_data = {
+        "provider": str(provider),
+        "alert_type": str(alert_type),
+        "repo": str(repo_full_name),
+        "alert_id": str(alert_id),
+        "action": str(action),
+        "severity": str(severity),
+        "priority": str(priority),
+        "status": str(status),
+        "title": str(title)[:200],
+        "url": str(url),
+        "summary": str(summary)[:500],
+    }
+    bus = getattr(hass, "bus", None)
+    if bus is not None and hasattr(bus, "async_fire"):
+        bus.async_fire(SECURITY_ALERT_BUS_EVENT, event_data)
+
+    key = f"{provider}:{alert_type}:{repo_full_name}:{alert_id}"
+    data_map = getattr(hass, "data", None)
+    mgr = data_map.get(SENTINEL_WEBHOOK_MANAGER_KEY) if isinstance(data_map, dict) else None
+    if mgr is not None and isinstance(getattr(mgr, "security_alerts", None), dict):
+        store: dict[str, dict[str, Any]] = mgr.security_alerts
+        store.pop(key, None)
+        store[key] = event_data
+        while len(store) > _MAX_TRACKED_SECURITY_ALERTS:
+            oldest = next(iter(store))
+            store.pop(oldest, None)
+
+    safe_repo = "".join(c if c.isalnum() else "_" for c in str(repo_full_name or "ws"))
+    notif_id = f"ha_sentinel_sec_{provider}_{alert_type}_{safe_repo}_{alert_id}"[:120]
+    try:
+        if status == "done":
+            persistent_notification.async_dismiss(hass, notif_id)
+        elif severity == "critical":
+            msg = f"{summary or title}"
+            if url:
+                msg += f"\n\n[Open alert]({url})"
+            persistent_notification.async_create(hass, msg, title=title[:120], notification_id=notif_id)
+    except Exception:  # noqa: BLE001
+        return
 
 SECURITY_ALERT_EVENTS: frozenset[str] = frozenset(
     {"dependabot_alert", "code_scanning_alert", "secret_scanning_alert"}
@@ -69,6 +131,20 @@ async def _handle_dependabot(
             comment_visibility="internal",
             auto_plan=False,
         )
+        await async_emit_unified_security_alert(
+            hass,
+            provider="github",
+            alert_type="dependabot",
+            repo_full_name=repo_full,
+            alert_id=str(num),
+            action=action,
+            severity=str(advisory.get("severity") or "medium").lower(),
+            priority="P2",
+            status="done",
+            title=f"Dependabot #{num} ({pkg_name})",
+            url=html_url,
+            summary=cmt,
+        )
         return {"ok": ok, "event": "dependabot_alert", "action": action, "status": "done"}
 
     norm_sev, prio, status, auto_plan = _map_security_severity(str(advisory.get("severity") or "medium"))
@@ -101,6 +177,20 @@ async def _handle_dependabot(
         comment_body=f"Alert `{action}` details:\n{body[:1200]}",
         comment_visibility="internal",
         auto_plan=auto_plan,
+    )
+    await async_emit_unified_security_alert(
+        hass,
+        provider="github",
+        alert_type="dependabot",
+        repo_full_name=repo_full,
+        alert_id=str(num),
+        action=action,
+        severity=norm_sev,
+        priority=prio,
+        status=status,
+        title=title,
+        url=html_url,
+        summary=f"{pkg_name} in {manifest}: {summary}",
     )
     return {
         "ok": ok,
@@ -148,6 +238,20 @@ async def _handle_code_scanning(
             comment_visibility="internal",
             auto_plan=False,
         )
+        await async_emit_unified_security_alert(
+            hass,
+            provider="github",
+            alert_type="code_scanning",
+            repo_full_name=repo_full,
+            alert_id=str(num),
+            action=action,
+            severity=str(rule.get("security_severity_level") or "medium").lower(),
+            priority="P2",
+            status="done",
+            title=f"[{tool}] {rule_id} #{num}",
+            url=html_url,
+            summary=cmt,
+        )
         return {"ok": ok, "event": "code_scanning_alert", "action": action, "status": "done"}
 
     raw_sev = str(rule.get("security_severity_level") or rule.get("severity") or "medium")
@@ -178,6 +282,20 @@ async def _handle_code_scanning(
         comment_body=f"Alert `{action}` details:\n{body[:1200]}",
         comment_visibility="internal",
         auto_plan=auto_plan,
+    )
+    await async_emit_unified_security_alert(
+        hass,
+        provider="github",
+        alert_type="code_scanning",
+        repo_full_name=repo_full,
+        alert_id=str(num),
+        action=action,
+        severity=norm_sev,
+        priority=prio,
+        status=status,
+        title=title,
+        url=html_url,
+        summary=f"{tool} {rule_id} at {path_line or repo_full}",
     )
     return {
         "ok": ok,
@@ -221,6 +339,20 @@ async def _handle_secret_scanning(
             comment_visibility="internal",
             auto_plan=False,
         )
+        await async_emit_unified_security_alert(
+            hass,
+            provider="github",
+            alert_type="secret_scanning",
+            repo_full_name=repo_full,
+            alert_id=str(num),
+            action=action,
+            severity="critical",
+            priority="P0",
+            status="done",
+            title=f"[Secret] {display_name} #{num}",
+            url=html_url,
+            summary=cmt,
+        )
         return {"ok": ok, "event": "secret_scanning_alert", "action": action, "status": "done"}
 
     # STRICT SECURITY GUARD: NEVER read, copy, log, or forward `alert.secret`.
@@ -249,6 +381,20 @@ async def _handle_secret_scanning(
         comment_body=f"Secret alert `{action}` metadata (raw secret omitted):\n{body[:1200]}",
         comment_visibility="internal",
         auto_plan=True,
+    )
+    await async_emit_unified_security_alert(
+        hass,
+        provider="github",
+        alert_type="secret_scanning",
+        repo_full_name=repo_full,
+        alert_id=str(num),
+        action=action,
+        severity="critical",
+        priority="P0",
+        status="planned",
+        title=title,
+        url=html_url,
+        summary=f"{display_name} secret leaked in {repo_full}",
     )
     return {
         "ok": ok,

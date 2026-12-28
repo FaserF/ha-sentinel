@@ -84,6 +84,8 @@ async def test_dependabot_medium_backlog_and_dismissed_done() -> None:
     call_payload = hass.services.async_call.call_args.args[2]
     assert "not_used" in call_payload["comment_body"]
     assert "Unused API" in call_payload["comment_body"]
+    assert hass.bus.async_fire.called
+    assert hass.bus.async_fire.call_args.args[0] == "ha_sentinel_security_alert"
 
 
 @pytest.mark.asyncio
