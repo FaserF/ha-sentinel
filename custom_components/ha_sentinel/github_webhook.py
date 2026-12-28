@@ -49,7 +49,7 @@ SUPPORTED_EVENTS: tuple[str, ...] = (
 VALID_MODES: tuple[str, ...] = ("disabled", "direct", "relay")
 _DEDUP_MAX = 256
 _FANOUT_MAX_RETRIES = 3
-_FANOUT_TIMEOUT_S = 10.0
+_FANOUT_TIMEOUT_S = 20.0
 _BODY_SUMMARY_LIMIT = 1000
 
 
@@ -482,7 +482,7 @@ class HaSentinelGitHubWebhookManager:
                         return
                     last_err = f"HTTP {resp.status}"
             except (aiohttp.ClientError, TimeoutError, OSError) as err:
-                last_err = str(err)
+                last_err = f"{type(err).__name__}: {err}" if str(err) else type(err).__name__
             if attempt < _FANOUT_MAX_RETRIES:
                 await asyncio.sleep(0.5 * (2 ** (attempt - 1)))
         self.fanout_failures += 1
