@@ -224,7 +224,7 @@ async def async_build_manual_preview(
 
     sections.append(
         "---\n"
-        "*Submitted via [HA Sentinel](https://github.com/FaserF/ha-sentinel) "
+        "*Submitted via [HA Sentinel](https://faserf.github.io/ha-sentinel/) "
         "Manual Issue Reporter.*"
     )
 

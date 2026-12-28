@@ -217,7 +217,7 @@ class IssueTemplateEngine:
         )
         footer = (
             "---\n"
-            "*Reported automatically by [HA Sentinel](https://github.com/FaserF/ha-sentinel). "
+            "*Reported automatically by [HA Sentinel](https://faserf.github.io/ha-sentinel/). "
             "All credentials, tokens, hosts, and personal identifiers were redacted prior to submission.*\n"
             f"{marker}"
         )
