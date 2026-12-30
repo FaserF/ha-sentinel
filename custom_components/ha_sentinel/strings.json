@@ -23,7 +23,7 @@
         "data_description": {
           "auto_reporting": "Enable automated error and warning reporting to GitHub",
           "diagnostic_reporting": "Include redacted diagnostic metadata in reports",
-          "analytics_enabled": "Enable anonymous opt-in analytics reporting",
+          "analytics_enabled": "Share anonymous diagnostic counts to help improve integration reliability.",
           "untested_repo_confirmed": "I understand this repository has not been tested, uncontrolled edge cases may cause issue spamming"
         }
       },
@@ -558,6 +558,12 @@
           "dependency_prs_repos": "Repositories (owner/repo, one per line)",
           "dependency_prs_poll_hours": "Poll interval (hours)",
           "dependency_prs_merge_method": "Merge method"
+        },
+        "data_description": {
+          "dependency_prs_enabled": "Automatically track and review open dependency update PRs.",
+          "dependency_prs_merge_method": "Git merge strategy to use when auto-merging approved PRs.",
+          "dependency_prs_poll_hours": "Interval in hours between dependency PR scans.",
+          "dependency_prs_repos": "Comma-separated owner/repo allowlist to monitor for dependency PRs."
         }
       }
     },

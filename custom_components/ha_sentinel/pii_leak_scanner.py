@@ -146,6 +146,9 @@ def _scan_config_files(config_dir: Path) -> list[LocalPiiFinding]:
     return findings
 
 
+_LOCATION_DOMAINS = ("device_tracker.", "person.", "zone.")
+
+
 def _scan_state_attributes(hass: HomeAssistant) -> list[LocalPiiFinding]:
     """Scan recorded Home Assistant state attributes for PII patterns."""
     findings: list[LocalPiiFinding] = []
@@ -159,6 +162,7 @@ def _scan_state_attributes(hass: HomeAssistant) -> list[LocalPiiFinding]:
     for state in states:
         attrs: dict[str, Any] = getattr(state, "attributes", None) or {}
         eid = str(getattr(state, "entity_id", "unknown"))
+        is_location_entity = eid.startswith(_LOCATION_DOMAINS)
         for attr_key, attr_val in attrs.items():
             if not isinstance(attr_val, (str, float, int)):
                 continue
@@ -166,6 +170,8 @@ def _scan_state_attributes(hass: HomeAssistant) -> list[LocalPiiFinding]:
             if len(val_str) > 2048:
                 continue
             for cat in _match_categories(val_str):
+                if cat == "gps_5dec" and is_location_entity:
+                    continue
                 sig = (eid, cat)
                 if sig not in seen:
                     seen.add(sig)

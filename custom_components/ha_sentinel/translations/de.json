@@ -558,6 +558,12 @@
           "dependency_prs_repos": "Repositories (owner/repo, eines pro Zeile)",
           "dependency_prs_poll_hours": "Abrufintervall (Stunden)",
           "dependency_prs_merge_method": "Merge-Methode"
+        },
+        "data_description": {
+          "dependency_prs_enabled": "Offene Dependency-Update-PRs automatisch verfolgen und prüfen.",
+          "dependency_prs_merge_method": "Git-Merge-Strategie für genehmigte PRs.",
+          "dependency_prs_poll_hours": "Intervall in Stunden zwischen Dependency-PR-Scans.",
+          "dependency_prs_repos": "Kommagetrennte owner/repo-Allowlist für Dependency-PR-Überwachung."
         }
       }
     },
