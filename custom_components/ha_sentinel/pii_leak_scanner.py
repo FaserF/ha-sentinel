@@ -147,6 +147,13 @@ def _scan_config_files(config_dir: Path) -> list[LocalPiiFinding]:
 
 
 _LOCATION_DOMAINS = ("device_tracker.", "person.", "zone.")
+_PROXY_IMAGE_ATTRS = frozenset({
+    "entity_picture",
+    "poster_url",
+    "series_poster_url",
+    "image_url",
+    "media_image_url",
+})
 
 
 def _scan_state_attributes(hass: HomeAssistant) -> list[LocalPiiFinding]:
@@ -170,7 +177,15 @@ def _scan_state_attributes(hass: HomeAssistant) -> list[LocalPiiFinding]:
             if len(val_str) > 2048:
                 continue
             for cat in _match_categories(val_str):
+                if cat in _REGISTRY_IGNORED_CATEGORIES:
+                    continue
                 if cat == "gps_5dec" and is_location_entity:
+                    continue
+                if (
+                    cat == "raw_credential"
+                    and attr_key in _PROXY_IMAGE_ATTRS
+                    and "/api/" in val_str
+                ):
                     continue
                 sig = (eid, cat)
                 if sig not in seen:
