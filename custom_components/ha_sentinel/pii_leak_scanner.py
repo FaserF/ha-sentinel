@@ -151,8 +151,11 @@ _PROXY_IMAGE_ATTRS = frozenset({
     "entity_picture",
     "poster_url",
     "series_poster_url",
+    "backdrop_url",
+    "series_backdrop_url",
     "image_url",
     "media_image_url",
+    "thumbnail_url",
 })
 
 
